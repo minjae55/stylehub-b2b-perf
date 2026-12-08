@@ -38,6 +38,7 @@ repositories {
 
         implementation 'net.datafaker:datafaker:2.4.2'
         implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+        implementation 'io.micrometer:micrometer-registry-prometheus'
 
         // ── 자바용 인메모리 캐시  ───────────────────────────
         implementation 'com.github.ben-manes.caffeine:caffeine'

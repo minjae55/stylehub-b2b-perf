@@ -5,9 +5,12 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const STAGES = (__ENV.STAGES || '100,300,500').split(',').map(Number);
 const DURATION = __ENV.DURATION || '30s';
 const GAP_SEC = parseInt(__ENV.GAP || '40');
-const USERS = parseInt(__ENV.USERS || '600');
-const PASSWORD = JSON.parse(open('C:/tmp/login.json')).password;
-const OPTIONS = JSON.parse(open(__ENV.OPTIONS_FILE || 'C:/tmp/small_options.json'));
+const TMP = __ENV.TMP_DIR || '/Users/ming/study/tmp';
+const PASSWORD = JSON.parse(open(__ENV.LOGIN_FILE || `${TMP}/login.json`)).password;
+const OPTIONS = JSON.parse(open(__ENV.OPTIONS_FILE || `${TMP}/order_options.json`));
+const EMAILS = __ENV.USERS_FILE ? JSON.parse(open(__ENV.USERS_FILE)) : null;
+const USERS = EMAILS ? EMAILS.length : parseInt(__ENV.USERS || '600');
+const emailOf = (i) => (EMAILS ? EMAILS[i] : `user${i}@stylehub-test.com`);
 
 const stageSec = parseInt(DURATION) + GAP_SEC;
 const scenarios = {};
@@ -40,7 +43,7 @@ export function setup() {
     const reqs = [];
     for (let i = from; i < Math.min(from + BATCH, USERS); i++) {
       reqs.push(['POST', `${BASE_URL}/api/auth/login`,
-        JSON.stringify({ email: `user${i}@stylehub-test.com`, password: PASSWORD, rememberMe: false }),
+        JSON.stringify({ email: emailOf(i), password: PASSWORD, rememberMe: false }),
         { headers: JSON_HEADERS, tags: { name: 'setup_login' } }]);
     }
     const res = http.batch(reqs);
@@ -65,7 +68,7 @@ export default function (data) {
     addressId = pre.addressId;
   } else {
     const loginRes = http.post(`${BASE_URL}/api/auth/login`,
-      JSON.stringify({ email: `user${idx}@stylehub-test.com`, password: PASSWORD, rememberMe: false }),
+      JSON.stringify({ email: emailOf(idx), password: PASSWORD, rememberMe: false }),
       { headers: JSON_HEADERS, tags: { name: 'login' } });
     if (loginRes.status !== 200) { sleep(1); return; }
     const token = loginRes.cookies.accessToken[0].value;

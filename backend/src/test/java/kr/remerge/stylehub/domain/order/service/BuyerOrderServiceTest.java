@@ -28,6 +28,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import kr.remerge.stylehub.global.metrics.OrderStepTimer;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -62,6 +65,8 @@ class BuyerOrderServiceTest {
     private OrderPdfGenerator orderPdfGenerator;
     @Mock
     private ProductOptionRepository productOptionRepository;
+    @Spy
+    private OrderStepTimer stepTimer = new OrderStepTimer(new SimpleMeterRegistry());
 
     @InjectMocks
     private BuyerOrderService buyerOrderService;
@@ -162,7 +167,7 @@ class BuyerOrderServiceTest {
         lenient().when(address.getZipcode()).thenReturn("12345");
 
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(1);
@@ -212,7 +217,7 @@ class BuyerOrderServiceTest {
         lenient().when(address.getZipcode()).thenReturn("12345");
 
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1, 2), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem, otherCartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(1);
@@ -265,7 +270,7 @@ class BuyerOrderServiceTest {
                 List.of(1, 2), 99, CartType.NORMAL
         );
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1, 2), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem)); // 1개만 조회됨 (요청은 2개)
 
@@ -282,7 +287,7 @@ class BuyerOrderServiceTest {
                 List.of(1), 99, CartType.NORMAL
         );
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(0);
@@ -302,7 +307,7 @@ class BuyerOrderServiceTest {
                 List.of(1), 99, CartType.NORMAL
         );
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(1);
