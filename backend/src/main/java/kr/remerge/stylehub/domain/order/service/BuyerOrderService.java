@@ -31,6 +31,7 @@ import kr.remerge.stylehub.domain.user.entity.User;
 import kr.remerge.stylehub.domain.user.support.UserReader;
 import kr.remerge.stylehub.global.exception.BusinessException;
 import kr.remerge.stylehub.global.exception.ErrorCode;
+import kr.remerge.stylehub.global.metrics.OrderStepTimer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +60,7 @@ public class BuyerOrderService {
     private final CartOrderValidator cartOrderValidator;
     private final OrderPdfGenerator orderPdfGenerator;
     private final ProductOptionRepository productOptionRepository;
+    private final OrderStepTimer stepTimer;
 
     @Transactional
     public void confirmOrder(Integer userId, Integer orderId) {
@@ -91,31 +93,33 @@ public class BuyerOrderService {
     @Transactional
     public OrderCreateResponse createOrder(Integer userId, OrderCreateRequest request) {
 
-        User buyer = userReader.getCompanyUser(userId);
+        User buyer = stepTimer.record("1_user", () -> userReader.getCompanyUser(userId));
 
-        List<CartItem> cartItems = getCartItems(userId, request);
+        List<CartItem> cartItems = stepTimer.record("2_cart", () -> getCartItems(userId, request));
 
-        cartOrderValidator.validate(cartItems);
+        stepTimer.run("3_validate", () -> cartOrderValidator.validate(cartItems));
 
-        for (CartItem cartItem : cartItems) {
-            int updated = productOptionRepository.decreaseStock(
-                    cartItem.getProductOption().getProductOptionId(),
-                    cartItem.getQuantity()
-            );
-            if (updated == 0) {
-                throw new BusinessException(ErrorCode.OUT_OF_STOCK);
+        stepTimer.run("4_stock", () -> {
+            for (CartItem cartItem : cartItems) {
+                int updated = productOptionRepository.decreaseStock(
+                        cartItem.getProductOption().getProductOptionId(),
+                        cartItem.getQuantity()
+                );
+                if (updated == 0) {
+                    throw new BusinessException(ErrorCode.OUT_OF_STOCK);
+                }
             }
-        }
+        });
 
         Map<Integer, List<CartItem>> itemsByCompany = getItemsByCompany(cartItems);
 
-        Address address = addressRepository.findActiveCompanyAddress(
+        Address address = stepTimer.record("6_address", () -> addressRepository.findActiveCompanyAddress(
                         request.addressId(),
                         buyer.getCompany().getCompanyId()
                 )
                 .orElseThrow(() ->
                         new BusinessException(ErrorCode.ADDRESS_NOT_FOUND)
-                );
+                ));
 
         ArrayList<String> orderNos = new ArrayList<>();
         List<OrderLog> orderLogs = new ArrayList<>();
@@ -134,7 +138,7 @@ public class BuyerOrderService {
                     .sum();
 
             Order order = getOrder(request, buyer, sellerCompany, address, subtotalAmount);
-            Order savedOrder = orderRepository.save(order);
+            Order savedOrder = stepTimer.record("7a_order_insert", () -> orderRepository.save(order));
 
             orderLogs.add(OrderLog.createStatusLog(
                     savedOrder,
@@ -147,7 +151,7 @@ public class BuyerOrderService {
             orderNos.add(savedOrder.getOrderNo());
             checkoutTotalAmount += savedOrder.getTotalAmount();
 
-            List<OrderItem> orderItems =  companyItems.stream()
+            List<OrderItem> orderItems = stepTimer.record("7b_items_build", () -> companyItems.stream()
                     .map(cartItem -> {
 
                         ProductOption option = cartItem.getProductOption();
@@ -174,13 +178,16 @@ public class BuyerOrderService {
                                 .productImageUrl(getImageUrl(option))
                                 .build();
                     })
-                    .toList();
+                    .toList());
 
-            orderItemRepository.saveAll(orderItems);
+            stepTimer.run("7c_items_insert", () -> orderItemRepository.saveAll(orderItems));
         }
 
-        orderLogRepository.saveAll(orderLogs);
-        cartRepository.deleteAll(cartItems);
+        stepTimer.run("8_log_insert", () -> orderLogRepository.saveAll(orderLogs));
+        stepTimer.run("9_cart_delete", () -> {
+            cartRepository.deleteAll(cartItems);
+            cartRepository.flush();
+        });
 
         return new OrderCreateResponse(orderNos,checkoutTotalAmount);
     }

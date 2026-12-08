@@ -28,6 +28,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import kr.remerge.stylehub.global.metrics.OrderStepTimer;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -62,6 +65,8 @@ class BuyerOrderServiceTest {
     private OrderPdfGenerator orderPdfGenerator;
     @Mock
     private ProductOptionRepository productOptionRepository;
+    @Spy
+    private OrderStepTimer stepTimer = new OrderStepTimer(new SimpleMeterRegistry());
 
     @InjectMocks
     private BuyerOrderService buyerOrderService;

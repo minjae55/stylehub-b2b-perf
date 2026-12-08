@@ -18,6 +18,7 @@ import kr.remerge.stylehub.domain.order.service.SampleOrderService;
 import kr.remerge.stylehub.global.auth.dto.login.AuthUser;
 import kr.remerge.stylehub.global.auth.security.LoginUser;
 import kr.remerge.stylehub.global.response.ApiResponse;
+import kr.remerge.stylehub.global.metrics.OrderStepTimer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -37,6 +38,7 @@ public class BuyerOrderController {
     private final SampleOrderService sampleOrderService;
     private final ContractOrderService contractOrderService;
     private final OrderCancellationService orderCancellationService;
+    private final OrderStepTimer stepTimer;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<BuyerOrderListResponse>>> getOrderList(
@@ -67,8 +69,8 @@ public class BuyerOrderController {
             @RequestBody OrderCreateRequest request
             ) {
 
-        OrderCreateResponse orderCreateResponse =
-                buyerOrderService.createOrder(authUser.userId(), request);
+        OrderCreateResponse orderCreateResponse = stepTimer.record("0_service_total",
+                () -> buyerOrderService.createOrder(authUser.userId(), request));
 
         return ResponseEntity.ok(ApiResponse.success(orderCreateResponse));
     }

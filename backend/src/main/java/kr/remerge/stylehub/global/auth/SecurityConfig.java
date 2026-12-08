@@ -45,7 +45,10 @@ public class SecurityConfig {
             // Swagger UI (배포 데모용)
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/v3/api-docs/**"
+            "/v3/api-docs/**",
+
+            // Prometheus 수집
+            "/actuator/prometheus"
     };
 
     private final JwtFilter jwtFilter;
