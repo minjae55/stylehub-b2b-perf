@@ -1,0 +1,57 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: slack-db-alerts
+    receivers:
+      - uid: slack-db-alerts
+        type: slack
+        settings:
+          url: ${SLACK_WEBHOOK_URL}
+      - uid: kit-watch              # 같은 알림을 kit watch(자동 원인 분석)에도 보냄. 주소는 .env 의 KIT_WATCH_URL
+        type: webhook
+        settings:
+          url: ${KIT_WATCH_URL}
+          httpMethod: POST
+
+policies:
+  - orgId: 1
+    receiver: slack-db-alerts
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 1h
+
+groups:
+  - orgId: 1
+    name: mysql
+    folder: StyleHub
+    interval: 1m
+    rules:
+      - uid: mysql-slow-query
+        title: 슬로우 쿼리 발생
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: 최근 5분 동안 long_query_time(1초)을 넘긴 쿼리가 생겼습니다.
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 600
+              to: 0
+            model:
+              refId: A
+              expr: increase(mysql_global_status_slow_queries[5m])
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
