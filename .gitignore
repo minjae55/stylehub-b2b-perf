@@ -110,3 +110,8 @@ application-local.yaml
 application-deploy.yaml
 
 monitoring/.my.cnf
+# 분석용 로그·덤프
+logs/
+/socketread.json
+/order_socketread.json
+/order_body.json
