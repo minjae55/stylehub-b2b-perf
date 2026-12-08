@@ -275,7 +275,7 @@ public class BuyerOrderService {
             throw new BusinessException(ErrorCode.INVALID_CART_TYPE);
         }
 
-        List<CartItem> cartItems = cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        List<CartItem> cartItems = cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 request.cartItemIds(),
                 userId,
                 request.cartType()

@@ -34,5 +34,17 @@ public interface CartRepository extends JpaRepository<CartItem, Integer> {
             CartType cartType
     );
 
+    // 주문 생성은 옵션 값(optionValues)을 쓰지 않아 JOIN에서 제외
+    @EntityGraph(attributePaths = {
+            "productOption",
+            "productOption.product",
+            "productOption.product.company"
+    })
+    List<CartItem> findForOrderByCartItemIdInAndUser_UserIdAndCartType(
+            List<Integer> cartItemIds,
+            Integer userId,
+            CartType cartType
+    );
+
     Optional<CartItem> findByCartItemIdAndUser_UserId(Integer cartItemId, Integer userId);
 }

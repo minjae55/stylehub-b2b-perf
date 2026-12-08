@@ -167,7 +167,7 @@ class BuyerOrderServiceTest {
         lenient().when(address.getZipcode()).thenReturn("12345");
 
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(1);
@@ -217,7 +217,7 @@ class BuyerOrderServiceTest {
         lenient().when(address.getZipcode()).thenReturn("12345");
 
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1, 2), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem, otherCartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(1);
@@ -270,7 +270,7 @@ class BuyerOrderServiceTest {
                 List.of(1, 2), 99, CartType.NORMAL
         );
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1, 2), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem)); // 1개만 조회됨 (요청은 2개)
 
@@ -287,7 +287,7 @@ class BuyerOrderServiceTest {
                 List.of(1), 99, CartType.NORMAL
         );
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(0);
@@ -307,7 +307,7 @@ class BuyerOrderServiceTest {
                 List.of(1), 99, CartType.NORMAL
         );
         given(userReader.getCompanyUser(10)).willReturn(buyer);
-        given(cartRepository.findByCartItemIdInAndUser_UserIdAndCartType(
+        given(cartRepository.findForOrderByCartItemIdInAndUser_UserIdAndCartType(
                 List.of(1), 10, CartType.NORMAL))
                 .willReturn(List.of(cartItem));
         given(productOptionRepository.decreaseStock(100, 2)).willReturn(1);
