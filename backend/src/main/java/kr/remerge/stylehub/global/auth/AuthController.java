@@ -16,6 +16,7 @@ import kr.remerge.stylehub.global.exception.ErrorCode;
 import kr.remerge.stylehub.global.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +28,9 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtProperties jwtProperties;
+
+    @Value("${app.cookie.secure:false}")
+    private boolean cookieSecure;
 
     // ───────────────────────────────────────────
     // 로그인
@@ -190,7 +194,7 @@ public class AuthController {
     private ResponseCookie createCookie(String name, String value, long maxAgeSeconds) {
         return ResponseCookie.from(name, value)
                 .httpOnly(true)
-                .secure(false) // true | false
+                .secure(cookieSecure)
                 .sameSite("Lax") // None | Lax
                 .path("/")
                 .maxAge(maxAgeSeconds)
@@ -201,7 +205,7 @@ public class AuthController {
     private ResponseCookie createSessionCookie(String name, String value) {
         return ResponseCookie.from(name, value)
                 .httpOnly(true)
-                .secure(false)
+                .secure(cookieSecure)
                 .sameSite("Lax")
                 .path("/")
                 .build();

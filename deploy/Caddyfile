@@ -1,0 +1,5 @@
+# DOMAIN으로 HTTPS 인증서를 자동 발급받고 앱으로 넘긴다
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080
+}
