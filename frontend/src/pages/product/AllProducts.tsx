@@ -313,7 +313,8 @@ export function AllProducts() {
   };
 
   return (
-      <div className="max-w-[1480px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1440px]">
 
         {/* 폴더 선택 모달 */}
         {folderModalProductId !== null && (
@@ -426,28 +427,36 @@ export function AllProducts() {
             </div>
         )}
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">전체 상품</h1>
-          <p className="text-muted-foreground">국내 여성복 B2B 도매 상품을 탐색하세요</p>
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-2 text-[11px] font-bold tracking-[0.18em] text-blue-600">WHOLESALE CATALOG</p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">도매 상품</h1>
+            <p className="mt-2 text-sm text-slate-500">브랜드별 상품과 MOQ, 도매 단가를 한눈에 비교해 보세요.</p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+            <span className="rounded-full border border-blue-100 bg-white px-3 py-2">MOQ 확인</span>
+            <span className="rounded-full border border-blue-100 bg-white px-3 py-2">브랜드 비교</span>
+            <span className="rounded-full border border-blue-100 bg-white px-3 py-2">샘플 가능 여부</span>
+          </div>
         </div>
 
         {/* 검색바 */}
-        <div className="bg-white border border-border rounded-lg p-4 mb-6 flex items-center gap-4">
+        <div className="mb-6 flex flex-col items-stretch gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_8px_28px_rgba(24,45,84,0.04)] sm:flex-row sm:items-center sm:p-4">
           <div className="flex-1 relative">
-            <div className="flex border border-border rounded-lg">
+            <div className="flex min-h-12 rounded-xl border border-slate-200 bg-slate-50 focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-50">
               <div className="relative" ref={tabDropRef}>
                 <button
                     onClick={() => setTabDropOpen(v => !v)}
-                    className="flex items-center border-r border-border bg-muted px-3 gap-1 cursor-pointer hover:bg-muted/80 transition-colors text-sm text-foreground whitespace-nowrap h-full w-24 justify-between rounded-l-lg"
+                    className="flex h-full w-24 items-center justify-between gap-1 whitespace-nowrap rounded-l-xl border-r border-slate-200 bg-slate-100 px-3 text-sm text-slate-700 transition-colors hover:bg-slate-200"
                 >
                   {searchTab === "product" ? "상품명" : searchTab === "category" ? "카테고리" : "브랜드"}
                   <ChevronDown size={14} />
                 </button>
                 {tabDropOpen && (
-                    <div className="absolute left-0 top-full mt-1 bg-white border border-border rounded shadow-lg z-[100] w-28">
+                    <div className="absolute left-0 top-full z-[100] mt-1 w-32 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
                       {(["product", "category", "brand"] as const).map((tab) => (
                           <button key={tab} onClick={() => { setSearchTab(tab); setTabDropOpen(false); setSearchQuery(""); setResultDropOpen(false); }}
-                                  className={`w-full text-left px-3 py-2 text-sm hover:bg-secondary transition-colors ${searchTab === tab ? "text-primary font-semibold" : "text-foreground"}`}>
+                                  className={`w-full px-3 py-2.5 text-left text-sm transition-colors hover:bg-blue-50 ${searchTab === tab ? "font-semibold text-blue-700" : "text-slate-700"}`}>
                             {tab === "product" ? "상품명" : tab === "category" ? "카테고리" : "브랜드"}
                           </button>
                       ))}
@@ -455,19 +464,19 @@ export function AllProducts() {
                 )}
               </div>
               <div className="flex-1 relative">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                     type="text"
                     placeholder={searchTab === "product" ? "상품명으로 검색" : searchTab === "category" ? "카테고리명으로 검색" : "브랜드명으로 검색"}
                     value={searchQuery}
                     onChange={(e) => { setSearchQuery(e.target.value); setResultDropOpen(true); setTabDropOpen(false); setCurrentPage(1); }}
                     onFocus={() => { if (searchQuery.trim().length > 0) setResultDropOpen(true); }}
-                    className="w-full pl-9 pr-4 py-2.5 text-sm outline-none bg-white rounded-r-lg"
+                    className="w-full rounded-r-xl bg-transparent py-3 pl-10 pr-4 text-sm outline-none placeholder:text-slate-400"
                 />
               </div>
             </div>
             {resultDropOpen && searchQuery.trim().length > 0 && (
-                <div ref={resultDropRef} className="absolute left-0 right-0 mt-1 bg-white border border-border rounded shadow-xl z-[100] max-h-72 overflow-y-auto">
+                <div ref={resultDropRef} className="absolute left-0 right-0 z-[100] mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
                   {searchResults.length === 0 ? (
                       <div className="px-4 py-3 text-sm text-muted-foreground">검색 결과가 없습니다.</div>
                   ) : searchTab === "product" ? (
@@ -509,28 +518,28 @@ export function AllProducts() {
                 </div>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setViewMode("grid")} className={`p-2.5 rounded-lg transition-colors ${viewMode === "grid" ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          <div className="flex items-center justify-end gap-1 self-end rounded-xl border border-slate-200 bg-slate-50 p-1 sm:self-auto">
+            <button aria-label="그리드 보기" onClick={() => setViewMode("grid")} className={`rounded-lg p-2.5 transition-colors ${viewMode === "grid" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
               <Grid3x3 size={18} />
             </button>
-            <button onClick={() => setViewMode("list")} className={`p-2.5 rounded-lg transition-colors ${viewMode === "list" ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+            <button aria-label="목록 보기" onClick={() => setViewMode("list")} className={`rounded-lg p-2.5 transition-colors ${viewMode === "list" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
               <List size={18} />
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-[240px_1fr] gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">
           {/* 사이드바 */}
-          <div className="space-y-6">
+          <div className="space-y-5">
             {/* 카테고리 */}
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">카테고리</p>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_28px_rgba(24,45,84,0.04)]">
+              <p className="mb-3 px-1 text-xs font-bold tracking-wide text-slate-900">카테고리</p>
               <div className="space-y-1">
                 {categories.map((cat) => (
                     <div key={cat.id}>
                       <button
                           onClick={() => handleCategoryChange(cat.id)}
-                          className={`w-full text-left px-4 py-2.5 rounded-lg transition-all text-sm ${selectedCategory === cat.id && !selectedSubCategory ? "bg-primary text-white font-semibold shadow-sm" : selectedCategory === cat.id ? "bg-primary/10 text-primary font-semibold" : "bg-white border border-border text-foreground hover:border-primary hover:text-primary"}`}
+                          className={`w-full rounded-xl px-3.5 py-2.5 text-left text-sm transition-all ${selectedCategory === cat.id && !selectedSubCategory ? "bg-blue-600 font-semibold text-white shadow-sm shadow-blue-600/20" : selectedCategory === cat.id ? "bg-blue-50 font-semibold text-blue-700" : "border border-transparent text-slate-600 hover:border-blue-100 hover:bg-blue-50 hover:text-blue-700"}`}
                       >
                         <div className="flex items-center justify-between">
                           <span>{cat.name}</span>
@@ -540,10 +549,10 @@ export function AllProducts() {
                         </div>
                       </button>
                       {expandedCategory === cat.id && cat.subCategories.length > 0 && (
-                          <div className="ml-3 mt-1 space-y-0.5 border-l-2 border-primary/20 pl-3">
+                          <div className="ml-3 mt-1 space-y-0.5 border-l-2 border-blue-100 pl-3">
                             {cat.subCategories.map((sub) => (
                                 <button key={sub} onClick={() => handleSubCategoryChange(sub)}
-                                        className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${selectedSubCategory === sub ? "bg-primary text-white font-semibold" : "text-muted-foreground hover:text-primary hover:bg-primary/5"}`}>
+                                        className={`w-full rounded-lg px-3 py-2 text-left text-xs transition-colors ${selectedSubCategory === sub ? "bg-blue-600 font-semibold text-white" : "text-slate-500 hover:bg-blue-50 hover:text-blue-700"}`}>
                                   {sub}
                                 </button>
                             ))}
@@ -555,17 +564,17 @@ export function AllProducts() {
             </div>
 
             {/* 브랜드 */}
-            <div className="relative" ref={brandPanelRef}>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">브랜드</p>
+            <div className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_8px_28px_rgba(24,45,84,0.04)]" ref={brandPanelRef}>
+              <p className="mb-3 px-1 text-xs font-bold tracking-wide text-slate-900">브랜드</p>
               <button
                   onClick={() => { if (selectedBrand) { setSelectedBrand(""); setCurrentPage(1); } else setBrandPanelOpen(v => !v); }}
-                  className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-semibold transition-all border ${selectedBrand ? "bg-primary text-white border-primary" : "bg-white text-foreground border-border hover:border-primary hover:text-primary"}`}
+                  className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-sm font-semibold transition-all ${selectedBrand ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-700"}`}
               >
                 <span>{selectedBrand || "브랜드 선택"}</span>
                 {selectedBrand ? <X size={14} /> : <ChevronDown size={14} className={`transition-transform ${brandPanelOpen ? "rotate-180" : ""}`} />}
               </button>
               {brandPanelOpen && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-border rounded-lg shadow-xl z-30">
+                  <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
                     <div className="flex flex-wrap gap-1 p-2.5 border-b border-border">
                       {CHOSUNG.map((c) => (
                           <button key={c} onClick={() => { setBrandChosung(c); setBrandVisibleCount(10); }}
@@ -595,11 +604,11 @@ export function AllProducts() {
 
           {/* 상품 목록 */}
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm text-muted-foreground">
-                총 <span className="font-bold text-foreground">{filteredProducts.length}</span>개 상품
-                {selectedSubCategory && <span className="ml-2 text-primary font-medium">· {selectedSubCategory}</span>}
-                {selectedBrand && <span className="ml-2 text-primary font-medium">· {selectedBrand}</span>}
+            <div className="mb-4 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3.5">
+              <p className="text-sm text-slate-500">
+                상품 <span className="font-bold text-slate-950">{filteredProducts.length}</span>개
+                {selectedSubCategory && <span className="ml-2 font-medium text-blue-700">· {selectedSubCategory}</span>}
+                {selectedBrand && <span className="ml-2 font-medium text-blue-700">· {selectedBrand}</span>}
               </p>
               {totalPages > 1 && (
                   <p className="text-xs text-muted-foreground">{currentPage} / {totalPages} 페이지</p>
@@ -607,37 +616,35 @@ export function AllProducts() {
             </div>
 
             {viewMode === "grid" ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                   {pagedProducts.map((product) => (
-                      <div key={product.productId} className="bg-white border border-border rounded-lg overflow-hidden hover:shadow-lg hover:border-primary/50 transition-all group">
+                      <div key={product.productId} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_14px_36px_rgba(24,45,84,0.10)]">
                         <Link to={`/products/${product.productId}`} className="block relative">
-                          <div className="aspect-square overflow-hidden bg-muted">
+                          <div className="aspect-[4/5] overflow-hidden bg-slate-100">
                             {product.mainImageUrl
                                 ? <img src={product.mainImageUrl} alt={product.productName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                                : <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground text-xs">이미지 없음</div>
+                                : <div className="flex h-full w-full items-center justify-center bg-slate-100 text-xs text-slate-400">이미지 없음</div>
                             }
                           </div>
-                          <button onClick={(e) => { e.preventDefault(); handleHeartClick(product.productId); }}
-                                  className="absolute top-3 right-3 w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white transition-colors shadow-sm">
-                            <Heart size={16} className={favorites.includes(product.productId) ? "fill-red-500 text-red-500" : "text-gray-600"} />
+                          <button aria-label="관심 상품 저장" onClick={(e) => { e.preventDefault(); handleHeartClick(product.productId); }}
+                                  className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-colors hover:bg-white sm:right-3 sm:top-3">
+                            <Heart size={17} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : "text-slate-600"} />
                           </button>
                         </Link>
-                        <div className="p-4">
-                          <div className="text-xs text-muted-foreground mb-1">{product.brandName}</div>
+                        <div className="p-3.5 sm:p-4">
+                          <div className="mb-1 truncate text-[11px] font-medium text-slate-500 sm:text-xs">{product.brandName}</div>
                           <Link to={`/products/${product.productId}`} className="block">
-                            <h3 className="font-semibold text-foreground mb-2 line-clamp-2 hover:text-primary transition-colors">{product.productName}</h3>
+                            <h3 className="mb-2 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900 transition-colors hover:text-blue-700">{product.productName}</h3>
                           </Link>
                           <div className="flex items-baseline gap-1 mb-2">
-                            <span className="text-xl font-bold text-primary">₩{product.unitPrice.toLocaleString()}</span>
-                            <span className="text-xs text-muted-foreground">/벌</span>
+                            <span className="text-base font-extrabold text-slate-950 sm:text-lg">₩{product.unitPrice.toLocaleString()}</span>
+                            <span className="text-[11px] text-slate-400">/벌</span>
                           </div>
-                          <div className="space-y-1 text-xs text-muted-foreground mb-3">
-                            <div className="flex justify-between">
-                              <span>MOQ</span>
-                              <span className="font-medium text-foreground">{product.moq}벌</span>
-                            </div>
+                          <div className="mb-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                            <span className="text-slate-500">최소 주문 수량</span>
+                            <span className="font-semibold text-slate-800">{product.moq}벌</span>
                           </div>
-                          <button className="w-full bg-primary hover:bg-primary/90 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                          <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 sm:text-sm">
                             <ShoppingCart size={16} /> 장바구니
                           </button>
                         </div>
@@ -647,10 +654,10 @@ export function AllProducts() {
             ) : (
                 <div className="space-y-3">
                   {pagedProducts.map((product) => (
-                      <div key={product.productId} className="bg-white border border-border rounded-lg p-4 hover:shadow-md hover:border-primary/50 transition-all">
+                      <div key={product.productId} className="rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-200 hover:shadow-md sm:p-5">
                         <div className="flex gap-4">
                           <Link to={`/products/${product.productId}`} className="flex-shrink-0">
-                            <div className="w-32 h-32 rounded-lg overflow-hidden bg-muted">
+                            <div className="h-28 w-28 overflow-hidden rounded-xl bg-slate-100 sm:h-32 sm:w-32">
                               {product.mainImageUrl
                                   ? <img src={product.mainImageUrl} alt={product.productName} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                                   : <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground text-xs">이미지 없음</div>
@@ -669,8 +676,8 @@ export function AllProducts() {
                                   <span className="text-xs text-muted-foreground">/벌</span>
                                 </div>
                               </div>
-                              <button onClick={() => handleHeartClick(product.productId)} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
-                                <Heart size={18} className={favorites.includes(product.productId) ? "fill-red-500 text-red-500" : "text-gray-600"} />
+                              <button aria-label="관심 상품 저장" onClick={() => handleHeartClick(product.productId)} className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100">
+                                <Heart size={18} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : "text-slate-600"} />
                               </button>
                             </div>
                             <div className="grid grid-cols-3 gap-4 text-sm mb-3">
@@ -712,6 +719,7 @@ export function AllProducts() {
                 </div>
             )}
           </div>
+        </div>
         </div>
       </div>
   );

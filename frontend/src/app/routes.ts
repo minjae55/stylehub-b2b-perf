@@ -77,11 +77,18 @@ import OrderCompletePage from "@/pages/tosspayment/OrderCompletePage";
 
 export const router = createBrowserRouter([
     ...(import.meta.env.DEV
-        ? [{
-            path: "/preview",
-            Component: Root,
-            children: [{index: true, Component: Home}],
-        }]
+        ? [
+            {
+                path: "/preview",
+                Component: Root,
+                children: [
+                    {index: true, Component: Home},
+                    {path: "products", Component: AllProducts},
+                    {path: "cart", Component: Cart},
+                ],
+            },
+            {path: "/preview/auth", Component: Login},
+        ]
         : []),
     {
         path: "auth",

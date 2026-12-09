@@ -1,6 +1,6 @@
 import React, {useRef, useState} from "react";
-import {Link, useNavigate} from "react-router";
-import {Eye, EyeOff, ShoppingBag, TrendingUp, Users} from "lucide-react";
+import {Link} from "react-router";
+import {ArrowRight, Eye, EyeOff} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {getMe} from "@/api/user/user.service";
 import {login} from "@/api/auth/auth.service";
@@ -9,41 +9,23 @@ import btn_apple from "@/assets/btn_apple.png";
 import btn_kakao from "@/assets/btn_kakao.png";
 import btn_naver from "@/assets/btn_naver.png";
 
-const STATS = [
-    {icon: <ShoppingBag size={16}/>, value: "2,400+", label: "입점 브랜드"},
-    {icon: <Users size={16}/>, value: "18,000+", label: "등록 바이어"},
-    {icon: <TrendingUp size={16}/>, value: "월 32억+", label: "거래 금액"},
-];
-
-const TAGS = ["여성 캐주얼", "남성 스트릿", "아우터", "데님", "스포츠웨어", "이너웨어", "키즈", "빈티지"];
-
 export function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [form, setForm] = useState({email: "", password: "", remember: false});
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
-    //  비밀번호 인풋창을 직접 제어하기 위한 ref 생성
     const emailInputRef = useRef<HTMLInputElement>(null);
     const passwordInputRef = useRef<HTMLInputElement>(null);
-
-    const navigate = useNavigate();
     const setUser = useAuthStore((state) => state.setUser);
 
-    // 아무것도 입력하지 않았을 때 버튼을 회색으로 만들기 위한 체크 변수
     const isFormEmpty = !form.email.trim() || !form.password.trim();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const {name, value, type, checked} = e.target;
-
-        // name이 form의 key 중 하나임을 TypeScript에게 명확히 알려줍니다.
         const fieldName = name as keyof typeof form;
         const fieldValue = type === "checkbox" ? checked : value;
-
-        setForm((prev) => ({
-            ...prev,
-            [fieldName]: fieldValue,
-        }));
+        setForm((prev) => ({...prev, [fieldName]: fieldValue}));
     };
 
     const handleLogin = async (e: React.SubmitEvent) => {
@@ -55,22 +37,11 @@ export function Login() {
             emailInputRef.current?.focus();
             return;
         }
-
-        // 아예 둘다 비어있을 때 버튼을 누른 경우
-        if ((!form.email.trim() && !form.password.trim())) {
-            setError("이메일과 비밀번호를 입력해주세요.");
-            emailInputRef.current?.focus();
-            return;
-        }
-
-        // 이메일이 비어있을 때
         if (!form.email.trim()) {
             setError("이메일을 입력해주세요.");
             emailInputRef.current?.focus();
             return;
         }
-
-        // 이메일은 있는데 비밀번호가 비어있을 때
         if (!form.password.trim()) {
             setError("비밀번호를 입력해주세요.");
             passwordInputRef.current?.focus();
@@ -110,186 +81,146 @@ export function Login() {
     };
 
     return (
-        <div className="max-h-[750px] flex flex-col lg:flex-row overflow-hidden">
+        <div className="min-h-screen bg-[#f5f7fc] text-slate-900">
+            <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+                <Link to="/auth" className="flex flex-col leading-none" aria-label="StyleHub 로그인">
+                    <span className="text-[22px] font-extrabold tracking-[-0.06em] text-slate-950">Style<span className="text-blue-600">Hub</span></span>
+                    <span className="mt-1.5 text-[9px] font-bold tracking-[0.18em] text-slate-400">WHOLESALE FASHION</span>
+                </Link>
+                <span className="hidden rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 sm:inline-flex">사업자 회원 전용</span>
+            </header>
 
-            {/* ── Left: Branding panel ── */}
-            <div className="hidden lg:flex lg:w-[44%] bg-[#0c0c0c] flex-col relative overflow-hidden select-none">
-                <div
-                    className="absolute inset-0 opacity-[0.035]"
-                    style={{backgroundImage: "repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 0,transparent 60px),repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 0,transparent 60px)"}}
-                />
-                <div className="absolute left-0 top-0 w-[3px] h-full bg-primary"/>
-                <div
-                    className="absolute bottom-[-20px] right-[-10px] text-[160px] font-black leading-none pointer-events-none"
-                    style={{color: "rgba(255,255,255,0.025)", fontStyle: "italic"}}
-                    aria-hidden
-                >
-                    B2B
-                </div>
-
-                <div className="relative z-10 flex flex-col h-full px-10 py-8">
-                    <div className="flex-1 flex flex-col justify-center gap-5">
-                        <div>
-                            <p className="text-primary text-xs tracking-[0.2em] uppercase font-semibold mb-3">
-                                — 패션 B2B Platform
-                            </p>
-                            <h1 className="text-[44px] font-black text-white leading-[1.05] tracking-tight">
-                                패션 B2B<br/>
-                                <span className="text-primary italic">새로운</span><br/>
-                                기준
+            <main className="mx-auto flex max-w-7xl items-center px-4 pb-8 sm:px-8 sm:pb-12 lg:min-h-[calc(100vh-88px)]">
+                <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_80px_rgba(24,45,84,0.10)] lg:min-h-[650px] lg:grid-cols-[1.05fr_0.95fr]">
+                    <section className="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-slate-200 sm:min-h-[320px] lg:min-h-[650px] lg:justify-center">
+                        <img src="/images/hero-fashion-business.png" alt="스타일허브 패션 비즈니스 파트너" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-blue-950/5 lg:bg-gradient-to-r lg:from-slate-950/65 lg:via-slate-950/20 lg:to-transparent" />
+                        <div className="relative z-10 max-w-xl px-6 pb-7 pt-24 text-white sm:px-9 sm:pb-9 lg:px-12 lg:py-14">
+                            <p className="text-[10px] font-bold tracking-[0.2em] text-blue-100 sm:text-xs">STYLEHUB FOR FASHION BUSINESS</p>
+                            <h1 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-[38px]">
+                                좋은 상품을 찾는 일부터<br className="hidden sm:block" /> 거래를 시작하는 순간까지
                             </h1>
+                            <p className="mt-3 max-w-md text-xs leading-6 text-white/85 sm:text-sm">
+                                브랜드와 바이어를 잇는 패션 도매 플랫폼, StyleHub에서 소싱부터 거래까지 이어가세요.
+                            </p>
+                            <div className="mt-5 flex flex-wrap gap-2 text-[10px] font-semibold sm:text-xs">
+                                {["도매 상품 탐색", "MOQ·단가 비교", "소싱·견적 관리"].map((item) => (
+                                    <span key={item} className="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-white backdrop-blur-sm">{item}</span>
+                                ))}
+                            </div>
                         </div>
+                    </section>
 
-                        <p className="text-white/40 text-sm leading-relaxed max-w-[240px]">
-                            검증된 브랜드와 전국 바이어를 연결하는 국내 최대 패션 도매 플랫폼입니다.
-                        </p>
+                    <section className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10 lg:px-14">
+                        <form onSubmit={handleLogin} className="mx-auto w-full max-w-[390px]">
+                            <div className="mb-7">
+                                <p className="text-xs font-bold tracking-[0.12em] text-blue-600">WELCOME BACK</p>
+                                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[28px]">로그인</h2>
+                                <p className="mt-2 text-sm text-slate-500">등록한 계정으로 StyleHub를 이용하세요.</p>
+                            </div>
 
-                        <div className="flex flex-wrap gap-1.5">
-                            {TAGS.map((tag) => (
-                                <span
-                                    key={tag}
-                                    className="text-[11px] text-white/40 border border-white/10 rounded-full px-2.5 py-1 hover:border-primary/50 hover:text-primary/70 transition-colors cursor-default"
-                                >
-                                    {tag}
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="border-t border-white/10 pt-6 grid grid-cols-3 gap-4">
-                        {STATS.map((s) => (
-                            <div key={s.label}>
-                                <div className="flex items-center gap-1.5 text-primary/60 mb-1">
-                                    {s.icon}
+                            <div className="space-y-4">
+                                <div>
+                                    <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-slate-700">이메일</label>
+                                    <input
+                                        id="login-email"
+                                        ref={emailInputRef}
+                                        type="email"
+                                        name="email"
+                                        autoComplete="email"
+                                        value={form.email}
+                                        onChange={handleChange}
+                                        placeholder="name@example.com"
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                                    />
                                 </div>
-                                <div className="text-lg font-bold text-white">{s.value}</div>
-                                <div className="text-[11px] text-white/30 mt-0.5">{s.label}</div>
+                                <div>
+                                    <label htmlFor="login-password" className="mb-1.5 block text-xs font-semibold text-slate-700">비밀번호</label>
+                                    <div className="relative">
+                                        <input
+                                            id="login-password"
+                                            ref={passwordInputRef}
+                                            type={showPassword ? "text" : "password"}
+                                            name="password"
+                                            autoComplete="current-password"
+                                            value={form.password}
+                                            onChange={handleChange}
+                                            placeholder="비밀번호를 입력하세요"
+                                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-11 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                                        />
+                                        <button
+                                            type="button"
+                                            aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 표시"}
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:text-slate-700"
+                                        >
+                                            {showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}
+                                        </button>
+                                    </div>
+                                </div>
+                                {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">{error}</p>}
                             </div>
-                        ))}
-                    </div>
-                </div>
-            </div>
 
-            {/* ── Right: Form panel ── */}
-            <div className="flex-1 flex flex-col bg-white overflow-y-auto">
-                <div className="lg:hidden flex items-center justify-between px-6 pt-6 pb-4 border-b border-border">
-                    <div className="text-xl font-bold">
-                        Style<span className="text-primary">Hub</span>
-                    </div>
-                    <Link to="/auth/register" className="text-sm text-primary font-semibold">
-                        회원가입
-                    </Link>
-                </div>
-
-                <div className="flex-1 flex items-center justify-center px-8 py-8">
-                    <form onSubmit={handleLogin} className="w-full max-w-[360px]">
-                        <div className="mb-6">
-                            <h3 className="text-1xl font-bold text-foreground mb-2">사장님! 다른 플랫폼에서 방황하지 마세요.</h3>
-                            <p className="text-sm text-muted-foreground">도매상품을 스타일 허브에서 만나보세요!</p>
-                        </div>
-
-                        <div className="space-y-4">
-                            <input
-                                ref={emailInputRef}
-                                type="email"
-                                name="email"
-                                value={form.email}
-                                onChange={handleChange}
-                                placeholder="이메일"
-                                className="w-full border border-border rounded-lg px-4 py-3 text-sm outline-none focus:border-primary transition-colors bg-white"
-                            />
-                            <div className="relative">
-                                <input
-                                    ref={passwordInputRef}
-                                    type={showPassword ? "text" : "password"}
-                                    name="password"
-                                    value={form.password}
-                                    onChange={handleChange}
-                                    placeholder="비밀번호 입력"
-                                    className="w-full border border-border rounded-lg px-4 py-3 text-sm outline-none focus:border-primary transition-colors pr-11 bg-white"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                >
-                                    {showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}
-                                </button>
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                                <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+                                    <input
+                                        type="checkbox"
+                                        checked={form.remember}
+                                        onChange={(e) => setForm({...form, remember: e.target.checked})}
+                                        className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                                    />
+                                    로그인 상태 유지
+                                </label>
+                                <div className="flex items-center gap-2 text-xs text-slate-500">
+                                    <Link to="/auth/find-id" className="transition hover:text-blue-700">아이디 찾기</Link>
+                                    <span className="text-slate-300">·</span>
+                                    <Link to="/auth/find-pw" className="transition hover:text-blue-700">비밀번호 찾기</Link>
+                                </div>
                             </div>
-                            {error && <p className="text-xs text-red-500 mt-1.5">{error}</p>}
-                        </div>
 
-                        <div className="flex items-center justify-between mt-4">
-                            <label className="flex items-center gap-2 cursor-pointer text-sm text-muted-foreground">
-                                <input
-                                    type="checkbox"
-                                    checked={form.remember}
-                                    onChange={(e) => setForm({...form, remember: e.target.checked})}
-                                    className="rounded"
-                                />
-                                로그인 상태 유지
-                            </label>
-                            <div className="flex items-center gap-1">
-                                <Link to="/auth/find-id" className="text-xs text-primary hover:underline">아이디 찾기</Link>
-                                <span className="text-xs">/</span>
-                                <Link to="/auth/find-pw" className="text-xs text-primary hover:underline">비밀번호 찾기</Link>
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className={`w-full disabled:opacity-50 text-white py-3 rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2 mt-4
-                            ${isFormEmpty
-                                ? "bg-gray-300 cursor-pointer"
-                                : "bg-primary hover:bg-primary/90 cursor-pointer"
-                            }`}
-                        >
-                            {loading ? "로그인 중..." : "로그인"}
-                        </button>
-
-                        <DemoLoginButtons
-                            disabled={loading}
-                            onLogin={(email, password) => submitLogin(email, password, false)}
-                        />
-
-                        <div className="mt-6 pt-5 border-t border-border">
-                            <p className="text-center text-sm text-muted-foreground mb-3">아직 계정이 없으신가요?</p>
-                            <Link
-                                to="/auth/register"
-                                className="block border border-gray-300 text-gray-600 text-sm font-medium py-2.5 rounded-lg text-center hover:border-primary hover:text-primary transition-all"
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${isFormEmpty ? "bg-blue-300 hover:bg-blue-400" : "bg-blue-600 hover:bg-blue-700"}`}
                             >
-                                회원 가입
-                            </Link>
-                        </div>
+                                {loading ? "로그인 중..." : "로그인"}
+                                {!loading && <ArrowRight size={16}/>}
+                            </button>
 
-                        <div className="flex justify-center gap-4 mt-4">
-                            <Link to="https://nid.naver.com/nidlogin.login?mode=form&url=https://www.naver.com/"
-                                  title="네이버로그인">
-                                <img src={btn_naver} alt="네이버로그인" width="48" height="48"/>
-                            </Link>
-                            <Link
-                                to="https://accounts.kakao.com/login/simple/?continue=https%3A%2F%2Fcs.kakao.com%2F&talk_login=#simpleLogin"
-                                title="카카오로그인">
-                                <img src={btn_kakao} alt="카카오로그인" width="48" height="48"/>
-                            </Link>
-                            <Link to="https://account.apple.com/sign-in" title="애플로그인">
-                                <img src={btn_apple} alt="애플로그인" width="48" height="48"/>
-                            </Link>
+                            <DemoLoginButtons
+                                disabled={loading}
+                                onLogin={(email, password) => submitLogin(email, password, false)}
+                            />
 
-                        </div>
-                    </form>
+                            <div className="mt-6 flex items-center gap-3 text-[11px] text-slate-400">
+                                <span className="h-px flex-1 bg-slate-200"/><span>간편 로그인</span><span className="h-px flex-1 bg-slate-200"/>
+                            </div>
+                            <div className="mt-3 flex justify-center gap-4">
+                                <a href="https://nid.naver.com/nidlogin.login?mode=form&url=https://www.naver.com/" title="네이버 로그인" aria-label="네이버 로그인" className="grid h-14 w-14 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+                                    <img src={btn_naver} alt="" width="34" height="34" className="object-contain"/>
+                                </a>
+                                <a href="https://accounts.kakao.com/login/simple/?continue=https%3A%2F%2Fcs.kakao.com%2F&talk_login=#simpleLogin" title="카카오 로그인" aria-label="카카오 로그인" className="grid h-14 w-14 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+                                    <img src={btn_kakao} alt="" width="34" height="34" className="object-contain"/>
+                                </a>
+                                <a href="https://account.apple.com/sign-in" title="애플 로그인" aria-label="애플 로그인" className="grid h-14 w-14 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+                                    <img src={btn_apple} alt="" width="40" height="40" className="object-contain"/>
+                                </a>
+                            </div>
+
+                            <div className="mt-7 border-t border-slate-100 pt-5 text-center">
+                                <p className="text-sm text-slate-500">아직 계정이 없으신가요?</p>
+                                <Link to="/auth/register" className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-blue-700 transition hover:text-blue-800">
+                                    회원가입 <ArrowRight size={14}/>
+                                </Link>
+                            </div>
+                        </form>
+                    </section>
                 </div>
+            </main>
 
-                <div className="px-6 py-4 border-t border-border text-center mt-auto">
-                    <p className="text-xs text-muted-foreground">
-                        © 2026 StyleHub. All rights reserved. ·{" "}
-                        <a href="#" className="hover:text-foreground transition-colors">이용약관</a>
-                        {" · "}
-                        <a href="#" className="hover:text-foreground transition-colors">개인정보처리방침</a>
-                    </p>
-                </div>
-            </div>
+            <footer className="px-5 pb-5 text-center text-[11px] text-slate-400 sm:px-8">
+                © 2026 StyleHub · <a href="#" className="transition hover:text-slate-600">이용약관</a> · <a href="#" className="transition hover:text-slate-600">개인정보처리방침</a>
+            </footer>
         </div>
     );
 }

@@ -38,6 +38,10 @@ export function AuthLayout() {
     const isLoginPage = location.pathname === "/auth";
     const maxWidth = isLoginPage ? "max-w-[750px]" : "max-w-[450px]";
 
+    if (isLoginPage) {
+        return <Outlet/>;
+    }
+
     return (
         <div className="max-w-[1280px] mx-auto px-4 py-12">
             <div className={`${maxWidth} mx-auto transition-all`}>
