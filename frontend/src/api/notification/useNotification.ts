@@ -41,7 +41,7 @@ export function useNotification(b: boolean) {
 
   useEffect(() => {
     const es = new EventSource(
-        `${import.meta.env.VITE_API_URL}/api/notifications/subscribe`,
+        `${import.meta.env.VITE_API_URL ?? ""}/api/notifications/subscribe`,
         { withCredentials: true }  // JWT 쿠키 포함
     );
     esRef.current = es;

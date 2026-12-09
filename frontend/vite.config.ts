@@ -12,6 +12,10 @@ export default defineConfig({
         cookieDomainRewrite: "localhost",   // 추가
         cookiePathRewrite: "/",              // 추가
       },
+      "/ws": {
+        target: "ws://localhost:8080",
+        ws: true,
+      },
     },
   },
   plugins: [

@@ -1,0 +1,17 @@
+**/node_modules
+**/build
+**/.gradle
+frontend/dist
+logs
+uploads
+k6
+monitoring
+docs
+team-prompt-builder
+*.sql
+*.json
+.env
+.env.*
+backend/src/main/resources/application-local.yaml
+backend/hs_err_pid*.log
+backend/*.jfr

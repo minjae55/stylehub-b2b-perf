@@ -164,7 +164,7 @@ function useInquirySocket(
 
         // 1. STOMP 클라이언트 생성 및 설정
         const client = new Client({
-            brokerURL: "ws://localhost:8080/ws",
+            brokerURL: `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`,
             // webSocketFactory: () => new SockJS("http://localhost:8080/ws"),
             debug: (str) => console.log("[STOMP Debug]", str),
             reconnectDelay: 5000,
