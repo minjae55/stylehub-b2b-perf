@@ -53,4 +53,20 @@ class DemoCatalogTest {
         assertThat(DemoCatalog.BUYERS.get(0).email()).isEqualTo(DemoCatalog.DEMO_BUYER_EMAIL);
         assertThat(DemoCatalog.BRANDS.get(0).brandName()).isEqualTo("ATELIER ROWEN");
     }
+
+    @Test
+    void 대분류는_프론트_상품_목록의_id_순서와_같다() {
+        assertThat(DemoCatalog.MAIN_CATEGORIES).containsExactly(
+                "상의", "하의", "원피스/세트", "아우터", "이너/언더웨어", "스포츠/애슬레저", "액세서리", "신발");
+    }
+
+    @Test
+    void 상품_카테고리는_대분류이거나_대분류에_속한_하위_분류다() {
+        DemoCatalog.SUB_CATEGORY_PARENTS.values()
+                .forEach(parent -> assertThat(DemoCatalog.MAIN_CATEGORIES).contains(parent));
+
+        DemoCatalog.CATEGORIES.forEach(c -> assertThat(
+                DemoCatalog.MAIN_CATEGORIES.contains(c.name()) || DemoCatalog.SUB_CATEGORY_PARENTS.containsKey(c.name()))
+                .as(c.name()).isTrue());
+    }
 }
