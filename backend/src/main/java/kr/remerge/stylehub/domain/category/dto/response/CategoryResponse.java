@@ -20,7 +20,7 @@ public record CategoryResponse(
 
     private static String resolveGroup(String categoryName) {
         // 간단한 분기 처리 예시 (실제 대분류 구성에 맞게 매핑하시면 됩니다)
-        if (categoryName.matches("상의|하의|아우터|원피스.*")) {
+        if (categoryName.matches("상의|하의|아우터|니트|원피스.*")) {
             return "의류";
         }
         return "잡화";

@@ -47,7 +47,8 @@ public class SecurityConfig {
             "/swagger-ui.html",
             "/v3/api-docs/**",
 
-            // Prometheus 수집
+            // 헬스체크, Prometheus 수집
+            "/actuator/health",
             "/actuator/prometheus"
     };
 

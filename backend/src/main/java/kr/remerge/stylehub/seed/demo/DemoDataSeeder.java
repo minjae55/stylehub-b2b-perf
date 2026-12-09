@@ -284,16 +284,16 @@ public class DemoDataSeeder implements CommandLineRunner {
         );
         int orderSeq = 1;
         for (int i = 0; i < statuses.size(); i++) {
-            createOrder(buyers.get(0), products, i * 23, statuses.get(i), orderSeq++, i * 3);
+            createOrder(buyers.get(0), products, i * 23, statuses.get(i), orderSeq++);
         }
         for (int i = 0; i < 4; i++) {
             Buyer buyer = buyers.get(1 + i % 2);
-            createOrder(buyer, products, i * 41 + 7, statuses.get(i), orderSeq++, i * 2 + 1);
+            createOrder(buyer, products, i * 41 + 7, statuses.get(i), orderSeq++);
         }
     }
 
     private void createOrder(Buyer buyer, List<SeededProduct> products, int startIndex,
-                             OrderStatus status, int orderSeq, int daysAgo) {
+                             OrderStatus status, int orderSeq) {
         SeededProduct anchor = products.get(startIndex % products.size());
         Company sellerCompany = anchor.product().getCompany();
         List<SeededProduct> picked = products.stream()
@@ -308,9 +308,9 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .sum();
 
         long shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD ? 0L : BASE_SHIPPING_FEE;
-        LocalDateTime orderedAt = LocalDateTime.now().minusDays(daysAgo);
+        LocalDateTime now = LocalDateTime.now();
         Order order = orderRepository.save(Order.builder()
-                .orderNo(String.format("DEMO-%s-%04d", LocalDate.now().minusDays(daysAgo).toString().replace("-", ""), orderSeq))
+                .orderNo(String.format("DEMO-%04d", orderSeq))
                 .buyer(buyer.user())
                 .sellerCompany(sellerCompany)
                 .sellerCompanyName(sellerCompany.getName())
@@ -326,8 +326,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .receiverAddress(buyer.address().getAddress())
                 .receiverAddressDetail(buyer.address().getAddressDetail())
                 .senderName(sellerCompany.getName())
-                .shippedAt(isShipped(status) ? orderedAt.plusDays(1) : null)
-                .deliveredAt(isDelivered(status) ? orderedAt.plusDays(2) : null)
+                .shippedAt(isShipped(status) ? now : null)
+                .deliveredAt(isDelivered(status) ? now : null)
                 .build());
 
         List<OrderItem> items = new ArrayList<>();
