@@ -4,6 +4,7 @@ import {Eye, EyeOff, ShoppingBag, TrendingUp, Users} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {getMe} from "@/api/user/user.service";
 import {login} from "@/api/auth/auth.service";
+import {DemoLoginButtons} from "./DemoLoginButtons";
 import btn_apple from "@/assets/btn_apple.png";
 import btn_kakao from "@/assets/btn_kakao.png";
 import btn_naver from "@/assets/btn_naver.png";
@@ -76,9 +77,14 @@ export function Login() {
             return;
         }
 
+        await submitLogin(form.email, form.password, form.remember);
+    };
+
+    const submitLogin = async (email: string, password: string, rememberMe: boolean) => {
+        setError(null);
         setLoading(true);
         try {
-            await login({email: form.email, password: form.password, rememberMe: form.remember});
+            await login({email, password, rememberMe});
             const user = await getMe();
             setUser(user);
 
@@ -241,6 +247,11 @@ export function Login() {
                         >
                             {loading ? "로그인 중..." : "로그인"}
                         </button>
+
+                        <DemoLoginButtons
+                            disabled={loading}
+                            onLogin={(email, password) => submitLogin(email, password, false)}
+                        />
 
                         <div className="mt-6 pt-5 border-t border-border">
                             <p className="text-center text-sm text-muted-foreground mb-3">아직 계정이 없으신가요?</p>
