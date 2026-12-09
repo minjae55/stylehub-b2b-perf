@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import kr.remerge.stylehub.global.response.ApiResponse;
 
@@ -87,6 +88,17 @@ public class GlobalExceptionHandler {
 
     // ───────────────────────────────────────────
     // 그 외 예상치 못한 예외 처리
+    // ───────────────────────────────────────────
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNoResourceFound(NoResourceFoundException e) {
+        log.warn("[NoResourceFound] {}", e.getResourcePath());
+
+        return ResponseEntity
+                .status(ErrorCode.NOT_FOUND.getHttpStatus())
+                .body(ApiResponse.fail(ErrorCode.NOT_FOUND));
+    }
+
     // ───────────────────────────────────────────
 
     // 위에서 잡지 못한 모든 예외는 여기서 처리
