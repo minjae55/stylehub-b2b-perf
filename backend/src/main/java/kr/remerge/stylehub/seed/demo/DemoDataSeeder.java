@@ -126,14 +126,22 @@ public class DemoDataSeeder implements CommandLineRunner {
     private Map<String, Category> createCategories() {
         Map<String, Category> result = new LinkedHashMap<>();
         int sortOrder = 0;
-        for (CategoryDef def : DemoCatalog.CATEGORIES) {
-            Category category = categoryRepository.save(Category.builder()
-                    .categoryName(def.name())
+        for (String name : DemoCatalog.MAIN_CATEGORIES) {
+            result.put(name, categoryRepository.save(Category.builder()
+                    .categoryName(name)
                     .depth(1)
                     .sortOrder(sortOrder++)
                     .isActive(true)
-                    .build());
-            result.put(def.name(), category);
+                    .build()));
+        }
+        for (Map.Entry<String, String> sub : DemoCatalog.SUB_CATEGORY_PARENTS.entrySet()) {
+            result.put(sub.getKey(), categoryRepository.save(Category.builder()
+                    .categoryName(sub.getKey())
+                    .depth(2)
+                    .parent(result.get(sub.getValue()))
+                    .sortOrder(sortOrder++)
+                    .isActive(true)
+                    .build()));
         }
         return result;
     }
@@ -373,7 +381,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         List<Need> needs = List.of(
                 new Need("울 혼방 하프 코트", "아우터", "울 60% 폴리에스터 40%", 52000, 150, List.of("ATELIER ROWEN", "NORD LAB")),
                 new Need("오버핏 기모 맨투맨", "상의", "면 80% 폴리에스터 20%", 12000, 300, List.of("PLAIN & CO")),
-                new Need("미니 레더 크로스백", "가방", "소가죽", 26000, 100, List.of("SEOUL FORM"))
+                new Need("미니 레더 크로스백", "액세서리", "소가죽", 26000, 100, List.of("SEOUL FORM"))
         );
 
         int sourcingSeq = 1;

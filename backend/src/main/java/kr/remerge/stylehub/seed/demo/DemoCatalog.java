@@ -1,6 +1,7 @@
 package kr.remerge.stylehub.seed.demo;
 
 import java.util.List;
+import java.util.Map;
 
 // 공개 데모용 가상 데이터. 브랜드·회사·상품은 모두 실제와 무관하다.
 public final class DemoCatalog {
@@ -52,6 +53,15 @@ public final class DemoCatalog {
     private static final List<String> APPAREL_SIZES = List.of("S", "M", "L");
     private static final List<String> APPAREL_COLORS = List.of("블랙", "아이보리", "네이비", "베이지", "차콜");
 
+    public static final List<String> MAIN_CATEGORIES = List.of(
+            "상의", "하의", "원피스/세트", "아우터", "이너/언더웨어", "스포츠/애슬레저", "액세서리", "신발"
+    );
+
+    public static final Map<String, String> SUB_CATEGORY_PARENTS = Map.of(
+            "니트/스웨터", "상의",
+            "가방/백", "액세서리"
+    );
+
     public static final List<CategoryDef> CATEGORIES = List.of(
             new CategoryDef("상의", "top", "벌", APPAREL_SIZES, APPAREL_COLORS,
                     List.of("MONO DAILY", "PLAIN & CO", "ATELIER ROWEN"),
@@ -71,7 +81,7 @@ public final class DemoCatalog {
                             new ItemDef("플리츠 미디 스커트", "폴리에스터 100%", 18600, 30, "주름이 잘 유지되는 원단으로 만든 미디 길이 스커트입니다."),
                             new ItemDef("와이드 코튼 트라우저", "면 100%", 20500, 30, "가볍고 부드러운 코튼으로 만든 와이드 트라우저입니다.")
                     )),
-            new CategoryDef("원피스", "dress", "벌", APPAREL_SIZES, APPAREL_COLORS,
+            new CategoryDef("원피스/세트", "dress", "벌", APPAREL_SIZES, APPAREL_COLORS,
                     List.of("LUMEN", "ATELIER ROWEN"),
                     List.of(
                             new ItemDef("린넨 셔츠 원피스", "린넨 100%", 32000, 20, "허리 끈으로 실루엣을 조절할 수 있는 셔츠형 원피스입니다."),
@@ -89,7 +99,7 @@ public final class DemoCatalog {
                             new ItemDef("싱글 테일러드 블레이저", "폴리에스터 70% 레이온 30%", 46000, 10, "정장과 캐주얼에 두루 입을 수 있는 싱글 블레이저입니다."),
                             new ItemDef("숏 패딩 자켓", "나일론 100% 충전재 폴리에스터", 58000, 10, "가벼운 충전재를 쓴 짧은 기장의 패딩 자켓입니다.")
                     )),
-            new CategoryDef("니트", "knit", "벌", APPAREL_SIZES, APPAREL_COLORS,
+            new CategoryDef("니트/스웨터", "knit", "벌", APPAREL_SIZES, APPAREL_COLORS,
                     List.of("HARU KNIT", "PLAIN & CO"),
                     List.of(
                             new ItemDef("라운드넥 캐시미어 니트", "캐시미어 10% 울 90%", 32000, 20, "부드러운 캐시미어 혼방으로 만든 기본 라운드넥 니트입니다."),
@@ -98,7 +108,7 @@ public final class DemoCatalog {
                             new ItemDef("터틀넥 울 니트", "울 100%", 34000, 20, "목을 따뜻하게 감싸는 울 100% 터틀넥입니다."),
                             new ItemDef("스퀘어넥 반팔 니트", "레이온 70% 나일론 30%", 19800, 20, "시원한 촉감의 원사로 만든 반팔 니트입니다.")
                     )),
-            new CategoryDef("가방", "bag", "개", List.of("FREE"), List.of("블랙", "탄", "브라운", "베이지", "그레이"),
+            new CategoryDef("가방/백", "bag", "개", List.of("FREE"), List.of("블랙", "탄", "브라운", "베이지", "그레이"),
                     List.of("SEOUL FORM", "MARE STUDIO"),
                     List.of(
                             new ItemDef("레더 미니 숄더백", "소가죽", 27000, 10, "얇은 스트랩의 작은 숄더백으로 데일리로 들기 좋습니다."),
