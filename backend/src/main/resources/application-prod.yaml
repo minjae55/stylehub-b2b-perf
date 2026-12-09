@@ -1,0 +1,80 @@
+# 배포용 프로필. 값은 모두 환경 변수로 받는다.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
+  refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
+
+app:
+  frontend-url: ${FRONTEND_URL}
+
+toss:
+  secret-key: ${TOSS_SECRET_KEY}
+
+supabase:
+  url: ${SUPABASE_URL}
+  key: ${SUPABASE_KEY}
+  bucket: ${SUPABASE_BUCKET}
+  pdf-bucket: ${SUPABASE_PDF_BUCKET}
+
+nts:
+  api:
+    url: ${NTS_API_URL}
+    service-key: ${NTS_API_SERVICE_KEY}
+
+# demo 프로필에서는 가짜 구현을 쓰므로 비워 둬도 된다
+coolsms:
+  api:
+    key: ${COOLSMS_API_KEY:}
+    secret: ${COOLSMS_API_SECRET:}
+    from: ${COOLSMS_API_FROM:}
+naver:
+  ocr:
+    url: ${NAVER_OCR_URL:}
+    secret-key: ${NAVER_OCR_SECRET_KEY:}
+delivery:
+  tracker:
+    client-id: ${DELIVERY_TRACKER_CLIENT_ID:}
+    client-secret: ${DELIVERY_TRACKER_CLIENT_SECRET:}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
