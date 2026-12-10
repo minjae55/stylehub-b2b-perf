@@ -3,6 +3,20 @@ import { Link, useSearchParams } from "react-router";
 import api from "../../api/axios";
 import { Search, Heart, Grid3x3, List, ChevronDown, X, FolderOpen, Check, Plus, Loader2, PackageSearch, RefreshCw } from "lucide-react";
 
+const styleHubTheme = {
+  "--primary": "#2868ff",
+  "--color-primary": "#2868ff",
+  "--primary-foreground": "#ffffff",
+  "--color-primary-foreground": "#ffffff",
+  "--secondary": "#eff6ff",
+  "--color-secondary": "#eff6ff",
+  "--muted": "#f1f5f9",
+  "--color-muted": "#f1f5f9",
+  "--border": "#e2e8f0",
+  "--color-border": "#e2e8f0",
+  "--ring": "#2868ff",
+} as React.CSSProperties;
+
 interface ProductSummary {
   productId: number;
   productName: string;
@@ -343,7 +357,7 @@ export function AllProducts() {
   };
 
   return (
-      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-sans text-slate-900 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-sans text-slate-900 sm:px-6 lg:px-8" style={styleHubTheme}>
         <div className="mx-auto max-w-[1440px]">
 
         {/* 폴더 선택 모달 */}
@@ -697,7 +711,7 @@ export function AllProducts() {
                         </div>
                       </Link>
                       <button type="button" aria-label="관심 상품 저장" onClick={() => handleHeartClick(product.productId)} className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white sm:right-3 sm:top-3">
-                        <Heart size={17} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : "text-slate-600"} />
+                        <Heart size={17} className={favorites.includes(product.productId) ? "fill-blue-600 text-blue-600" : "text-slate-600"} />
                       </button>
                       <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5">
                         {product.sampleAvailable && <span className="rounded-md bg-white/95 px-2 py-1 text-[10px] font-bold text-blue-700 shadow-sm backdrop-blur">샘플 가능</span>}
@@ -746,7 +760,7 @@ export function AllProducts() {
                             </Link>
                           </div>
                           <button type="button" aria-label="관심 상품 저장" onClick={() => handleHeartClick(product.productId)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100">
-                            <Heart size={18} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : "text-slate-600"} />
+                            <Heart size={18} className={favorites.includes(product.productId) ? "fill-blue-600 text-blue-600" : "text-slate-600"} />
                           </button>
                         </div>
                         <div className="mt-3 flex flex-wrap items-center gap-2">

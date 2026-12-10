@@ -7,6 +7,20 @@ import {
   Loader2, PackageSearch, RefreshCw
 } from "lucide-react";
 
+const styleHubTheme = {
+  "--primary": "#2868ff",
+  "--color-primary": "#2868ff",
+  "--primary-foreground": "#ffffff",
+  "--color-primary-foreground": "#ffffff",
+  "--secondary": "#eff6ff",
+  "--color-secondary": "#eff6ff",
+  "--muted": "#f1f5f9",
+  "--color-muted": "#f1f5f9",
+  "--border": "#e2e8f0",
+  "--color-border": "#e2e8f0",
+  "--ring": "#2868ff",
+} as React.CSSProperties;
+
 interface ProductSummary {
   productId: number;
   productName: string;
@@ -458,7 +472,7 @@ export function Wishlist() {
   const isProductView = viewType === "grid" || viewType === "list";
 
   return (
-      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:px-8" style={styleHubTheme}>
       <div className="mx-auto max-w-[1480px]">
 
         {/* 새 폴더 생성 모달 */}

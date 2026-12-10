@@ -7,6 +7,20 @@ import {
   Heart, Users, ShieldCheck, FileText, FolderOpen, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
 } from "lucide-react";
 
+const styleHubTheme = {
+  "--primary": "#2868ff",
+  "--color-primary": "#2868ff",
+  "--primary-foreground": "#ffffff",
+  "--color-primary-foreground": "#ffffff",
+  "--secondary": "#eff6ff",
+  "--color-secondary": "#eff6ff",
+  "--muted": "#f1f5f9",
+  "--color-muted": "#f1f5f9",
+  "--border": "#e2e8f0",
+  "--color-border": "#e2e8f0",
+  "--ring": "#2868ff",
+} as React.CSSProperties;
+
 type CertKey = "KC" | "OEKO-TEX" | "GOTS" | "GRS" | "비건" | "Fair Trade" | "REACH" | "CPSIA" | "UKCA" | "어린이안전" | "환경마크" | "섬유품질";
 
 const certConfig: Record<CertKey, { label: string; bg: string; border: string; color: string; iconBg: string; icon: React.ReactNode }> = {
@@ -336,7 +350,7 @@ export function ProductDetail() {
   };
 
   return (
-      <div className="mx-auto max-w-[1320px] px-4 py-6 font-[Inter,sans-serif] text-slate-900 sm:px-6 sm:py-8 lg:px-8">
+      <div className="mx-auto max-w-[1320px] px-4 py-6 font-[Inter,sans-serif] text-slate-900 sm:px-6 sm:py-8 lg:px-8" style={styleHubTheme}>
 
         {/* 폴더 선택 모달 */}
         {folderModalOpen && (
@@ -481,7 +495,7 @@ export function ProductDetail() {
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">판매중지</span>
                   )}
                   {product.oemAvailable && (
-                      <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">OEM/ODM 가능</span>
+                      <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">OEM/ODM 가능</span>
                   )}
                   {product.sampleAvailable && (
                       <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">샘플 제공</span>
@@ -511,11 +525,11 @@ export function ProductDetail() {
                   aria-label={isFavorite ? "찜 해제" : "찜하기"}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 transition hover:border-blue-300 hover:bg-blue-50"
               >
-                <Heart size={20} className={isFavorite ? "fill-red-500 text-red-500" : "text-muted-foreground"} />
+                <Heart size={20} className={isFavorite ? "fill-blue-600 text-blue-600" : "text-slate-500"} />
               </button>
             </div>
 
-            <div className="bg-muted/30 border border-border rounded-lg p-6 mb-6">
+            <div className="mb-6 rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/70 p-6 shadow-sm">
               <div className="flex items-baseline gap-2 mb-1">
                 <span className="text-3xl font-bold tracking-tight text-slate-950">₩{product.unitPrice.toLocaleString()}</span>
                 <span className="text-sm text-slate-500">도매 단가</span>
@@ -564,7 +578,7 @@ export function ProductDetail() {
                           </div>
                       ))}
                       {selectedOption ? (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-slate-500">
                             재고 수량: {selectedOption.stockQuantity.toLocaleString()}
                             {selectedOption.additionalPrice !== 0 && (
                                 <> · 추가금 {selectedOption.additionalPrice > 0 ? "+" : "-"}₩{Math.abs(selectedOption.additionalPrice).toLocaleString()}</>
@@ -769,11 +783,11 @@ export function ProductDetail() {
                 <Award size={18} className="text-blue-700" />
                 공급업체 정보
               </h3>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+              <div className="rounded-2xl border border-blue-100 bg-[#f8faff] p-5 shadow-sm sm:p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <h4 className="mb-1 text-lg font-bold text-slate-950">{product.brandName}</h4>
-                    <div className="text-sm text-slate-500">등록된 브랜드</div>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700"><Award size={13} /> 등록된 브랜드</div>
                   </div>
                 </div>
                 <div className="mb-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
@@ -791,7 +805,7 @@ export function ProductDetail() {
                   </div>
                 </div>
                 <Link
-                    to="/suppliers"
+                    to={`/suppliers/${product.brandId}`}
                     className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-blue-700 bg-white py-3 text-sm font-semibold text-blue-800 transition-colors hover:bg-blue-50"
                 >
                   공급업체 페이지 방문

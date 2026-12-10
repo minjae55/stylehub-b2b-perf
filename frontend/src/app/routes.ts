@@ -43,6 +43,7 @@ import {ProductDetail} from "@/pages/product/ProductDetail";
 import {AllProducts} from "@/pages/product/AllProducts";
 import {Wishlist} from "@/pages/product/Wishlist";
 import {SellerProductRegister} from "@/pages/product/SellerProductRegister";
+import {SupplierDirectory} from "@/pages/supplier/SupplierDirectory";
 
 import {SellerQuoteWrite} from "@/pages/quote/SellerQuoteWrite";
 import {SellerQuoteList} from "@/pages/quote/SellerQuoteList";
@@ -117,6 +118,8 @@ export const router = createBrowserRouter([
 
                     {path: "restricted-businesses", Component: RestrictedBusinessTypes},
                     {path: "supplier-register", Component: SupplierRegister},
+                    {path: "suppliers", Component: SupplierDirectory},
+                    {path: "suppliers/:brandId", Component: SupplierDirectory},
                     {path: "mypage", Component: MyPage},
                     {path: "settings", Component: CompanySettings, handle: {role: "PRESIDENT"}},
                     {path: "partner", Component: PartnerPlan},
