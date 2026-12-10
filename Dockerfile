@@ -8,6 +8,8 @@ COPY frontend/ ./
 # 공개 데모 빌드에서는 로그인 화면에 데모 계정 버튼을 띄운다
 ARG VITE_DEMO_MODE=true
 ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
+ARG VITE_TOSS_CLIENT_KEY=
+ENV VITE_TOSS_CLIENT_KEY=$VITE_TOSS_CLIENT_KEY
 RUN npm run build
 
 FROM eclipse-temurin:17-jdk AS backend
