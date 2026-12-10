@@ -77,7 +77,19 @@ import OrderCompletePage from "@/pages/tosspayment/OrderCompletePage";
 
 export const router = createBrowserRouter([
     ...(import.meta.env.DEV
-        ? [{path: "dev-login", lazy: async () => ({Component: (await import("@/pages/auth/DevLogin")).DevLogin})}]
+        ? [
+            {
+                path: "/preview",
+                Component: Root,
+                children: [
+                    {index: true, Component: Home},
+                    {path: "products", Component: AllProducts},
+                    {path: "cart", Component: Cart},
+                ],
+            },
+            {path: "/preview/auth", Component: Login},
+            {path: "dev-login", lazy: async () => ({Component: (await import("@/pages/auth/DevLogin")).DevLogin})},
+        ]
         : []),
     {
         path: "auth",

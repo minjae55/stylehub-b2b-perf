@@ -3,17 +3,13 @@ import {
     Bell,
     CheckCircle,
     ChevronDown,
-    ClipboardList,
-    Info,
-    LogOut,
+    Heart,
     MapPin,
     Package,
     Search,
     ShieldAlert,
     ShoppingCart,
-    Star,
     Truck,
-    User,
     X,
     MessageCircle,
     FlaskConical,
@@ -21,13 +17,13 @@ import {
     FileSignature,
     FileText,
     UserPlus,
+    UserRound,
     Building2,
     AlertTriangle,
 } from "lucide-react";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {logout as apiLogout} from "@/api/auth/auth.service";
-import logoSvg from "@/assets/style_hub_logo.svg";
 import {useNotification} from "@/api/notification/useNotification";
 import {
     getNotifications,
@@ -37,7 +33,6 @@ import {
     type NotificationResponse,
 } from "@/api/notification/notification.service";
 
-const hotKeywords = ["여성 린넨 블라우스", "와이드 슬랙스", "플로럴 원피스", "오버핏 자켓", "스포츠 레깅스"];
 
 // 백엔드 NotificationType 기준 아이콘/라벨/색상 매핑
 const NOTIFICATION_TYPE_META: Record<string, { icon: React.ElementType; color: string; label: string }> = {
@@ -242,6 +237,7 @@ const searchDummyBrands = [
 export function Root() {
     const [searchQuery, setSearchQuery] = useState("");
     const [notifOpen, setNotifOpen] = useState(false);
+    const [accountOpen, setAccountOpen] = useState(false);
     const [notifications, setNotifications] = useState<NotificationResponse[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
 
@@ -251,6 +247,7 @@ export function Root() {
     const [isLoadingMore, setIsLoadingMore] = useState(false);
 
     const notifRef = useRef<HTMLDivElement>(null);
+    const accountRef = useRef<HTMLDivElement>(null);
     const [searchTab, setSearchTab] = useState<"product" | "category" | "brand">("product");
     const [tabDropOpen, setTabDropOpen] = useState(false);
     const [resultDropOpen, setResultDropOpen] = useState(false);
@@ -360,6 +357,9 @@ export function Root() {
             if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
                 setNotifOpen(false);
             }
+            if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+                setAccountOpen(false);
+            }
             if (tabDropRef.current && !tabDropRef.current.contains(e.target as Node)) {
                 setTabDropOpen(false);
             }
@@ -390,31 +390,30 @@ export function Root() {
     })();
 
     return (
-        <div className="min-h-screen bg-background font-[Pretendard,sans-serif] flex flex-col">
+        <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
             {isBuyerPresident && (<div
-                    className="bg-primary/10 border-b border-primary/20 py-1.5 text-center text-xs text-primary flex items-center justify-center gap-3">
+                    className="bg-blue-50 border-b border-blue-100 py-1.5 text-center text-xs text-blue-700 flex items-center justify-center gap-3">
                     <span>🏷️ {user?.name}님! 셀러로 등록하고 전국 바이어와 연결되세요!</span>
                     <Link to="/auth?tab=signup&role=seller"
-                          className="bg-primary text-white text-[11px] font-semibold px-3 py-0.5 rounded-full hover:bg-primary/80 transition-colors">
+                          className="bg-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-full hover:bg-blue-700 transition-colors">
                         셀러 등록하기 →
                     </Link>
                 </div>
             )}
-            <header className="bg-white shadow-sm sticky top-0 z-50 flex-shrink-0 py-2">
-                <div className="max-w-[1280px] mx-auto px-4 py-3 flex justify-between items-center">
-                    <Link to="/">
-                        <img
-                            src={logoSvg}
-                            alt="StyleHub 로고"
-                            className="h-18 w-auto object-contain transform translate-y-[5px]"
-                        />
+            <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200/80 bg-white/95 py-3 shadow-[0_8px_30px_rgba(15,23,42,0.035)] backdrop-blur-xl">
+                <div className="mx-auto grid max-w-[1440px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
+                    <Link to="/" className="group col-start-1 row-start-1 flex shrink-0 items-center" aria-label="StyleHub 홈">
+                        <span className="flex flex-col leading-none">
+                            <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950 sm:text-[22px]">Style<span className="text-blue-600">Hub</span></span>
+                            <span className="mt-1.5 hidden text-[9px] font-bold tracking-[0.18em] text-slate-400 sm:block">WHOLESALE FASHION</span>
+                        </span>
                     </Link>
-                    <div className="flex-1 max-w-[700px] transform translate-y-[8px]">
-                        <div className="flex border-2 border-primary rounded">
+                    <div className="col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:max-w-[680px]">
+                        <div className="flex min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-1 transition focus-within:border-blue-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-50">
                             <div className="relative" ref={tabDropRef}>
                                 <button
                                     onClick={() => setTabDropOpen((v) => !v)}
-                                    className="flex items-center border-r border-border bg-muted px-3 gap-1 cursor-pointer hover:bg-muted/80 transition-colors text-sm text-foreground whitespace-nowrap h-full w-24 justify-between"
+                                    className="flex h-10 w-[92px] items-center justify-between gap-1 rounded-xl px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
                                 >
                                     {searchTab === "product" ? "상품명" : searchTab === "category" ? "카테고리" : "브랜드"}
                                     <ChevronDown size={14}/>
@@ -431,7 +430,7 @@ export function Root() {
                                                     setSearchQuery("");
                                                     setResultDropOpen(false);
                                                 }}
-                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-secondary transition-colors ${searchTab === tab ? "text-primary font-semibold" : "text-foreground"}`}
+                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-blue-50 transition-colors ${searchTab === tab ? "text-blue-700 font-semibold" : "text-foreground"}`}
                                             >
                                                 {tab === "product" ? "상품명" : tab === "category" ? "카테고리" : "브랜드"}
                                             </button>
@@ -454,18 +453,17 @@ export function Root() {
                                     searchTab === "product" ? "상품명으로 검색" :
                                         searchTab === "category" ? "카테고리명으로 검색" : "브랜드명으로 검색"
                                 }
-                                className="flex-1 px-4 py-2.5 text-sm outline-none bg-white"
+                                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
                             />
                             <button
-                                className="bg-primary hover:bg-primary/90 transition-colors px-6 flex items-center gap-2 text-white font-medium text-sm">
-                                <Search size={16}/>
-                                검색
+                                className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
+                                <Search size={16}/><span className="hidden sm:inline">검색</span>
                             </button>
                         </div>
 
                         {resultDropOpen && searchQuery.trim().length > 0 && (
                             <div ref={resultDropRef}
-                                 className="absolute mt-1 bg-white border border-border rounded shadow-xl z-[100] w-full max-w-[700px] max-h-72 overflow-y-auto">
+                                 className="absolute z-[100] mt-2 max-h-72 w-[calc(100%-2rem)] max-w-[680px] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
                                 {searchResults.length === 0 ? (
                                     <div className="px-4 py-3 text-sm text-muted-foreground">검색 결과가 없습니다.</div>
                                 ) : searchTab === "product" ? (
@@ -539,33 +537,21 @@ export function Root() {
                             </div>
                         )}
 
-                        <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground">
-                            <span>인기:</span>
-                            {hotKeywords.map((kw) => (
-                                <button
-                                    key={kw}
-                                    onClick={() => setSearchQuery(kw)}
-                                    className="hover:text-primary transition-colors"
-                                >
-                                    {kw}
-                                </button>
-                            ))}
-                        </div>
                     </div>
 
-                    <div className="flex items-center gap-5.5 flex-shrink-0 text-sm">
+                    <div className="col-start-2 row-start-1 ml-auto flex flex-shrink-0 items-center gap-1.5 text-sm lg:col-start-3 lg:ml-0 sm:gap-2">
                         <div className="relative" ref={notifRef}>
                             <button
                                 onClick={handleBellClick}
-                                className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-primary transition-colors relative"
+                                aria-label="알림" title="알림"
+                                className="group relative grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:w-10"
                             >
-                                <Bell size={25}/>
-                                <span className="text-[11px]">알림</span>
+                                <Bell size={18} strokeWidth={1.8}/>
                                 {unreadCount > 0 && (
                                     <span
-                                        className="absolute -top-1 -right-1 bg-primary text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
-                    {unreadCount}
-                  </span>
+                                        className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500"
+                                        aria-label={`${unreadCount}개 안 읽은 알림`}
+                                    />
                                 )}
                             </button>
 
@@ -649,48 +635,49 @@ export function Root() {
                         </div>
 
                         <Link to="/products/wishlist"
-                              className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-primary transition-colors relative">
-                            <Star size={25}/>
-                            <span className="text-[11px]">즐겨찾기</span>
+                              aria-label="관심 상품" title="관심 상품"
+                              className="group grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-rose-500 sm:h-10 sm:w-10">
+                            <Heart size={18} strokeWidth={1.8}/>
                         </Link>
 
                         <Link to="/cart"
-                              className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-primary transition-colors relative">
-                            <ShoppingCart size={25}/>
-                            <span className="text-[11px]">장바구니</span>
+                              aria-label="장바구니" title="장바구니"
+                              className="group relative grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:w-10">
+                            <ShoppingCart size={18} strokeWidth={1.8}/>
                             <span
-                                className="absolute -top-1 -right-1 bg-primary text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
-                3
-              </span>
+                                className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-bold text-white">
+                                3
+                            </span>
                         </Link>
 
-                        <Link
-                            to={dashboardPath}
-                            className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-primary transition-colors"
-                        >
-                            <ClipboardList size={25}/>
-                            <span className="text-[11px]">대시보드</span>
-                        </Link>
-
-                        <Link to="/mypage"
-                              className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-primary transition-colors">
-                            <User size={25}/>
-                            <span className="text-[11px]">{user?.name}</span>
-                        </Link>
-
-                        <Link to="/support"
-                              className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-primary transition-colors">
-                            <Info size={25}/>
-                            <span className="text-[11px]">고객센터</span>
-                        </Link>
-
-                        <button
-                            onClick={handleLogout}
-                            className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-primary transition-colors"
-                        >
-                            <LogOut size={25}/>
-                            <span className="text-[11px]">로그아웃</span>
-                        </button>
+                        <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true"/>
+                        <div className="relative" ref={accountRef}>
+                            <button
+                                onClick={() => setAccountOpen((open) => !open)}
+                                aria-label="내 정보 메뉴"
+                                aria-expanded={accountOpen}
+                                title={user?.name ?? "내 정보"}
+                                className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:h-10 sm:pl-1.5 sm:pr-3"
+                            >
+                                <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-100 text-slate-600">
+                                    <UserRound size={16} strokeWidth={1.8}/>
+                                </span>
+                                <span className="hidden text-xs font-semibold sm:block">내 정보</span>
+                                <ChevronDown size={13} className="hidden text-slate-400 sm:block"/>
+                            </button>
+                            {accountOpen && (
+                                <div className="absolute right-0 top-full z-[100] mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl shadow-slate-900/10">
+                                    <div className="border-b border-slate-100 px-4 py-3">
+                                        <p className="text-xs text-slate-500">로그인 계정</p>
+                                        <p className="mt-1 truncate text-sm font-semibold text-slate-900">{user?.name ?? "내 정보"}</p>
+                                    </div>
+                                    <Link to={dashboardPath} onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">대시보드</Link>
+                                    <Link to="/mypage" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">내 정보</Link>
+                                    <Link to="/support" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">고객센터</Link>
+                                    <button onClick={handleLogout} className="block w-full border-t border-slate-100 px-4 py-2.5 text-left text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900">로그아웃</button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </header>
@@ -699,18 +686,19 @@ export function Root() {
                 <Outlet/>
             </main>
 
-            <footer className="bg-[#1a1a1a] text-[#aaa] mt-4 flex-shrink-0">
-                <div className="max-w-[1280px] mx-auto px-4 py-10">
-                    <div className="grid grid-cols-4 gap-8 mb-8">
-                        <div>
-                            <div className="text-2xl font-bold mb-3">
-                                <span className="text-primary">Style</span>
-                                <span className="text-white">Hub</span>
-                            </div>
-                            <p className="text-sm leading-relaxed mb-4">
-                                국내 여성복 B2B 도매 플랫폼. 동대문 패션 셀러와 전국 바이어를 직접 연결합니다.
+            <footer className="mt-16 flex-shrink-0 bg-[#0b1220] text-slate-300">
+                <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8 sm:py-14">
+                    <div className="grid gap-10 border-b border-white/10 pb-10 md:grid-cols-[1.1fr_2fr] md:gap-16">
+                        <div className="max-w-sm">
+                            <Link to="/" className="inline-flex items-center gap-2.5" aria-label="StyleHub 홈">
+                                <span className="text-2xl font-extrabold tracking-[-0.06em] text-white">Style<span className="text-blue-400">Hub</span></span>
+                            </Link>
+                            <p className="mt-4 text-[10px] font-bold tracking-[0.2em] text-blue-300">WHOLESALE FASHION PLATFORM</p>
+                            <p className="mt-3 text-sm leading-6 text-slate-400">
+                                패션 브랜드와 바이어를 연결해 상품 소싱부터 거래 협의까지 돕는 B2B 플랫폼입니다.
                             </p>
                         </div>
+                        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
                         {[
                             {
                                 title: "서비스",
@@ -741,13 +729,13 @@ export function Root() {
                             },
                         ].map((col) => (
                             <div key={col.title}>
-                                <h4 className="text-white font-semibold text-sm mb-3">{col.title}</h4>
-                                <ul className="space-y-2">
+                                <h4 className="mb-4 text-xs font-bold tracking-[0.12em] text-white">{col.title}</h4>
+                                <ul className="space-y-3">
                                     {col.links.map((link) => (
                                         <li key={link.label}>
                                             <Link
                                                 to={link.path}
-                                                className="text-sm hover:text-primary transition-colors"
+                                                className="text-sm text-slate-400 transition-colors hover:text-white"
                                             >
                                                 {link.label}
                                             </Link>
@@ -757,17 +745,11 @@ export function Root() {
                             </div>
                         ))}
                     </div>
-                    <div className="border-t border-[#333] pt-6 flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-4">
-                            <span>© 2025 StyleHub Corp. All rights reserved.</span>
-                            <span className="flex items-center gap-1">
-                <MapPin size={11}/>
-                서울특별시 중구 동대문로 123 스타일허브빌딩
-              </span>
-                        </div>
-                        <div className="font-mono text-muted-foreground">
-                            사업자등록번호 123-45-67890 · SSL Secured
-                        </div>
+                    </div>
+                    <div className="flex flex-col gap-3 pt-6 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                        <span>© 2026 StyleHub. All rights reserved.</span>
+                        <span className="flex items-center gap-2"><MapPin size={12}/> 서울특별시 중구 동대문로 123 스타일허브빌딩</span>
+                        <span>사업자등록번호 123-45-67890</span>
                     </div>
                 </div>
             </footer>
