@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import api from "@/api/axios";
+import { quoteThemeStyle } from "./quoteTheme";
 
 const CATEGORIES = ["상의", "하의", "원피스/세트", "아우터", "이너웨어", "액세서리"];
 const SHIPPING_COMPANIES = ["CJ대한통운", "롯데택배", "한진택배", "로젠택배", "자체 배송"];
@@ -644,7 +645,7 @@ export function SellerQuoteWrite() {
 
   // ── 메인 렌더 ─────────────────────────────────────────────────────────────
   return (
-      <div className="min-h-screen bg-[#f7f8fc] text-slate-900">
+      <div className="min-h-screen bg-slate-50 text-slate-900" style={quoteThemeStyle}>
         <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
           <div className="mb-5 flex items-center justify-between gap-4">
             <Link
@@ -680,7 +681,7 @@ export function SellerQuoteWrite() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-blue-100 px-2 py-1 text-[11px] font-black text-blue-700">
+                      <span className="rounded-lg bg-blue-100 px-2 py-1 text-[11px] font-black text-blue-700">
                         BUYER REQUEST
                       </span>
                       {initData?.needSample === "Y" && (
@@ -739,7 +740,7 @@ export function SellerQuoteWrite() {
               <div className="border-t border-blue-200 bg-slate-50/70 px-5 py-5 text-slate-900 sm:px-7">
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
                       <Package size={17} />
                     </span>
                     <div>
@@ -749,7 +750,7 @@ export function SellerQuoteWrite() {
                     </p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-md bg-white px-2.5 py-1.5 text-xs font-bold text-blue-700 shadow-sm">
+                  <span className="shrink-0 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-blue-700 shadow-sm">
                     총 {initData?.items.length ?? 0}개 조합
                   </span>
                 </div>
@@ -760,7 +761,7 @@ export function SellerQuoteWrite() {
                       key={`${item.optionSummary}-${index}`}
                       className="grid gap-3 px-4 py-3.5 transition hover:bg-blue-50/60 sm:grid-cols-[40px_minmax(0,1fr)_120px_120px] sm:items-center"
                     >
-                      <span className="flex size-7 items-center justify-center rounded-md bg-blue-100 text-xs font-black text-blue-700">
+                      <span className="flex size-7 items-center justify-center rounded-lg bg-blue-100 text-xs font-black text-blue-700">
                         {index + 1}
                       </span>
                       <div className="min-w-0">
@@ -982,7 +983,7 @@ export function SellerQuoteWrite() {
                           </div>
 
                           {optionSummary && (
-                              <div className="mx-4 mb-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
+                              <div className="mx-4 mb-4 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
                                 <span className="font-bold text-blue-700">옵션 요약</span>{" "}
                                 <span className="ml-2 font-semibold text-slate-800">{optionSummary}</span>
                               </div>
@@ -1309,9 +1310,9 @@ export function SellerQuoteWrite() {
                 {submitErrors.length > 0 && (
                   <div
                     role="alert"
-                    className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-4"
+                    className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4"
                   >
-                    <div className="flex gap-3 text-sm leading-5 text-rose-700">
+                    <div className="flex gap-3 text-sm leading-5 text-red-700">
                       <AlertCircle size={17} className="mt-0.5 shrink-0" />
                       <div className="min-w-0">
                         <p className="font-black">제출할 수 없는 항목이 있습니다.</p>
@@ -1349,7 +1350,7 @@ export function SellerQuoteWrite() {
 
               <Link
                 to="/seller/sourcing-requests"
-                className="inline-flex h-11 w-full items-center justify-center rounded-md border border-slate-200 bg-white text-sm font-bold text-slate-600 hover:bg-slate-50"
+                className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600 hover:bg-slate-50"
               >
                 작성 취소
               </Link>

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
+import { quoteThemeStyle } from "@/pages/quote/quoteTheme";
 
 type NegotiationStatus = "OPEN" | "AGREED" | "CLOSED";
 type SampleOrderStatus =
@@ -779,7 +780,7 @@ export function Negotiations() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fc]">
+    <div className="min-h-screen bg-slate-50" style={quoteThemeStyle}>
       <main className="mx-auto w-full max-w-[1380px] px-4 py-8 sm:px-6">
         <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -803,13 +804,13 @@ export function Negotiations() {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="견적번호 또는 상품명 검색"
-              className="h-10 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
         </header>
 
         {successMessage && (
-          <div className="mt-5 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+          <div className="mt-5 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
             <span className="flex items-center gap-2">
               <CheckCircle2 size={16} />
               {successMessage}
@@ -818,7 +819,7 @@ export function Negotiations() {
               type="button"
               title="알림 닫기"
               onClick={() => setSuccessMessage("")}
-              className="inline-flex size-7 items-center justify-center rounded-md hover:bg-emerald-100"
+              className="inline-flex size-7 items-center justify-center rounded-lg hover:bg-emerald-100"
             >
               <X size={14} />
             </button>
@@ -860,7 +861,7 @@ export function Negotiations() {
                   key={filter.value}
                   type="button"
                   onClick={() => setActiveFilter(filter.value)}
-                  className={`h-8 rounded-md border px-3 text-xs font-bold transition ${
+                  className={`h-8 rounded-lg border px-3 text-xs font-bold transition ${
                     activeFilter === filter.value
                       ? "border-slate-950 bg-slate-950 text-white"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
@@ -882,7 +883,7 @@ export function Negotiations() {
             </div>
           ) : loadError ? (
             <div className="flex min-h-72 flex-col items-center justify-center px-4 text-center">
-              <AlertCircle size={30} className="text-rose-500" />
+              <AlertCircle size={30} className="text-red-500" />
               <p className="mt-3 text-sm font-bold text-slate-900">
                 협의 목록을 불러오지 못했습니다.
               </p>
@@ -955,7 +956,7 @@ export function Negotiations() {
                         <td className="px-4 py-4">
                           <div className="flex flex-col items-start gap-1.5">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-bold ${status.className}`}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold ${status.className}`}
                             >
                               {status.icon}
                               {status.label}
@@ -971,7 +972,7 @@ export function Negotiations() {
                                       : `/buyer/orders/${item.sampleOrderId}`,
                                   );
                                 }}
-                                className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-700 hover:border-amber-300"
+                                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-700 hover:border-amber-300"
                               >
                                 {item.sampleOrderStatus
                                   ? sampleOrderStatusLabel[item.sampleOrderStatus]
@@ -992,7 +993,7 @@ export function Negotiations() {
                           <button
                             type="button"
                             onClick={() => handleRowAction(item)}
-                            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold transition ${
+                            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
                               rowAction.emphasize
                                 ? "bg-blue-600 text-white hover:bg-blue-700"
                                 : "border border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-900"
@@ -1018,7 +1019,7 @@ export function Negotiations() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">
+                <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">
                   <FileText size={13} />
                   {selected.negotiationType === "QUOTE"
                     ? "견적 협의"
@@ -1028,7 +1029,7 @@ export function Negotiations() {
                   {selected.quoteNo || `#${selected.negotiationId}`}
                 </span>
                 {selected.linkedNegotiationId !== null && (
-                  <span className="rounded-md bg-violet-50 px-2 py-1 text-xs font-bold text-violet-700">
+                  <span className="rounded-lg bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700">
                     견적 협의부터 이어짐
                   </span>
                 )}
@@ -1042,7 +1043,7 @@ export function Negotiations() {
                           : `/buyer/orders/${selected.sampleOrderId}`,
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700 hover:border-amber-300"
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700 hover:border-amber-300"
                   >
                     {selected.sampleOrderStatus
                       ? sampleOrderStatusLabel[selected.sampleOrderStatus]
@@ -1051,7 +1052,7 @@ export function Negotiations() {
                   </button>
                 )}
                 {viewerRole && (
-                  <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-bold text-slate-500">
+                  <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-500">
                     내 역할 {viewerRole === "BUYER" ? "바이어" : "셀러"}
                   </span>
                 )}
@@ -1069,7 +1070,7 @@ export function Negotiations() {
                     이력을 불러오는 중입니다.
                   </div>
                 ) : requestsError ? (
-                  <p className="text-sm font-semibold text-rose-600">
+                  <p className="text-sm font-semibold text-red-600">
                     {requestsError}
                   </p>
                 ) : requests.length === 0 ? (
@@ -1122,7 +1123,7 @@ export function Negotiations() {
                               : "QUOTE",
                           )
                         }
-                        className="inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-black text-white transition hover:bg-blue-700"
+                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-black text-white transition hover:bg-blue-700"
                       >
                         <Send size={15} />
                         {latestRequestDetail.requestedContract
@@ -1135,7 +1136,7 @@ export function Negotiations() {
                         <button
                           type="button"
                           onClick={() => openReviewModal(latestRequestDetail)}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-4 text-sm font-black text-blue-700 transition hover:bg-blue-100"
+                          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-4 text-sm font-black text-blue-700 transition hover:bg-blue-100"
                         >
                           <FileText size={15} />
                           {latestRequestDetail.requestedContract
@@ -1150,7 +1151,7 @@ export function Negotiations() {
                               latestRequestDetail.negotiationRequestId,
                             )
                           }
-                          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-emerald-600 px-4 text-sm font-black text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-sm font-black text-white transition hover:bg-emerald-700 disabled:opacity-50"
                         >
                           <CheckCircle2 size={15} />
                           수락
@@ -1163,7 +1164,7 @@ export function Negotiations() {
                               latestRequestDetail.negotiationRequestId,
                             )
                           }
-                          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-rose-600 px-4 text-sm font-black text-white transition hover:bg-rose-700 disabled:opacity-50"
+                          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-red-600 px-4 text-sm font-black text-white transition hover:bg-red-700 disabled:opacity-50"
                         >
                           <X size={15} />
                           거절
@@ -1172,7 +1173,7 @@ export function Negotiations() {
                           type="button"
                           disabled={isDeciding}
                           onClick={() => openFollowUpModal(selected)}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-md border border-slate-200 px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                         >
                           <MessageSquareText size={15} />
                           추가 협의 요청
@@ -1186,7 +1187,7 @@ export function Negotiations() {
                       </p>
                     )}
                     {decideError && (
-                      <p className="mt-3 text-xs font-semibold text-rose-600">
+                      <p className="mt-3 text-xs font-semibold text-red-600">
                         {decideError}
                       </p>
                     )}
@@ -1203,7 +1204,7 @@ export function Negotiations() {
                       onClick={() =>
                         navigate(`/seller/contracts/new/${selected.quoteId}`)
                       }
-                      className="inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-black text-white transition hover:bg-blue-700"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-black text-white transition hover:bg-blue-700"
                     >
                       <FileText size={15} />
                       계약서 작성하러 가기
@@ -1269,7 +1270,7 @@ export function Negotiations() {
                 type="button"
                 title="모달 닫기"
                 onClick={closeRequestModal}
-                className="inline-flex size-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <X size={17} />
               </button>
@@ -1287,7 +1288,7 @@ export function Negotiations() {
                   value={buyerRequest}
                   onChange={(event) => setBuyerRequest(event.target.value)}
                   placeholder="예: 최소 주문 수량을 300개에서 200개로 조정할 수 있는지 확인 부탁드립니다."
-                  className="mt-2 w-full resize-none rounded-md border border-slate-200 px-3 py-3 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="mt-2 w-full resize-none rounded-lg border border-slate-200 px-3 py-3 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </label>
 
@@ -1315,7 +1316,7 @@ export function Negotiations() {
                         setDesiredUnitPrice(event.target.value)
                       }
                       placeholder="예: 8000"
-                      className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
                   <label className="block">
@@ -1330,7 +1331,7 @@ export function Negotiations() {
                         setDesiredLeadTimeDays(event.target.value)
                       }
                       placeholder="예: 14"
-                      className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
                   <p className="col-span-2 text-[11px] leading-5 text-slate-400">
@@ -1341,7 +1342,7 @@ export function Negotiations() {
               )}
 
               {submitError && (
-                <p className="mt-4 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700">
+                <p className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">
                   <AlertCircle size={14} className="mt-0.5 shrink-0" />
                   {submitError}
                 </p>
@@ -1353,7 +1354,7 @@ export function Negotiations() {
                 type="button"
                 disabled={isSubmitting}
                 onClick={closeRequestModal}
-                className="h-10 flex-1 rounded-md border border-slate-200 bg-white text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                className="h-10 flex-1 rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 취소
               </button>
@@ -1361,7 +1362,7 @@ export function Negotiations() {
                 type="button"
                 disabled={!buyerRequest.trim() || isSubmitting}
                 onClick={() => void handleSubmit()}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md bg-blue-600 text-sm font-black text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-black text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {isSubmitting ? (
                   <LoaderCircle size={15} className="animate-spin" />
@@ -1402,7 +1403,7 @@ export function Negotiations() {
                 type="button"
                 title="모달 닫기"
                 onClick={closeRespondModal}
-                className="inline-flex size-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <X size={17} />
               </button>
@@ -1413,7 +1414,7 @@ export function Negotiations() {
                 <div className="space-y-4">
                 {(respondDesiredUnitPrice !== null
                   || respondDesiredLeadTimeDays !== null) && (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-4">
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
                     <p className="text-xs font-black text-amber-700">
                       바이어 희망 조건
                     </p>
@@ -1427,7 +1428,7 @@ export function Negotiations() {
                     </ul>
                   </div>
                 )}
-                <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-black text-slate-500">
                     이전 견적 (이번 라운드 기준)
                   </p>
@@ -1468,7 +1469,7 @@ export function Negotiations() {
                 </div>
                 </div>
               ) : (
-                <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-black text-slate-500">
                     이전 계약 조건 (이번 라운드 기준)
                   </p>
@@ -1512,7 +1513,7 @@ export function Negotiations() {
                         onChange={(event) =>
                           setRespondLeadTimeDays(event.target.value)
                         }
-                        className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                       />
                       {respondBaselineQuote && respondLeadTimeDays.trim() && (
                         <DeltaText
@@ -1533,7 +1534,7 @@ export function Negotiations() {
                         onChange={(event) =>
                           setRespondShippingFee(event.target.value)
                         }
-                        className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                       />
                       {respondBaselineQuote && respondShippingFee.trim() && (
                         <DeltaText
@@ -1555,7 +1556,7 @@ export function Negotiations() {
                       onChange={(event) =>
                         setRespondValidUntil(event.target.value)
                       }
-                      className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
 
@@ -1586,7 +1587,7 @@ export function Negotiations() {
                         return (
                           <div
                             key={index}
-                            className="rounded-md border border-slate-200 p-3"
+                            className="rounded-lg border border-slate-200 p-3"
                           >
                             <div className="flex items-start gap-2">
                               <input
@@ -1597,13 +1598,13 @@ export function Negotiations() {
                                   })
                                 }
                                 placeholder="옵션 정보"
-                                className="h-9 flex-1 rounded-md border border-slate-200 px-2.5 text-xs outline-none focus:border-blue-500"
+                                className="h-9 flex-1 rounded-lg border border-slate-200 px-2.5 text-xs outline-none focus:border-blue-500"
                               />
                               <button
                                 type="button"
                                 title="품목 삭제"
                                 onClick={() => removeRespondItem(index)}
-                                className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-rose-600"
+                                className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-red-600"
                               >
                                 <X size={14} />
                               </button>
@@ -1621,7 +1622,7 @@ export function Negotiations() {
                                     })
                                   }
                                   placeholder="수량"
-                                  className="h-9 w-full rounded-md border border-slate-200 px-2.5 text-xs outline-none focus:border-blue-500"
+                                  className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs outline-none focus:border-blue-500"
                                 />
                                 {baselineItem && item.quantity.trim() && (
                                   <DeltaText
@@ -1643,7 +1644,7 @@ export function Negotiations() {
                                     })
                                   }
                                   placeholder="단가"
-                                  className="h-9 w-full rounded-md border border-slate-200 px-2.5 text-xs outline-none focus:border-blue-500"
+                                  className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs outline-none focus:border-blue-500"
                                 />
                                 {baselineItem && item.unitPrice.trim() && (
                                   <DeltaText
@@ -1655,7 +1656,7 @@ export function Negotiations() {
                               </label>
                             </div>
 
-                            <div className="mt-2 flex items-center justify-between rounded-md bg-slate-50 px-2.5 py-2">
+                            <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2">
                               <span className="text-[11px] font-bold text-slate-500">
                                 품목 소계
                               </span>
@@ -1692,7 +1693,7 @@ export function Negotiations() {
                     </div>
                   </div>
 
-                  <div className="flex items-baseline justify-between gap-3 rounded-md border border-blue-100 bg-blue-50/60 px-3 py-3">
+                  <div className="flex items-baseline justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-3">
                     <span className="text-sm font-black text-blue-700">
                       새 합계
                     </span>
@@ -1721,7 +1722,7 @@ export function Negotiations() {
                       onChange={(event) =>
                         setRespondContractName(event.target.value)
                       }
-                      className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
 
@@ -1736,7 +1737,7 @@ export function Negotiations() {
                         onChange={(event) =>
                           setRespondDeliveryDate(event.target.value)
                         }
-                        className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                       />
                     </label>
                     <label className="block">
@@ -1750,7 +1751,7 @@ export function Negotiations() {
                         onChange={(event) =>
                           setRespondContractAmount(event.target.value)
                         }
-                        className="mt-1.5 h-10 w-full rounded-md border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                       />
                       {respondBaselineContract
                       && respondContractAmount.trim() && (
@@ -1773,7 +1774,7 @@ export function Negotiations() {
                       onChange={(event) =>
                         setRespondPaymentTerms(event.target.value)
                       }
-                      className="mt-1.5 w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
 
@@ -1787,7 +1788,7 @@ export function Negotiations() {
                       onChange={(event) =>
                         setRespondReturnPolicy(event.target.value)
                       }
-                      className="mt-1.5 w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
 
@@ -1801,7 +1802,7 @@ export function Negotiations() {
                       onChange={(event) =>
                         setRespondSpecialTerms(event.target.value)
                       }
-                      className="mt-1.5 w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </label>
                 </>
@@ -1823,12 +1824,12 @@ export function Negotiations() {
                       ? "예: 요청하신 대로 최소 주문 수량을 200개로 조정했습니다. 다만 납기가 3일 늘어납니다."
                       : "예: 요청하신 납품일을 반영해 계약 조건을 수정했습니다."
                   }
-                  className="mt-1.5 w-full resize-none rounded-md border border-slate-200 px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </label>
 
               {respondError && (
-                <p className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700">
+                <p className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">
                   <AlertCircle size={14} className="mt-0.5 shrink-0" />
                   {respondError}
                 </p>
@@ -1841,7 +1842,7 @@ export function Negotiations() {
                 type="button"
                 disabled={isResponding}
                 onClick={closeRespondModal}
-                className="h-10 flex-1 rounded-md border border-slate-200 bg-white text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                className="h-10 flex-1 rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 취소
               </button>
@@ -1849,7 +1850,7 @@ export function Negotiations() {
                 type="button"
                 disabled={!canSubmitRespond || isResponding}
                 onClick={() => void handleRespond()}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md bg-blue-600 text-sm font-black text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-black text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {isResponding ? (
                   <LoaderCircle size={15} className="animate-spin" />
@@ -1889,7 +1890,7 @@ export function Negotiations() {
                 type="button"
                 title="모달 닫기"
                 onClick={closeReviewModal}
-                className="inline-flex size-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <X size={17} />
               </button>
@@ -1897,7 +1898,7 @@ export function Negotiations() {
 
             <div className="px-6 py-5">
               {reviewRequest.sellerMemo && (
-                <div className="mb-4 rounded-md border border-blue-100 bg-blue-50/60 p-3">
+                <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
                   <p className="text-xs font-black text-blue-700">셀러 메모</p>
                   <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">
                     {reviewRequest.sellerMemo}
@@ -1907,7 +1908,7 @@ export function Negotiations() {
 
               {!reviewRequest.requestedContract ? (
                 <div className="grid gap-5 lg:grid-cols-2">
-                  <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                     <p className="text-xs font-black text-slate-500">
                       이전 견적
                     </p>
@@ -1952,7 +1953,7 @@ export function Negotiations() {
                     </div>
                   </div>
 
-                  <div className="rounded-md border border-blue-200 bg-blue-50/40 p-4">
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4">
                     <p className="text-xs font-black text-blue-700">
                       새 견적
                     </p>
@@ -2025,7 +2026,7 @@ export function Negotiations() {
                 </div>
               ) : (
                 <div className="grid gap-5 lg:grid-cols-2">
-                  <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                     <p className="text-xs font-black text-slate-500">
                       이전 계약 조건
                     </p>
@@ -2061,7 +2062,7 @@ export function Negotiations() {
                     </ul>
                   </div>
 
-                  <div className="rounded-md border border-blue-200 bg-blue-50/40 p-4">
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4">
                     <p className="text-xs font-black text-blue-700">
                       새 계약 조건
                     </p>
@@ -2112,7 +2113,7 @@ export function Negotiations() {
               )}
 
               {decideError && (
-                <p className="mt-4 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700">
+                <p className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">
                   <AlertCircle size={14} className="mt-0.5 shrink-0" />
                   {decideError}
                 </p>
@@ -2124,7 +2125,7 @@ export function Negotiations() {
                 type="button"
                 disabled={isDeciding}
                 onClick={closeReviewModal}
-                className="h-10 flex-1 rounded-md border border-slate-200 bg-white text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                className="h-10 flex-1 rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 닫기
               </button>
@@ -2139,7 +2140,7 @@ export function Negotiations() {
                       await handleReject(reviewRequest.negotiationRequestId);
                       setReviewRequest(null);
                     }}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-rose-600 text-sm font-black text-white transition hover:bg-rose-700 disabled:opacity-50"
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-600 text-sm font-black text-white transition hover:bg-red-700 disabled:opacity-50"
                   >
                     <X size={15} />
                     거절
@@ -2151,7 +2152,7 @@ export function Negotiations() {
                       await handleAccept(reviewRequest.negotiationRequestId);
                       setReviewRequest(null);
                     }}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-emerald-600 text-sm font-black text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-sm font-black text-white transition hover:bg-emerald-700 disabled:opacity-50"
                   >
                     <CheckCircle2 size={15} />
                     수락
@@ -2182,7 +2183,7 @@ function StatCard({
       <div className="flex items-start justify-between">
         <p className="text-sm font-bold text-slate-500">{label}</p>
         <span
-          className={`inline-flex size-9 items-center justify-center rounded-md ${iconClassName}`}
+          className={`inline-flex size-9 items-center justify-center rounded-lg ${iconClassName}`}
         >
           {icon}
         </span>
@@ -2230,7 +2231,7 @@ function RoundCard({
 
         {(request.desiredUnitPrice !== null
           || request.desiredLeadTimeDays !== null) && (
-          <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
             <p className="text-xs font-black text-amber-700">희망 조건</p>
             <ul className="mt-1 space-y-1 text-xs text-amber-800">
               {request.desiredUnitPrice !== null && (
@@ -2262,7 +2263,7 @@ function RoundCard({
         )}
 
         {(request.revisedQuote || request.revisedContract) && (
-          <div className="mt-3 rounded-md border border-blue-100 bg-blue-50/60 p-3">
+          <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
             <p className="text-xs font-bold text-blue-700">셀러 응답</p>
             {request.sellerMemo && (
               <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">
@@ -2400,7 +2401,7 @@ function DeltaText({
   return (
     <span
       className={`ml-1 text-[11px] font-black leading-none ${
-        decreased ? "text-blue-600" : "text-rose-600"
+        decreased ? "text-blue-600" : "text-red-600"
       }`}
     >
       ({decreased ? "▼" : "▲"}

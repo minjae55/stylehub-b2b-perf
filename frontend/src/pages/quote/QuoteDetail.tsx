@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import api from "@/api/axios";
+import { quoteThemeStyle } from "./quoteTheme";
 
 type QuoteStatus =
   | "SUBMITTED"
@@ -92,7 +93,7 @@ const statusConfig: Record<
   },
   REJECTED: {
     label: "거절됨",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
+    className: "border-red-200 bg-red-50 text-red-700",
     icon: <XCircle size={13} />,
   },
   NOT_SELECTED: {
@@ -102,7 +103,7 @@ const statusConfig: Record<
   },
   NEGOTIATING: {
     label: "협의 중",
-    className: "border-violet-200 bg-violet-50 text-violet-700",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700",
     icon: <MessageSquareText size={13} />,
   },
   SAMPLE_REQUESTED: {
@@ -159,7 +160,7 @@ function DeltaBadge({
   return (
     <span
       className={`ml-1.5 text-xs font-black ${
-        decreased ? "text-blue-600" : "text-rose-600"
+        decreased ? "text-blue-600" : "text-red-600"
       }`}
     >
       ({decreased ? "▼" : "▲"}
@@ -292,7 +293,7 @@ export function QuoteDetail({
   if (pageLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <LoaderCircle size={26} className="animate-spin text-primary" />
+        <LoaderCircle size={26} className="animate-spin text-blue-600" />
       </div>
     );
   }
@@ -307,7 +308,7 @@ export function QuoteDetail({
         <p className="mt-2 text-sm text-slate-500">{loadError}</p>
         <Link
           to={backPath}
-          className="mt-6 inline-flex rounded-md bg-slate-950 px-5 py-2.5 text-sm font-bold text-white"
+          className="mt-6 inline-flex rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-bold text-white"
         >
           목록으로
         </Link>
@@ -350,7 +351,7 @@ export function QuoteDetail({
       : backPath;
 
   return (
-    <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 sm:px-6">
+    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6" style={quoteThemeStyle}>
       <main className="mx-auto w-full max-w-[1280px]">
         <Link
           to={backPathWithGroup}
@@ -368,13 +369,13 @@ export function QuoteDetail({
                 {quote.productName}
               </h1>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold ${status.className}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.className}`}
               >
                 {status.icon}
                 {status.label}
               </span>
               {quote.parentQuoteId !== null && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
                   재견적 v{quote.version}
                 </span>
               )}
@@ -392,7 +393,7 @@ export function QuoteDetail({
               type="button"
               onClick={() => void handlePdf(false)}
               disabled={isPdfLoading}
-              className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               {isPdfLoading ? (
                 <LoaderCircle size={15} className="animate-spin" />
@@ -405,7 +406,7 @@ export function QuoteDetail({
               type="button"
               onClick={() => void handlePdf(true)}
               disabled={isPdfLoading}
-                className="inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               <Download size={15} />
               PDF 저장
@@ -414,7 +415,7 @@ export function QuoteDetail({
         </header>
 
         {pdfError && (
-          <div className="mb-5 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+          <div className="mb-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
             <AlertCircle size={16} />
             {pdfError}
           </div>
@@ -423,7 +424,7 @@ export function QuoteDetail({
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             {quote.parentQuoteId !== null && (
-              <section className="rounded-lg border border-violet-200 bg-violet-50/40 p-5 shadow-sm">
+              <section className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-5 shadow-sm">
                 <SectionHeading
                   icon={<MessageSquareText size={17} />}
                   title="협의로 새로 받은 견적입니다"
@@ -579,7 +580,7 @@ export function QuoteDetail({
                 <div className="mt-5 flex items-center justify-between">
                   <span className="text-sm text-slate-500">제공 상태</span>
                   <span
-                    className={`rounded-md px-2 py-1 text-xs font-bold ${
+                    className={`rounded-lg px-2 py-1 text-xs font-bold ${
                       quote.sampleAvailable
                         ? "bg-emerald-50 text-emerald-700"
                         : "bg-slate-100 text-slate-500"
@@ -707,7 +708,7 @@ export function QuoteDetail({
             {role === "seller" && quote.status === "APPROVED" && (
               <Link
                 to={`/seller/contracts/new/${quote.quoteId}`}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-950 text-sm font-black text-white hover:bg-slate-800"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 text-sm font-black text-white hover:bg-slate-800"
               >
                 <FileSignature size={16} />
                 계약서 작성
@@ -719,7 +720,7 @@ export function QuoteDetail({
                 <button
                   type="button"
                   onClick={() => setPendingAction("APPROVED")}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-950 text-sm font-black text-white hover:bg-slate-800"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 text-sm font-black text-white hover:bg-slate-800"
                 >
                   <CheckCircle2 size={16} />이 견적 채택하기
                 </button>
@@ -728,7 +729,7 @@ export function QuoteDetail({
                     <Link
                       to="/negotiations"
                       state={{ quoteId: quote.quoteId }}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
                     >
                       <MessageSquareText size={14} />
                       협의 요청
@@ -737,7 +738,7 @@ export function QuoteDetail({
                   <button
                     type="button"
                     onClick={() => setPendingAction("REJECTED")}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-500 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
                   >
                     <XCircle size={14} />
                     거절
@@ -765,7 +766,7 @@ export function QuoteDetail({
               className={`flex h-10 w-10 items-center justify-center rounded-full ${
                 pendingAction === "APPROVED"
                   ? "bg-emerald-50 text-emerald-700"
-                  : "bg-rose-50 text-rose-600"
+                  : "bg-red-50 text-red-600"
               }`}
             >
               {pendingAction === "APPROVED" ? (
@@ -791,7 +792,7 @@ export function QuoteDetail({
             </p>
 
             {statusActionError && (
-              <p className="mt-3 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700">
+              <p className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">
                 <AlertCircle size={14} className="mt-0.5 shrink-0" />
                 {statusActionError}
               </p>
@@ -805,7 +806,7 @@ export function QuoteDetail({
                   setPendingAction(null);
                   setStatusActionError("");
                 }}
-                className="h-10 flex-1 rounded-md border border-slate-200 bg-white text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                className="h-10 flex-1 rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
               >
                 취소
               </button>
@@ -813,8 +814,8 @@ export function QuoteDetail({
                 type="button"
                 disabled={isUpdatingStatus}
                 onClick={() => void handleStatusUpdate()}
-                className={`h-10 flex-1 rounded-md text-sm font-bold text-white disabled:opacity-50 ${
-                  pendingAction === "APPROVED" ? "bg-primary" : "bg-rose-600"
+                className={`h-10 flex-1 rounded-lg text-sm font-bold text-white disabled:opacity-50 ${
+                  pendingAction === "APPROVED" ? "bg-primary" : "bg-red-600"
                 }`}
               >
                 {isUpdatingStatus
@@ -862,7 +863,7 @@ function Info({
       <p className="text-xs font-semibold text-slate-400">{label}</p>
       <p
         className={`mt-1 text-sm font-bold ${
-          emphasized ? "text-rose-600" : "text-slate-900"
+          emphasized ? "text-red-600" : "text-slate-900"
         }`}
       >
         {value || "-"}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
+import { quoteThemeStyle } from "./quoteTheme";
 
 type QuoteStatus =
   | "SUBMITTED"
@@ -56,7 +57,7 @@ const statusConfig: Record<
   },
   NEGOTIATING: {
     label: "협의 중",
-    className: "border-violet-200 bg-violet-50 text-violet-700",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700",
     icon: <MessageSquareText size={12} />,
   },
   SAMPLE_REQUESTED: {
@@ -81,7 +82,7 @@ const statusConfig: Record<
   },
   EXPIRED: {
     label: "기간 만료",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
+    className: "border-red-200 bg-red-50 text-red-700",
     icon: <Clock3 size={12} />,
   },
 };
@@ -149,7 +150,7 @@ function getSellerProcessDisplay(status: QuoteStatus) {
     case "REJECTED":
       return {
         label: "거절 완료",
-        className: "border-rose-200 bg-rose-50 text-rose-700",
+        className: "border-red-200 bg-red-50 text-red-700",
       };
     case "NOT_SELECTED":
       return {
@@ -236,7 +237,7 @@ export function SellerQuoteList() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fc]">
+    <div className="min-h-screen bg-slate-50" style={quoteThemeStyle}>
       <main className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10">
         <header className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -246,7 +247,7 @@ export function SellerQuoteList() {
               제출한 견적의 채택 여부와 협의 진행 상태를 확인합니다.
             </p>
           </div>
-          <div className="inline-flex h-10 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm">
+          <div className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm">
             {isPresident ? "회사 전체 견적" : "내가 작성한 견적"}
           </div>
         </header>
@@ -284,7 +285,7 @@ export function SellerQuoteList() {
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-md ${item.tone}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${item.tone}`}
                 >
                   {item.icon}
                 </span>
@@ -341,7 +342,7 @@ export function SellerQuoteList() {
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="견적번호, 상품명, 요청번호 검색"
-                  className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                 />
               </label>
             </div>
@@ -378,7 +379,7 @@ export function SellerQuoteList() {
                   <tr>
                     <td
                       colSpan={8}
-                      className="px-6 py-16 text-center text-sm font-semibold text-rose-600"
+                      className="px-6 py-16 text-center text-sm font-semibold text-red-600"
                     >
                       {loadError}
                     </td>
@@ -427,7 +428,7 @@ export function SellerQuoteList() {
                         </td>
                         <td className="px-4 py-5">
                           <span
-                            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-bold ${status.className}`}
+                            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold ${status.className}`}
                           >
                             {status.icon}
                             {status.label}
@@ -440,7 +441,7 @@ export function SellerQuoteList() {
                           <p
                             className={`whitespace-nowrap text-sm font-bold ${
                               remainingDays < 0
-                                ? "text-rose-600"
+                                ? "text-red-600"
                                 : remainingDays <= 3
                                   ? "text-amber-700"
                                   : "text-slate-700"
@@ -467,7 +468,7 @@ export function SellerQuoteList() {
                             <Link
                               to={`/seller/contracts/new/${quote.quoteId}`}
                               onClick={(event) => event.stopPropagation()}
-                              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-950 bg-slate-950 px-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0"
+                              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-950 bg-slate-950 px-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0"
                             >
                               <FileSignature size={14} />
                               계약서 작성
@@ -477,28 +478,28 @@ export function SellerQuoteList() {
                             <Link
                               to={`/seller/contracts/new/${quote.quoteId}`}
                               onClick={(event) => event.stopPropagation()}
-                              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
+                              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
                             >
                               <FileSignature size={14} />
                               계약서 작성 계속
                             </Link>
                           ) : quote.status === "APPROVED" &&
                             quote.contractStatus === "SELLER_SIGNED" ? (
-                            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700">
+                            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700">
                               <Send size={14} />
                               계약서 발송 완료
                             </span>
                           ) : quote.status === "APPROVED" &&
                             (quote.contractStatus === "BUYER_SIGNED" ||
                               quote.contractStatus === "COMPLETED") ? (
-                            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700">
+                            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700">
                               <CheckCircle2 size={14} />
                               계약 체결 완료
                             </span>
                           ) : quote.status === "APPROVED" &&
                             (quote.contractStatus === "CANCELED" ||
                               quote.contractStatus === "EXPIRED") ? (
-                            <span className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-3 text-xs font-bold text-slate-600">
+                            <span className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-100 px-3 text-xs font-bold text-slate-600">
                               계약 종료
                             </span>
                           ) : quote.status === "NEGOTIATING" ? (
@@ -514,14 +515,14 @@ export function SellerQuoteList() {
                                   },
                                 });
                               }}
-                              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-violet-200 bg-white px-3 text-xs font-bold text-violet-700 shadow-sm transition hover:bg-violet-50"
+                              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-3 text-xs font-bold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
                             >
                               <MessageSquareText size={14} />
                               협의 확인
                             </button>
                           ) : processDisplay ? (
                             <span
-                              className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-md border px-3 text-xs font-bold ${processDisplay.className}`}
+                              className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg border px-3 text-xs font-bold ${processDisplay.className}`}
                             >
                               {processDisplay.label}
                             </span>
