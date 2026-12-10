@@ -88,6 +88,7 @@ export const router = createBrowserRouter([
                 ],
             },
             {path: "/preview/auth", Component: Login},
+            {path: "dev-login", lazy: async () => ({Component: (await import("@/pages/auth/DevLogin")).DevLogin})},
         ]
         : []),
     {
