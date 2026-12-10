@@ -647,7 +647,18 @@ export function BuyerSourcingDetail() {
   );
 
   return (
-      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6">
+      <div
+        className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6"
+        style={{
+          "--primary": "#2868ff",
+          "--color-primary": "#2868ff",
+          "--secondary": "#eff6ff",
+          "--color-secondary": "#eff6ff",
+          "--border": "#e2e8f0",
+          "--color-border": "#e2e8f0",
+          "--ring": "#2868ff",
+        } as React.CSSProperties}
+      >
       <main className="mx-auto max-w-[980px]">
         <button
             onClick={() => navigate(SOURCING_LIST_PATH)}
@@ -696,7 +707,11 @@ export function BuyerSourcingDetail() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border border-b border-border">
             {[
-              { label: "희망 수량", value: `${totalQty.toLocaleString()}벌`, icon: <Package size={13} /> },
+              {
+                label: "희망 수량",
+                value: totalQty > 0 ? `${totalQty.toLocaleString()}개` : "수량 미등록",
+                icon: <Package size={13} />,
+              },
               {
                 label: request.type === "CUSTOM" ? "전체 예산" : "희망 단가",
                 value: request.type === "CUSTOM"

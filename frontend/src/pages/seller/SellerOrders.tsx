@@ -389,7 +389,7 @@ export function SellerOrders() {
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-sm font-bold text-primary">판매 관리</p>
+            <p className="text-sm font-bold text-blue-700">판매 관리</p>
             <h1 className="mt-1 text-2xl font-black text-slate-950">
               주문 관리
             </h1>
@@ -438,7 +438,7 @@ export function SellerOrders() {
           ].map((item) => (
             <div
               key={item.label}
-              className="border-y border-slate-200 bg-white px-4 py-4 sm:border sm:shadow-sm"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <p className="text-sm font-bold text-slate-500">{item.label}</p>
@@ -456,7 +456,7 @@ export function SellerOrders() {
           ))}
         </section>
 
-        <section className="border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 px-4 pt-4 sm:px-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex gap-1 overflow-x-auto">
@@ -467,7 +467,7 @@ export function SellerOrders() {
                     onClick={() => handleStatusFilter(filter.value)}
                     className={`h-9 shrink-0 border-b-2 px-3 text-sm font-bold transition-colors ${
                       activeStatus === filter.value
-                        ? "border-primary text-primary"
+                        ? "border-blue-600 text-blue-700"
                         : "border-transparent text-slate-500 hover:text-slate-900"
                     }`}
                   >
@@ -485,7 +485,7 @@ export function SellerOrders() {
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="주문번호 또는 상품명 검색"
-                  className="h-10 w-full border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:bg-white"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100"
                 />
               </label>
             </div>
@@ -545,7 +545,7 @@ export function SellerOrders() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/seller/orders/${order.orderId}`}
-                            className="font-mono text-sm font-black text-slate-950 hover:text-primary"
+                            className="font-mono text-sm font-black text-slate-950 hover:text-blue-700"
                           >
                             {order.orderNo}
                           </Link>
