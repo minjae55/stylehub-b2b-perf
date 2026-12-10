@@ -133,17 +133,17 @@ const statusConfig: Record<
   },
   SHIPPED: {
     label: "배송 중",
-    className: "border-sky-200 bg-sky-50 text-sky-700",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700",
     icon: <Truck size={14} />,
   },
   DELIVERED: {
     label: "배송 완료",
-    className: "border-green-200 bg-green-50 text-green-700",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={14} />,
   },
   COMPLETED: {
     label: "거래 완료",
-    className: "border-green-200 bg-green-50 text-green-700",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={14} />,
   },
   DISPUTE: {

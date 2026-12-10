@@ -235,25 +235,25 @@ const statusConfig: Record<
   },
   PREPARING: {
     label: "출고 준비",
-    tone: "border-sky-200 bg-sky-50 text-sky-700",
+    tone: "border-blue-200 bg-blue-50 text-blue-700",
     icon: <Package size={13} />,
     group: "progress",
   },
   SHIPPED: {
     label: "배송 중",
-    tone: "border-sky-200 bg-sky-50 text-sky-700",
+    tone: "border-indigo-200 bg-indigo-50 text-indigo-700",
     icon: <Truck size={13} />,
     group: "progress",
   },
   DELIVERED: {
     label: "배송 완료",
-    tone: "border-green-200 bg-green-50 text-green-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={13} />,
     group: "done",
   },
   COMPLETED: {
     label: "거래 완료",
-    tone: "border-green-200 bg-green-50 text-green-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={13} />,
     group: "done",
   },
@@ -1535,7 +1535,7 @@ function OrderCard({
             </div>
 
             <div className="flex flex-col gap-3 md:flex-row md:items-start">
-              <div className={`inline-flex w-fit items-center gap-1.5 border px-2 py-1 text-xs font-bold ${status.tone}`}>
+              <div className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.tone}`}>
                 {status.icon}
                 {status.label}
               </div>
@@ -1602,8 +1602,14 @@ function OrderCard({
             </div>
           )}
           {overviewError && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-              {overviewError}
+            <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-red-200/80 bg-red-50/70 p-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-sm">
+                <AlertTriangle size={18} />
+              </span>
+              <div className="pt-0.5">
+                <p className="text-sm font-bold text-slate-900">{overviewError}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">잠시 후 주문을 다시 열어 확인해 주세요.</p>
+              </div>
             </div>
           )}
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">

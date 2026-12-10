@@ -177,11 +177,11 @@ const statusConfig: Record<
   },
   PREPARING: {
     label: "출고 준비",
-    className: "border-amber-200 bg-amber-50 text-amber-700",
+    className: "border-blue-200 bg-blue-50 text-blue-700",
   },
   SHIPPED: {
     label: "배송 중",
-    className: "border-sky-200 bg-sky-50 text-sky-700",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700",
   },
   DELIVERED: {
     label: "배송 완료",
@@ -581,8 +581,9 @@ export function SellerOrders() {
                       </td>
                       <td className="px-4 py-4">
                         <span
-                          className={`inline-flex border px-2 py-1 text-xs font-bold ${status.className}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.className}`}
                         >
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
                           {status.label}
                         </span>
                       </td>
