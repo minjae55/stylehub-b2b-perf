@@ -334,16 +334,18 @@ export function Register() {
     return (
         <div>
             {/* 헤더 */}
-            <div className="flex items-center gap-3 mb-1">
+            <div className="mb-2 flex items-start gap-3">
                 <button
                     type="button"
                     onClick={() => step === 1 ? navigate("/auth/register") : setStep((s) => s - 1)}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    aria-label={step === 1 ? "회원 유형 다시 선택" : "이전 단계"}
+                    className="mt-1 grid size-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-muted-foreground transition hover:border-primary/30 hover:bg-blue-50 hover:text-primary"
                 >
                     <ArrowLeft size={18} />
                 </button>
                 <div>
-                    <h2 className="text-xl font-bold text-foreground leading-tight">
+                    <p className="mb-1 text-[10px] font-bold tracking-[0.16em] text-blue-600">BUSINESS SIGN-UP</p>
+                    <h2 className="text-2xl font-extrabold tracking-tight text-foreground leading-tight">
                         {roleLabel} 회원가입
                     </h2>
                     <p className="text-sm text-muted-foreground">
@@ -351,8 +353,8 @@ export function Register() {
                     </p>
                 </div>
             </div>
-            <div className="mb-4 mt-2">
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${badgeColor}`}>
+            <div className="mb-5 mt-3">
+                <span className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold ${badgeColor}`}>
                     {memberLabel} 가입
                 </span>
             </div>
@@ -417,7 +419,7 @@ export function Register() {
                 type="button"
                 onClick={() => step < totalSteps ? setStep((s) => s + 1) : handleSubmit()}
                 disabled={!canProceed() || isSubmitting}
-                className="w-full mt-6 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 rounded font-semibold text-sm transition-colors flex items-center justify-center gap-2"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-white shadow-md shadow-blue-600/15 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {step < totalSteps
                     ? "다음 단계"
@@ -429,7 +431,7 @@ export function Register() {
 
             {/* 일반 에러 — 버튼 바로 아래 인라인 표시 */}
             {submitError && (
-                <div className="mt-3 flex items-start gap-2 text-xs text-red-600 bg-red-50 border border-red-200 rounded p-3">
+                <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700">
                     <AlertCircle size={13} className="shrink-0 mt-0.5" />
                     <span>{submitError}</span>
                 </div>

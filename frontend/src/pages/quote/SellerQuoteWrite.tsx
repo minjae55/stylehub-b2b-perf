@@ -644,7 +644,7 @@ export function SellerQuoteWrite() {
 
   // ── 메인 렌더 ─────────────────────────────────────────────────────────────
   return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-[#f7f8fc] text-slate-900">
         <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
           <div className="mb-5 flex items-center justify-between gap-4">
             <Link
@@ -659,7 +659,8 @@ export function SellerQuoteWrite() {
           <header className="mb-6">
             <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h1 className="mt-1 text-2xl font-black text-slate-950">
+                <p className="mb-1 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">SELLER QUOTE</p>
+                <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950">
                   견적서 작성
                 </h1>
                 <p className="mt-2 text-sm text-slate-500">
@@ -674,7 +675,7 @@ export function SellerQuoteWrite() {
               </div>
             </div>
 
-            <section className="overflow-hidden rounded-lg border border-blue-200 bg-blue-50 text-slate-900 shadow-sm">
+            <section className="overflow-hidden rounded-2xl border border-blue-100 bg-blue-50/70 text-slate-900 shadow-[0_10px_28px_rgba(24,45,84,0.04)]">
               <div className="bg-blue-50 px-5 py-6 sm:px-7">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
@@ -796,7 +797,7 @@ export function SellerQuoteWrite() {
           <div className="grid items-start gap-6 lg:grid-cols-12">
             <main className="space-y-6 lg:col-span-8">
               {/* 상품 기본 정보 */}
-              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-6">
                 <SectionTitle icon={<Package size={16} />} title="상품 기본 정보" />
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
@@ -848,7 +849,7 @@ export function SellerQuoteWrite() {
               </section>
 
               {/* 견적 품목 */}
-              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <SectionTitle icon={<FileText size={16} />} title="견적 품목" compact />
                   <button
@@ -993,7 +994,7 @@ export function SellerQuoteWrite() {
               </section>
 
               {/* 납품 및 견적 조건 */}
-              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-6">
                 <SectionTitle icon={<Truck size={16} />} title="납품 및 견적 조건" />
                 <p className="-mt-2 mb-5 text-xs text-slate-500">
                   견적 유효기간과 출고·배송 조건을 한 곳에서 설정합니다.

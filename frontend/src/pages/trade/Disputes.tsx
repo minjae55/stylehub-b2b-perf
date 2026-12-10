@@ -344,15 +344,15 @@ export function Disputes() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb]">
+    <div className="min-h-screen bg-[#f7f8fc]">
       <main className="mx-auto w-full max-w-[1380px] px-4 py-8 sm:px-6">
         {/* 상단 헤더 */}
         <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-black uppercase text-blue-700">
-              Dispute Resolution
+            <p className="text-[11px] font-extrabold tracking-[0.16em] text-blue-700">
+              STYLEHUB · ORDER SUPPORT
             </p>
-            <h1 className="mt-1 text-2xl font-black text-slate-950">
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950">
               이의제기 관리
             </h1>
             <p className="mt-2 text-sm text-slate-500">
@@ -395,7 +395,7 @@ export function Disputes() {
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3 items-start">
 
           {/* 왼쪽: 이의제기 목록 영역 */}
-          <div className="lg:col-span-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)] lg:col-span-1">
             <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 p-4">
               <div className="relative">
                 <Search
@@ -479,7 +479,7 @@ export function Disputes() {
           {/* 오른쪽: 상세 정보 및 히스토리 영역 */}
           <div className="lg:col-span-2">
             {selectedId && (
-              <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
                 {isDetailLoading ? (
                   <div className="p-12 text-center text-sm font-semibold text-slate-500">
                     상세 내용을 불러오는 중입니다.

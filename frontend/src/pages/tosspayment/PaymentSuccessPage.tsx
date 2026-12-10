@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import api from '@/api/axios';
+import { CheckCircle2, CircleAlert, Landmark, Loader2 } from 'lucide-react';
 
 
 interface VirtualAccountResponse {
@@ -89,57 +90,69 @@ export default function PaymentSuccessPage() {
     // 가상계좌 발급 완료 — 입금 안내 화면
     if (virtualAccount) {
         return (
-            <div className="max-w-md mx-auto p-8 text-center">
-                <h2 className="text-xl font-bold text-slate-900 mb-2">입금 계좌가 발급되었습니다</h2>
-                <p className="text-slate-500 mb-6">아래 계좌로 기한 내 입금해주세요.</p>
+            <div className="flex min-h-[70vh] items-center justify-center bg-[#f7f8fc] px-4 py-10">
+              <div className="w-full max-w-md rounded-[24px] border border-slate-200/80 bg-white p-6 text-center shadow-[0_18px_48px_rgba(24,45,84,0.10)] sm:p-8">
+                <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-700"><Landmark size={25} /></div>
+                <p className="mb-2 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">PAYMENT INFORMATION</p>
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-950">입금 계좌가 발급됐어요</h2>
+                <p className="mb-6 mt-2 text-sm text-slate-500">아래 계좌로 입금 기한까지 보내 주세요.</p>
 
-                <div className="bg-slate-50 rounded-xl border border-slate-200 p-6 text-left space-y-3">
-                    <div className="flex justify-between">
+                <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 text-left">
+                    <div className="flex justify-between gap-4">
                         <span className="text-sm text-slate-500">은행</span>
-                        <span className="text-sm font-semibold">
+                        <span className="text-right text-sm font-bold text-slate-900">
                             {BANK_NAMES[virtualAccount.bankCode] ?? virtualAccount.bankCode}
                         </span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-4">
                         <span className="text-sm text-slate-500">계좌번호</span>
-                        <span className="text-sm font-semibold">{virtualAccount.accountNumber}</span>
+                        <span className="text-right font-mono text-sm font-bold text-slate-900">{virtualAccount.accountNumber}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-4">
                         <span className="text-sm text-slate-500">예금주</span>
-                        <span className="text-sm font-semibold">{virtualAccount.customerName}</span>
+                        <span className="text-right text-sm font-bold text-slate-900">{virtualAccount.customerName}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-4">
                         <span className="text-sm text-slate-500">입금기한</span>
-                        <span className="text-sm font-semibold text-red-600">{formatDepositDeadline(virtualAccount.dueDate)}</span>
+                        <span className="text-right text-sm font-bold text-blue-700">{formatDepositDeadline(virtualAccount.dueDate)}</span>
                     </div>
                 </div>
 
-                <p className="text-xs text-slate-400 mt-4">
+                <p className="mt-4 text-xs leading-5 text-slate-500">
                     입금 확인은 자동으로 처리되며, 완료 시 주문 상태가 갱신됩니다.
                 </p>
 
                 <button
                     onClick={() => navigate('/mypage/orders', { replace: true })}
-                    className="mt-6 w-full py-3 bg-slate-900 text-white rounded-lg text-sm font-medium"
+                    className="mt-6 w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
                 >
                     주문 내역으로 이동
                 </button>
+              </div>
             </div>
         );
     }
 
     if (confirmError) {
         return (
-            <div className="max-w-md mx-auto p-8 text-center">
-                <h2 className="text-xl font-bold text-red-600 mb-2">결제 승인 실패</h2>
-                <p className="text-slate-500">{confirmError}</p>
+            <div className="flex min-h-[70vh] items-center justify-center bg-[#f7f8fc] px-4 py-10">
+              <div className="w-full max-w-md rounded-[24px] border border-slate-200/80 bg-white p-8 text-center shadow-[0_18px_48px_rgba(24,45,84,0.10)]">
+                <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-600"><CircleAlert size={25} /></div>
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-950">결제를 확인하지 못했어요</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-500">{confirmError}</p>
+                <button onClick={() => navigate('/buyer/orders', { replace: true })} className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700">주문 내역 확인</button>
+              </div>
             </div>
         );
     }
     return (
-      <div className="p-8 text-center">
-        <h2 className="text-xl font-bold text-slate-900">결제가 진행 중입니다...</h2>
-        <p className="text-slate-500 mt-2">잠시만 기다려주세요.</p>
+      <div className="flex min-h-[70vh] items-center justify-center bg-[#f7f8fc] px-4 py-10">
+        <div className="w-full max-w-md rounded-[24px] border border-slate-200/80 bg-white px-8 py-12 text-center shadow-[0_18px_48px_rgba(24,45,84,0.08)]">
+          <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600"><CheckCircle2 size={26} /></div>
+          <h2 className="text-xl font-extrabold tracking-tight text-slate-950">결제를 확인하고 있어요</h2>
+          <p className="mt-2 text-sm text-slate-500">잠시만 기다려 주세요.</p>
+          <Loader2 size={18} className="mx-auto mt-6 animate-spin text-blue-600" />
+        </div>
       </div>
   );
 }

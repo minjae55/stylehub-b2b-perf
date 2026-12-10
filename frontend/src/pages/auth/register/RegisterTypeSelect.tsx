@@ -26,22 +26,24 @@ export function RegisterTypeSelect() {
 
     return (
         <div>
-            <h2 className="text-xl font-bold text-foreground mb-2">회원가입</h2>
-            <p className="text-sm text-muted-foreground mb-6">
+            <p className="mb-2 text-[10px] font-bold tracking-[0.16em] text-blue-600">STYLEHUB MEMBERSHIP</p>
+            <h2 className="text-2xl font-extrabold tracking-tight text-foreground mb-2">회원가입</h2>
+            <p className="text-sm leading-6 text-muted-foreground mb-7">
                 가입 후 담당자 확인을 거쳐 계정이 활성화됩니다.
             </p>
 
             {/* 역할 선택 */}
             <div className="mb-5">
-                <p className="text-sm font-semibold text-foreground mb-2.5">어떤 회원으로 가입하시나요?</p>
-                <div className="grid grid-cols-2 gap-3">
+                <p className="text-sm font-bold text-foreground mb-3">어떤 회원으로 가입하시나요?</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <button
                         type="button"
                         onClick={() => handleRoleSelect("buyer")}
-                        className={`border-2 rounded p-4 text-left transition-all ${
+                        aria-pressed={role === "buyer"}
+                        className={`min-h-32 rounded-2xl border-2 p-4 text-left transition-all hover:-translate-y-0.5 ${
                             role === "buyer"
-                                ? "border-primary bg-secondary"
-                                : "border-border hover:border-primary/40"
+                                ? "border-primary bg-secondary shadow-md shadow-blue-900/5"
+                                : "border-border bg-white hover:border-primary/40 hover:shadow-sm"
                         }`}
                     >
                         <User size={22}
@@ -55,10 +57,11 @@ export function RegisterTypeSelect() {
                     <button
                         type="button"
                         onClick={() => handleRoleSelect("seller")}
-                        className={`border-2 rounded p-4 text-left transition-all ${
+                        aria-pressed={role === "seller"}
+                        className={`min-h-32 rounded-2xl border-2 p-4 text-left transition-all hover:-translate-y-0.5 ${
                             role === "seller"
-                                ? "border-primary bg-secondary"
-                                : "border-border hover:border-primary/40"
+                                ? "border-primary bg-secondary shadow-md shadow-blue-900/5"
+                                : "border-border bg-white hover:border-primary/40 hover:shadow-sm"
                         }`}
                     >
                         <Building2 size={22}
@@ -75,19 +78,20 @@ export function RegisterTypeSelect() {
             {/* 회원 유형 선택 - 역할 선택 후 노출 */}
             <div
                 className={`transition-all duration-300 overflow-hidden ${
-                    role ? "max-h-60 opacity-100" : "max-h-0 opacity-0"
+                    role ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0"
                 }`}
             >
                 <div className="mb-5">
-                    <p className="text-sm font-semibold text-foreground mb-2.5">가입자 유형을 선택해 주세요.</p>
-                    <div className="grid grid-cols-2 gap-3">
+                    <p className="text-sm font-bold text-foreground mb-3">가입자 유형을 선택해 주세요.</p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <button
                             type="button"
                             onClick={() => setMemberType("president")}
-                            className={`border-2 rounded p-4 text-left transition-all ${
+                            aria-pressed={memberType === "president"}
+                            className={`min-h-28 rounded-2xl border-2 p-4 text-left transition-all hover:-translate-y-0.5 ${
                                 memberType === "president"
-                                    ? "border-primary bg-secondary"
-                                    : "border-border hover:border-primary/40"
+                                    ? "border-primary bg-secondary shadow-md shadow-blue-900/5"
+                                    : "border-border bg-white hover:border-primary/40 hover:shadow-sm"
                             }`}
                         >
                             <User size={18}
@@ -101,10 +105,11 @@ export function RegisterTypeSelect() {
                         <button
                             type="button"
                             onClick={() => setMemberType("employee")}
-                            className={`border-2 rounded p-4 text-left transition-all ${
+                            aria-pressed={memberType === "employee"}
+                            className={`min-h-28 rounded-2xl border-2 p-4 text-left transition-all hover:-translate-y-0.5 ${
                                 memberType === "employee"
-                                    ? "border-primary bg-secondary"
-                                    : "border-border hover:border-primary/40"
+                                    ? "border-primary bg-secondary shadow-md shadow-blue-900/5"
+                                    : "border-border bg-white hover:border-primary/40 hover:shadow-sm"
                             }`}
                         >
                             <User size={18}
@@ -119,7 +124,7 @@ export function RegisterTypeSelect() {
 
                     {memberType === "employee" && (
                         <div
-                            className="mt-3 bg-amber-50 border border-amber-200 rounded p-3 text-xs text-amber-700 leading-relaxed">
+                            className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
                             직원으로 가입 시 <strong>대표자 위임장 및 재직증명서</strong>가 추가로 필요합니다.
                             다음 단계에서 업로드할 수 있습니다.
                         </div>
@@ -131,7 +136,7 @@ export function RegisterTypeSelect() {
                 type="button"
                 onClick={handleNext}
                 disabled={!role || !memberType}
-                className="w-full bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed text-white py-3 rounded font-semibold text-sm transition-colors flex items-center justify-center gap-2"
+                className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-white shadow-md shadow-blue-600/15 transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
             >
                 다음 <ArrowRight size={16}/>
             </button>

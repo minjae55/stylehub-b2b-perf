@@ -236,11 +236,12 @@ export function SellerQuoteList() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb]">
+    <div className="min-h-screen bg-[#f7f8fc]">
       <main className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10">
         <header className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-2xl font-black text-slate-950">견적 관리</h1>
+            <p className="mb-1 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">SELLER QUOTES</p>
+            <h1 className="text-2xl font-black tracking-tight text-slate-950">견적 관리</h1>
             <p className="mt-2 text-sm text-slate-500">
               제출한 견적의 채택 여부와 협의 진행 상태를 확인합니다.
             </p>
@@ -279,7 +280,7 @@ export function SellerQuoteList() {
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300"
+              className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_rgba(24,45,84,0.04)] transition hover:border-blue-200"
             >
               <div className="flex items-center justify-between">
                 <span

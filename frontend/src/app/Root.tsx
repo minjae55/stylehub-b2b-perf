@@ -557,30 +557,39 @@ export function Root() {
 
                             {notifOpen && (
                                 <div
-                                    className="absolute right-0 top-full mt-2 w-80 bg-white border border-border rounded-lg shadow-xl z-50">
-                                    <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-                                        <span className="font-semibold text-foreground text-sm">알림</span>
-                                        <div className="flex items-center gap-3">
+                                    className="absolute right-0 top-full z-50 mt-3 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.28)]">
+                                    <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-bold text-slate-900">알림</span>
+                                                {unreadCount > 0 && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">안 읽음 {unreadCount}</span>}
+                                            </div>
+                                            <p className="mt-1 text-xs text-slate-500">주문과 거래 진행 소식을 모아봤어요.</p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
                                             <button
                                                 onClick={handleMarkAllRead}
                                                 disabled={unreadCount === 0}
-                                                className="text-xs font-medium text-primary hover:underline disabled:text-muted-foreground disabled:no-underline disabled:cursor-default"
+                                                className="rounded-lg px-2.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-default disabled:text-slate-400 disabled:hover:bg-transparent"
                                             >
                                                 전체 읽음
                                             </button>
                                             <button onClick={() => setNotifOpen(false)}
-                                                    className="text-muted-foreground hover:text-foreground">
+                                                    aria-label="알림 닫기"
+                                                    className="grid size-8 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
                                                 <X size={14}/>
                                             </button>
                                         </div>
                                     </div>
                                     <div
-                                        className="divide-y divide-border max-h-96 overflow-y-auto"
+                                        className="max-h-[min(24rem,65vh)] divide-y divide-slate-100 overflow-y-auto"
                                         onScroll={handleNotifScroll}
                                     >
                                         {notifications.length === 0 ? (
-                                            <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                                                알림이 없습니다.
+                                            <div className="px-5 py-12 text-center">
+                                                <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-slate-100 text-slate-400"><Bell size={19}/></span>
+                                                <p className="text-sm font-semibold text-slate-700">새 알림이 없어요</p>
+                                                <p className="mt-1 text-xs text-slate-500">새로운 거래 소식이 도착하면 여기에 표시됩니다.</p>
                                             </div>
                                         ) : (
                                             <>
@@ -592,40 +601,40 @@ export function Root() {
                                                         <div
                                                             key={n.notificationId}
                                                             onClick={() => handleNotificationItemClick(n)}
-                                                            className={`w-full text-left flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-muted/40 transition-colors ${isUnread ? "bg-primary/5" : ""}`}
+                                                            className={`flex w-full cursor-pointer items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${isUnread ? "bg-blue-50/60" : "bg-white"}`}
                                                         >
-                                                            <div className={`mt-0.5 flex-shrink-0 ${meta.color}`}>
-                                                                <Icon size={16}/>
+                                                            <div className={`mt-0.5 grid size-9 flex-shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-100 ${meta.color}`}>
+                                                                <Icon size={17}/>
                                                             </div>
                                                             <div className="flex-1 min-w-0">
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <span
-                                                                        className={`text-sm font-medium ${isUnread ? "text-foreground" : "text-muted-foreground"}`}>
+                                                                        className={`text-sm font-semibold ${isUnread ? "text-slate-900" : "text-slate-600"}`}>
                                                                         {meta.label}
                                                                     </span>
                                                                     {isUnread && <span
-                                                                        className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0"/>}
+                                                                        className="size-2 rounded-full bg-blue-600 flex-shrink-0"/>}
                                                                 </div>
-                                                                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{n.message}</p>
+                                                                <p className="mt-1 text-xs leading-5 text-slate-600">{n.message}</p>
                                                                 <span
-                                                                    className="text-[11px] text-muted-foreground mt-1 block">{formatRelativeTime(n.createdAt)}</span>
+                                                                    className="mt-1.5 block text-[11px] text-slate-400">{formatRelativeTime(n.createdAt)}</span>
                                                             </div>
                                                         </div>
                                                     );
                                                 })}
                                                 {isLoadingMore && (
-                                                    <div className="px-4 py-3 text-center text-xs text-muted-foreground">
+                                                    <div className="px-4 py-3 text-center text-xs text-slate-500">
                                                         불러오는 중...
                                                     </div>
                                                 )}
                                             </>
                                         )}
                                     </div>
-                                    <div className="px-4 py-2.5 border-t border-border">
+                                    <div className="border-t border-slate-100 px-5 py-3">
                                         <Link
                                             to="/buyer/orders"
                                             onClick={() => setNotifOpen(false)}
-                                            className="text-xs text-primary hover:underline font-medium"
+                                            className="text-xs font-semibold text-blue-700 hover:underline"
                                         >
                                             주문내역에서 전체 보기 →
                                         </Link>

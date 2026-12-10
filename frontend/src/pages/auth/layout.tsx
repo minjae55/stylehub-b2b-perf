@@ -1,7 +1,6 @@
-import {Link, Navigate, Outlet, useLocation} from "react-router";
-import logoSvg from "@/assets/style_hub_logo.svg";
+import {Navigate, Outlet, useLocation} from "react-router";
 import {useAuthStore} from "@/store/useAuthStore";
-import {useEffect} from "react";
+import {type CSSProperties, useEffect} from "react";
 
 export function AuthLayout() {
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -36,27 +35,53 @@ export function AuthLayout() {
     }
 
     const isLoginPage = location.pathname === "/auth";
-    const maxWidth = isLoginPage ? "max-w-[750px]" : "max-w-[450px]";
+    const isRecoveryPage = location.pathname === "/auth/find-id" || location.pathname === "/auth/find-pw";
+    const maxWidth = isRecoveryPage ? "max-w-[980px]" : "max-w-[1120px]";
 
     if (isLoginPage) {
         return <Outlet/>;
     }
 
     return (
-        <div className="max-w-[1280px] mx-auto px-4 py-12">
-            <div className={`${maxWidth} mx-auto transition-all`}>
-                {/* Logo */}
-                <div className="text-center">
-                    <Link to="/auth" className="inline-block">
-                        <img
-                            src={logoSvg}
-                            alt="StyleHub 로고"
-                            className="h-33 w-auto object-contain mx-auto"
-                        />
-                    </Link>
-                </div>
-                <div className="bg-white border border-border rounded-xl p-8">
-                    <Outlet />
+        <div
+            className="min-h-screen bg-[#f5f7fc] px-4 py-8 sm:px-6 sm:py-12"
+            style={{
+                "--primary": "#2868ff",
+                "--primary-foreground": "#ffffff",
+                "--secondary": "#eff6ff",
+                "--secondary-foreground": "#17213d",
+                "--muted": "#f1f5f9",
+                "--muted-foreground": "#64748b",
+                "--border": "#e2e8f0",
+                "--ring": "#93c5fd",
+            } as CSSProperties}
+        >
+            <div className={`${maxWidth} mx-auto flex min-h-[calc(100vh-4rem)] items-center py-2`}>
+                <div className="grid w-full items-stretch gap-4 lg:grid-cols-[0.78fr_1.22fr] lg:gap-6">
+                    <aside className="relative flex min-h-44 flex-col justify-between overflow-hidden rounded-[28px] bg-[#10234d] p-6 text-white shadow-[0_24px_60px_rgba(16,35,77,0.18)] sm:p-8 lg:p-9">
+                        <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full border border-white/10" />
+                        <div className="pointer-events-none absolute -bottom-24 -left-16 size-56 rounded-full bg-blue-500/20 blur-2xl" />
+                        <div className="relative z-10">
+                            <p className="text-[10px] font-bold tracking-[0.2em] text-blue-200">{isRecoveryPage ? "계정 도움" : "STYLEHUB BUSINESS"}</p>
+                            <h1 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:mt-10">
+                                {isRecoveryPage ? <>로그인 정보를<br className="hidden lg:block"/> 확인할까요?</> : <>패션 비즈니스를<br className="hidden lg:block"/> 시작할 준비를 해요.</>}
+                            </h1>
+                            <p className="mt-3 max-w-sm text-xs leading-6 text-blue-100/75 sm:text-sm">
+                                {isRecoveryPage
+                                    ? <>아이디를 찾거나 비밀번호를<br className="hidden lg:block"/> 다시 설정할 수 있어요.</>
+                                    : "바이어와 브랜드에 맞는 계정으로 가입하고 도매 거래를 시작하세요."}
+                            </p>
+                        </div>
+                        {!isRecoveryPage && <div className="relative z-10 mt-5 flex flex-wrap gap-2 lg:mt-auto lg:pt-10">
+                            {["바이어", "브랜드·공급사", "사업자 회원"].map((label) => (
+                                <span key={label} className="rounded-full border border-white/15 bg-white/[0.07] px-3 py-1.5 text-[10px] font-semibold tracking-wide text-blue-50 sm:text-xs">{label}</span>
+                            ))}
+                        </div>}
+                        {!isRecoveryPage && <p className="relative z-10 mt-5 hidden text-[10px] font-medium tracking-[0.12em] text-blue-200/60 lg:block">WHOLESALE BUSINESS, CONNECTED.</p>}
+                    </aside>
+                    <main className="flex min-w-0 flex-col justify-center rounded-[28px] border border-slate-200/80 bg-white px-5 py-6 shadow-[0_24px_80px_rgba(24,45,84,0.08)] sm:px-8 sm:py-9 lg:px-10 lg:py-10">
+                        <Outlet />
+                    </main>
                 </div>
             </div>
         </div>

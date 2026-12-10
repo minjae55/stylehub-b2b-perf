@@ -134,6 +134,8 @@ export function ProductDetail() {
 
   const [product, setProduct] = useState<ProductDetailData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedOptionIdx, setSelectedOptionIdx] = useState(0); // 레거시(옵션값 없는 상품) 폴백용
   const [selectedValues, setSelectedValues] = useState<Record<string, string>>({}); // 옵션 그룹별 선택값
   const [selectedImage, setSelectedImage] = useState(0);
@@ -164,9 +166,12 @@ export function ProductDetail() {
 
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
     setLoading(true);
+    setLoadError(false);
     api.get(`/products/${id}`)
         .then(res => {
+          if (cancelled) return;
           setProduct(res);
           setQuantity(res.moq ?? 1);
           // 옵션값이 구조화되어 있으면 첫 옵션 조합으로 초기 선택
@@ -181,9 +186,15 @@ export function ProductDetail() {
           setSelectedOptionIdx(0);
           setSelectedImage(0);
         })
-        .catch(() => alert("상품 정보를 불러오지 못했습니다."))
-        .finally(() => setLoading(false));
-  }, [id]);
+        .catch(() => {
+          if (!cancelled) {
+            setProduct(null);
+            setLoadError(true);
+          }
+        })
+        .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [id, loadAttempt]);
 
   const handleHeartClick = () => {
     if (!productId) return;
@@ -210,16 +221,33 @@ export function ProductDetail() {
 
   if (loading) {
     return (
-        <div className="max-w-[1280px] mx-auto px-4 py-16 text-center text-muted-foreground text-sm">
-          불러오는 중...
+        <div className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8">
+          <div className="grid animate-pulse grid-cols-1 gap-8 lg:grid-cols-2">
+            <div className="aspect-square rounded-2xl bg-slate-100" />
+            <div className="space-y-5 py-4">
+              <div className="h-4 w-28 rounded bg-slate-100" />
+              <div className="h-10 w-3/4 rounded bg-slate-100" />
+              <div className="h-36 rounded-2xl bg-slate-100" />
+            </div>
+          </div>
+          <p className="mt-6 text-center text-sm text-slate-500">상품 정보를 불러오고 있어요.</p>
         </div>
     );
   }
 
   if (!product) {
     return (
-        <div className="max-w-[1280px] mx-auto px-4 py-16 text-center text-muted-foreground text-sm">
-          상품을 찾을 수 없습니다.
+        <div className="mx-auto max-w-[1320px] px-4 py-24 text-center sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white px-6 py-12">
+            <h1 className="text-xl font-bold text-slate-900">{loadError ? "상품 정보를 불러오지 못했어요" : "상품을 찾을 수 없습니다"}</h1>
+            <p className="mt-2 text-sm text-slate-500">{loadError ? "서버 연결을 확인한 뒤 다시 시도해 주세요." : "상품이 삭제되었거나 주소가 올바르지 않을 수 있어요."}</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              {loadError && <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"><RefreshCw size={15} /> 다시 시도</button>}
+              <Link to="/products" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">
+                <ArrowLeft size={16} /> 상품 목록으로
+              </Link>
+            </div>
+          </div>
         </div>
     );
   }
@@ -308,7 +336,7 @@ export function ProductDetail() {
   };
 
   return (
-      <div className="max-w-[1280px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+      <div className="mx-auto max-w-[1320px] px-4 py-6 font-[Inter,sans-serif] text-slate-900 sm:px-6 sm:py-8 lg:px-8">
 
         {/* 폴더 선택 모달 */}
         {folderModalOpen && (
@@ -377,47 +405,51 @@ export function ProductDetail() {
             </div>
         )}
 
-        <Link to="/products" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-6">
-          <ArrowLeft size={16} />
-          상품 목록으로 돌아가기
-        </Link>
+        <nav aria-label="현재 위치" className="mb-5 flex items-center gap-2 text-xs text-slate-500 sm:mb-7 sm:text-sm">
+          <Link to="/products" className="transition hover:text-blue-700">상품 찾기</Link>
+          <ChevronRight size={14} />
+          <span className="truncate text-slate-800">{product.categoryName}</span>
+        </nav>
 
         {/* [추가] 판매중지 안내 배너 */}
         {isPaused && (
-            <div className="mb-6 bg-gray-100 border border-gray-300 rounded-lg px-5 py-3 text-sm text-gray-700 font-medium">
-              판매자가 잠시 판매를 중지한 상품 입니다.
+            <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm font-medium text-amber-900">
+              판매자가 현재 판매를 잠시 중지한 상품입니다.
             </div>
         )}
 
-        <div className="grid grid-cols-[500px_1fr] gap-8 mb-8">
+        <div className="mb-12 grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(400px,0.95fr)] lg:gap-12 xl:gap-16">
           {/* Left: Images */}
-          <div>
-            <div className="bg-white border border-border rounded-lg overflow-hidden mb-3 relative group">
+          <div className="min-w-0">
+            <div className="group relative mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
               {mainImages.length > 0 ? (
-                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} className="w-full h-[500px] object-cover transition-opacity duration-300" />
+                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} className="aspect-square w-full object-contain p-4 transition-opacity duration-300 sm:p-8" />
               ) : (
-                  <div className="w-full h-[500px] bg-muted flex items-center justify-center text-muted-foreground text-sm">이미지 없음</div>
+                  <div className="flex aspect-square w-full items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
               )}
               {mainImages.length > 1 && (
                   <>
                     <button
                         onClick={() => goToImage(selectedImage - 1)}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
+                        aria-label="이전 상품 이미지"
+                        className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-800 shadow-sm transition hover:bg-white"
                     >
                       <ChevronLeft size={18} />
                     </button>
                     <button
                         onClick={() => goToImage(selectedImage + 1)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
+                        aria-label="다음 상품 이미지"
+                        className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-800 shadow-sm transition hover:bg-white"
                     >
                       <ChevronRight size={18} />
                     </button>
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+                    <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-slate-900/55 px-3 py-2">
                       {mainImages.map((_, i) => (
                           <button
                               key={i}
                               onClick={() => goToImage(i)}
-                              className={`rounded-full transition-all ${i === selectedImage ? "w-5 h-1.5 bg-white" : "w-1.5 h-1.5 bg-white/50"}`}
+                              aria-label={`${i + 1}번째 상품 이미지`}
+                              className={`rounded-full transition-all ${i === selectedImage ? "h-1.5 w-5 bg-white" : "h-1.5 w-1.5 bg-white/55"}`}
                           />
                       ))}
                     </div>
@@ -425,14 +457,15 @@ export function ProductDetail() {
               )}
             </div>
             {mainImages.length > 1 && (
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                   {mainImages.map((img, i) => (
                       <button
                           key={img.productImageId}
                           onClick={() => goToImage(i)}
-                          className={`border-2 rounded overflow-hidden transition-colors ${selectedImage === i ? "border-primary" : "border-border hover:border-primary/40"}`}
+                          aria-label={`${i + 1}번째 상품 이미지 보기`}
+                          className={`overflow-hidden rounded-xl border transition-colors ${selectedImage === i ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-400"}`}
                       >
-                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="w-full h-24 object-cover" />
+                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="aspect-square w-full bg-slate-50 object-contain p-1.5" />
                       </button>
                   ))}
                 </div>
@@ -440,33 +473,33 @@ export function ProductDetail() {
           </div>
 
           {/* Right: Product Info */}
-          <div>
-            <div className="flex items-start justify-between mb-3">
+          <div className="min-w-0">
+            <div className="mb-5 flex items-start justify-between gap-4">
               <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
                   {isPaused && (
-                      <span className="inline-block bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded font-semibold">판매중지</span>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">판매중지</span>
                   )}
                   {product.oemAvailable && (
-                      <span className="inline-block bg-purple-100 text-purple-700 text-xs px-2 py-1 rounded font-semibold">OEM/ODM · 자체 라벨 가능</span>
+                      <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">OEM/ODM 가능</span>
                   )}
                   {product.sampleAvailable && (
-                      <span className="inline-block bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded font-semibold">샘플 제공 가능</span>
+                      <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">샘플 제공</span>
                   )}
                   {product.whiteLabel && (
-                      <span className="inline-block bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded font-semibold">화이트라벨</span>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">화이트라벨</span>
                   )}
                   {/* 보유 인증서 뱃지 */}
                   {certBadgeKeys.map(key => (
                       <CertBadge key={key} certKey={key} />
                   ))}
                 </div>
-                <h1 className="text-2xl font-bold text-foreground leading-tight mb-2">{product.productName}</h1>
+                <h1 className="mb-2 text-2xl font-bold leading-tight tracking-tight text-slate-950 sm:text-3xl">{product.productName}</h1>
                 {product.productEngName && (
-                    <p className="text-sm text-muted-foreground mb-1">{product.productEngName}</p>
+                    <p className="mb-2 text-sm text-slate-500">{product.productEngName}</p>
                 )}
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">{product.brandName}</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+                  <span className="font-semibold text-slate-800">{product.brandName}</span>
                   <span>·</span>
                   <span>{product.categoryName}</span>
                   {product.season && <><span>·</span><span>{product.season}</span></>}
@@ -475,7 +508,8 @@ export function ProductDetail() {
               {/* 하트 버튼 */}
               <button
                   onClick={handleHeartClick}
-                  className="border border-border rounded p-2 hover:border-primary transition-colors"
+                  aria-label={isFavorite ? "찜 해제" : "찜하기"}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 transition hover:border-blue-300 hover:bg-blue-50"
               >
                 <Heart size={20} className={isFavorite ? "fill-red-500 text-red-500" : "text-muted-foreground"} />
               </button>
@@ -483,18 +517,18 @@ export function ProductDetail() {
 
             <div className="bg-muted/30 border border-border rounded-lg p-6 mb-6">
               <div className="flex items-baseline gap-2 mb-1">
-                <span className="text-3xl font-bold text-primary">₩{product.unitPrice.toLocaleString()}</span>
-                <span className="text-sm text-muted-foreground">/벌</span>
+                <span className="text-3xl font-bold tracking-tight text-slate-950">₩{product.unitPrice.toLocaleString()}</span>
+                <span className="text-sm text-slate-500">도매 단가</span>
               </div>
-              <div className="text-sm text-muted-foreground mb-5">최소 주문 수량: {product.moq.toLocaleString()}벌</div>
+              <div className="mb-5 text-sm text-slate-500">최소 주문 수량 <span className="font-semibold text-slate-800">{product.moq.toLocaleString()}</span></div>
 
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {/* 옵션 선택 — 그룹(옵션명)별로 벨류 버튼을 보여주는 방식. 구조화된 값이 없는 레거시 상품은 기존 플랫 버튼으로 폴백 */}
                 {hasStructuredOptions ? (
                     <div className="space-y-4">
                       {optionGroupNames.map(name => (
                           <div key={name}>
-                            <label className="block text-sm font-medium text-foreground mb-2">{name}</label>
+                            <label className="mb-2 block text-sm font-semibold text-slate-800">{name}</label>
                             <div className="flex flex-wrap gap-2">
                               {optionGroupValues[name].map(value => {
                                 const isSelected = selectedValues[name] === value;
@@ -510,10 +544,10 @@ export function ProductDetail() {
                                         onClick={() => setSelectedValues(prev => ({ ...prev, [name]: value }))}
                                         className={`px-3 py-1.5 text-xs rounded border transition-colors ${
                                             isSelected
-                                                ? "bg-primary text-white border-primary"
+                                        ? "border-blue-700 bg-blue-700 text-white"
                                                 : exists
-                                                    ? "border-border text-foreground hover:border-primary hover:text-primary"
-                                                    : "border-border text-muted-foreground opacity-40 cursor-not-allowed"
+                                                    ? "border-slate-200 text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                                                    : "cursor-not-allowed border-slate-200 text-slate-400 opacity-40"
                                         }`}
                                     >
                                       {value}
@@ -531,7 +565,7 @@ export function ProductDetail() {
                       ))}
                       {selectedOption ? (
                           <p className="text-xs text-muted-foreground">
-                            재고: {selectedOption.stockQuantity.toLocaleString()}벌
+                            재고 수량: {selectedOption.stockQuantity.toLocaleString()}
                             {selectedOption.additionalPrice !== 0 && (
                                 <> · 추가금 {selectedOption.additionalPrice > 0 ? "+" : "-"}₩{Math.abs(selectedOption.additionalPrice).toLocaleString()}</>
                             )}
@@ -543,7 +577,7 @@ export function ProductDetail() {
                 ) : (
                     product.options.length > 0 && (
                         <div>
-                          <label className="block text-sm font-medium text-foreground mb-2">옵션 선택</label>
+                          <label className="mb-2 block text-sm font-semibold text-slate-800">옵션 선택</label>
                           <div className="flex flex-wrap gap-2">
                             {product.options.map((opt, i) => (
                                 <button
@@ -551,8 +585,8 @@ export function ProductDetail() {
                                     onClick={() => setSelectedOptionIdx(i)}
                                     className={`px-3 py-1.5 text-xs rounded border transition-colors ${
                                         selectedOptionIdx === i
-                                            ? "bg-primary text-white border-primary"
-                                            : "border-border text-foreground hover:border-primary hover:text-primary"
+                                            ? "border-blue-700 bg-blue-700 text-white"
+                                            : "border-slate-200 text-slate-700 hover:border-blue-500 hover:text-blue-700"
                                     }`}
                                 >
                                   {opt.optionLabel}
@@ -565,16 +599,16 @@ export function ProductDetail() {
                             ))}
                           </div>
                           {selectedOption && (
-                              <p className="text-xs text-muted-foreground mt-1">재고: {selectedOption.stockQuantity.toLocaleString()}벌</p>
+                              <p className="mt-2 text-xs text-slate-500">재고 수량: {selectedOption.stockQuantity.toLocaleString()}</p>
                           )}
                         </div>
                     )
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">주문 수량</label>
-                  <div className="flex items-center gap-3">
-                    <button onClick={() => updateQuantity(-100)} className="w-10 h-10 border border-border rounded flex items-center justify-center hover:border-primary hover:text-primary transition-colors">
+                  <label className="mb-2 block text-sm font-semibold text-slate-800">주문 수량</label>
+                  <div className="flex items-center gap-2">
+                    <button aria-label="주문 수량 100 감소" onClick={() => updateQuantity(-100)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 transition hover:border-blue-500 hover:text-blue-700">
                       <Minus size={16} />
                     </button>
                     <input
@@ -584,26 +618,26 @@ export function ProductDetail() {
                           const val = parseInt(e.target.value) || product.moq;
                           if (val >= product.moq) setQuantity(val);
                         }}
-                        className="flex-1 border border-border rounded px-4 py-2.5 text-center font-mono text-lg outline-none focus:border-primary transition-colors"
+                        aria-label="주문 수량"
+                        className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-4 text-center text-base font-semibold outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
-                    <button onClick={() => updateQuantity(100)} className="w-10 h-10 border border-border rounded flex items-center justify-center hover:border-primary hover:text-primary transition-colors">
+                    <button aria-label="주문 수량 100 증가" onClick={() => updateQuantity(100)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 transition hover:border-blue-500 hover:text-blue-700">
                       <Plus size={16} />
                     </button>
-                    <span className="text-sm text-muted-foreground">벌</span>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-border flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">합계 금액</span>
-                  <span className="text-2xl font-bold text-foreground">₩{total.toLocaleString()}</span>
+                <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+                  <span className="text-sm text-slate-500">예상 상품 금액</span>
+                  <span className="text-2xl font-bold tracking-tight text-slate-950">₩{total.toLocaleString()}</span>
                 </div>
 
-                <div className="flex gap-3 pt-1">
+                <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
                   {isPaused ? (
                       <button
                           type="button"
                           disabled
-                          className="flex-1 bg-gray-100 border-2 border-gray-200 text-gray-400 py-3.5 rounded font-semibold cursor-not-allowed flex items-center justify-center gap-2"
+                          className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 py-3.5 font-semibold text-slate-400 sm:col-span-2"
                       >
                         현재 판매중인 상품이 아닙니다.
                       </button>
@@ -613,12 +647,12 @@ export function ProductDetail() {
                             type="button"
                             onClick={handleAddToCart}
                             disabled={isAddingToCart || !selectedOption}
-                            className="flex-1 bg-white border-2 border-primary text-primary hover:bg-secondary py-3.5 rounded font-semibold transition-colors flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-blue-700 bg-white py-3.5 font-semibold text-blue-800 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <ShoppingCart size={18} />
                           {isAddingToCart ? "담는 중..." : "장바구니 담기"}
                         </button>
-                        <Link to="/checkout" className="flex-1 bg-primary hover:bg-primary/90 text-white py-3.5 rounded font-semibold transition-colors flex items-center justify-center">
+                        <Link to="/checkout" className="flex min-h-12 items-center justify-center rounded-xl bg-blue-700 py-3.5 font-semibold text-white transition hover:bg-blue-800">
                           바로 구매하기
                         </Link>
                       </>
@@ -633,10 +667,10 @@ export function ProductDetail() {
                 { icon: <Truck size={18} />, label: "빠른 배송", desc: "전국 당일출고" },
                 { icon: <Award size={18} />, label: "품질 보증", desc: "출하 전 검수" },
               ].map((item, i) => (
-                  <div key={i} className="bg-white border border-border rounded p-3 text-center">
-                    <div className="text-primary mb-1 flex justify-center">{item.icon}</div>
-                    <div className="text-xs font-semibold text-foreground">{item.label}</div>
-                    <div className="text-[10px] text-muted-foreground">{item.desc}</div>
+                  <div key={i} className="rounded-xl border border-slate-200 bg-white p-3 text-center">
+                    <div className="mb-1 flex justify-center text-blue-700">{item.icon}</div>
+                    <div className="text-xs font-semibold text-slate-800">{item.label}</div>
+                    <div className="text-[10px] text-slate-500">{item.desc}</div>
                   </div>
               ))}
             </div>
@@ -644,17 +678,18 @@ export function ProductDetail() {
         </div>
 
         {/* Detail Section */}
-        <div className="bg-white border border-border rounded-lg overflow-hidden">
-          <div className="border-b border-border px-6 py-4">
-            <h2 className="font-bold text-foreground">제품 상세 정보</h2>
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-5 py-5 sm:px-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Product information</p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">상품 상세 정보</h2>
           </div>
-          <div className="p-6 space-y-8">
+          <div className="space-y-9 p-5 sm:p-8">
 
             {/* 1. 제품 설명 */}
             {product.description && (
                 <div>
-                  <h3 className="font-bold text-foreground mb-3">제품 설명</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{product.description}</p>
+                  <h3 className="mb-3 font-bold text-slate-900">상품 설명</h3>
+                  <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{product.description}</p>
                 </div>
             )}
 
@@ -665,15 +700,15 @@ export function ProductDetail() {
                       onClick={() => setPdfExpanded(v => !v)}
                       className="w-full flex items-center justify-between mb-3 group"
                   >
-                    <h3 className="font-bold text-foreground flex items-center gap-2">
-                      <FileText size={18} className="text-primary" />
+                    <h3 className="flex items-center gap-2 font-bold text-slate-900">
+                      <FileText size={18} className="text-blue-700" />
                       상세 설명 자료
                     </h3>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground group-hover:text-primary transition-colors">
                       {pdfExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </div>
                   </button>
-                  <div className="rounded-lg overflow-hidden bg-white" style={{ height: pdfExpanded ? "800px" : "256px", transition: "height 0.3s" }}>
+                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50" style={{ height: pdfExpanded ? "800px" : "256px", transition: "height 0.3s" }}>
                     <iframe
                         src={`${product.productUrl}#toolbar=0&navpanes=0`}
                         className="w-full h-full"
@@ -684,7 +719,7 @@ export function ProductDetail() {
                   {!pdfExpanded && (
                       <button
                           onClick={() => setPdfExpanded(true)}
-                          className="mt-2 w-full flex items-center justify-center gap-1.5 text-sm text-primary hover:text-primary/80 transition-colors py-2 border border-dashed border-primary/40 rounded-lg hover:bg-primary/5"
+                      className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-blue-300 py-2 text-sm text-blue-700 transition-colors hover:bg-blue-50"
                       >
                         <ChevronDown size={16} /> 전체 보기
                       </button>
@@ -692,7 +727,7 @@ export function ProductDetail() {
                   {pdfExpanded && (
                       <button
                           onClick={() => setPdfExpanded(false)}
-                          className="mt-2 w-full flex items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors py-2 border border-dashed border-border rounded-lg hover:bg-muted/30"
+                      className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 py-2 text-sm text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
                       >
                         <ChevronUp size={16} /> 접기
                       </button>
@@ -702,19 +737,19 @@ export function ProductDetail() {
 
             {/* 3. 제품 사양 */}
             <div>
-              <h3 className="font-bold text-foreground mb-3">제품 사양</h3>
-              <div className="grid grid-cols-2 gap-3">
+              <h3 className="mb-4 font-bold text-slate-900">상품 사양</h3>
+              <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                 {[
                   { label: "주요 소재", value: product.mainMaterial },
                   { label: "시즌", value: product.season },
                   { label: "리드타임", value: product.leadTimeDays ? `${product.leadTimeDays}일` : null },
-                  { label: "최소 발주량", value: `${product.moq.toLocaleString()}벌` },
+                  { label: "최소 발주량", value: product.moq.toLocaleString() },
                   { label: "소재 인증", value: product.materialCert },
                   { label: "카테고리", value: product.categoryName },
                 ].filter(item => item.value).map(({ label, value }) => (
-                    <div key={label} className="flex border-b border-border pb-2">
-                      <span className="text-sm text-muted-foreground w-28 flex-shrink-0">{label}</span>
-                      <span className="text-sm text-foreground font-medium">{value}</span>
+                    <div key={label} className="flex gap-4 border-b border-slate-100 py-3 first:pt-0">
+                      <span className="w-28 shrink-0 text-sm text-slate-500">{label}</span>
+                      <span className="text-sm font-medium text-slate-800">{value}</span>
                     </div>
                 ))}
               </div>
@@ -723,41 +758,41 @@ export function ProductDetail() {
             {/* 4. 세탁/관리 방법 */}
             {product.careInstruction && (
                 <div>
-                  <h3 className="font-bold text-foreground mb-3">세탁 / 관리 방법</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{product.careInstruction}</p>
+                  <h3 className="mb-3 font-bold text-slate-900">세탁 및 관리 방법</h3>
+                  <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{product.careInstruction}</p>
                 </div>
             )}
 
             {/* 공급업체 정보 */}
             <div>
-              <h3 className="font-bold text-foreground mb-4 flex items-center gap-2">
-                <Award size={18} className="text-primary" />
+              <h3 className="mb-4 flex items-center gap-2 font-bold text-slate-900">
+                <Award size={18} className="text-blue-700" />
                 공급업체 정보
               </h3>
-              <div className="bg-muted/30 border border-border rounded-lg p-5">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <h4 className="font-bold text-foreground text-lg mb-1">{product.brandName}</h4>
-                    <div className="text-sm text-muted-foreground">{product.categoryName}</div>
+                    <h4 className="mb-1 text-lg font-bold text-slate-950">{product.brandName}</h4>
+                    <div className="text-sm text-slate-500">등록된 브랜드</div>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4 mb-4 text-sm">
+                <div className="mb-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                   <div className="flex gap-2">
-                    <span className="text-muted-foreground w-20 flex items-center gap-1"><MapPin size={12} />카테고리</span>
-                    <span className="font-medium text-foreground">{product.categoryName}</span>
+                    <span className="flex w-24 items-center gap-1 text-slate-500"><MapPin size={14} />카테고리</span>
+                    <span className="font-medium text-slate-800">{product.categoryName}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-muted-foreground w-20 flex items-center gap-1"><Phone size={12} />OEM/ODM</span>
-                    <span className="font-medium text-foreground">{product.oemAvailable ? "가능" : "불가"}</span>
+                    <span className="flex w-24 items-center gap-1 text-slate-500"><Phone size={14} />OEM/ODM</span>
+                    <span className="font-medium text-slate-800">{product.oemAvailable ? "가능" : "불가"}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-muted-foreground w-20 flex items-center gap-1"><Mail size={12} />샘플</span>
-                    <span className="font-medium text-foreground">{product.sampleAvailable ? "제공 가능" : "불가"}</span>
+                    <span className="flex w-24 items-center gap-1 text-slate-500"><Mail size={14} />샘플</span>
+                    <span className="font-medium text-slate-800">{product.sampleAvailable ? "제공 가능" : "불가"}</span>
                   </div>
                 </div>
                 <Link
                     to="/suppliers"
-                    className="mt-4 w-full border border-primary text-primary hover:bg-secondary py-2 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-blue-700 bg-white py-3 text-sm font-semibold text-blue-800 transition-colors hover:bg-blue-50"
                 >
                   공급업체 페이지 방문
                 </Link>

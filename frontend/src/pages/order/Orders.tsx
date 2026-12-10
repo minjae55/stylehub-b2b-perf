@@ -1050,14 +1050,14 @@ const handleOpenDispute = async (order: Order) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f7f8fc]">
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-sm font-bold text-blue-700">
+            <p className="text-xs font-extrabold tracking-[0.12em] text-blue-700">
               {role === "SELLER" ? "셀러 주문 관리" : "구매 관리"}
             </p>
-            <h1 className="mt-1 text-2xl font-black text-slate-950">주문 관리</h1>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">주문 관리</h1>
             <p className="mt-1 text-sm text-slate-500">
               일반 주문, 샘플 주문, 소싱 주문의 진행 상태와 필요한 처리 항목을 함께 관리합니다.
             </p>
@@ -1065,7 +1065,7 @@ const handleOpenDispute = async (order: Order) => {
           <div className="flex items-center gap-3">
             <Link
               to="/cart"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.18)] transition hover:bg-blue-700"
             >
               <Package size={15} />
               주문 하기
@@ -1098,7 +1098,7 @@ const handleOpenDispute = async (order: Order) => {
               key={stat.label}
               type="button"
               onClick={() => setActiveFilter(stat.filter)}
-              className={`rounded-lg border-y border-slate-200 bg-white px-4 py-4 text-left transition sm:border sm:shadow-sm ${
+              className={`rounded-2xl border border-slate-200/80 bg-white px-4 py-4 text-left shadow-[0_8px_24px_rgba(24,45,84,0.035)] transition ${
                 activeFilter === stat.filter
                   ? "border-b-2 border-b-blue-600"
                   : "hover:border-blue-200"
@@ -1115,7 +1115,7 @@ const handleOpenDispute = async (order: Order) => {
           ))}
         </section>
 
-        <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_8px_24px_rgba(24,45,84,0.035)]">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <select
               value={searchType}

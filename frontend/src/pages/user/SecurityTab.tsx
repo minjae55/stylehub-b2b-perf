@@ -298,9 +298,9 @@ function SocialSection() {
                             {/* Right */}
                             <div className="flex items-center gap-2">
                                 {isConnected && (
-                                    <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                    연동됨
-                  </span>
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold tracking-tight text-emerald-700 shadow-sm">
+                                        <CheckCircle size={12} strokeWidth={2.5} /> 연동됨
+                                    </span>
                                 )}
                                 <button
                                     onClick={() => handle(acc.provider, isConnected)}

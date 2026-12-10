@@ -484,13 +484,46 @@ export function SourcingRequest() {
     };
 
     return (
-        <div className="max-w-[760px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
-            <div className="flex items-center gap-2 mb-1">
-                <Package size={22} className="text-primary" />
-                <h1 className="text-2xl font-bold text-foreground">
-                    {prefill.isRerequest ? "소싱 재요청" : "소싱 요청서"}
-                </h1>
-            </div>
+        <div
+            className="min-h-screen bg-slate-50 px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:py-12"
+            style={{
+                "--primary": "#2868ff",
+                "--primary-foreground": "#ffffff",
+                "--secondary": "#eff6ff",
+                "--secondary-foreground": "#17213d",
+                "--muted": "#f1f5f9",
+                "--muted-foreground": "#64748b",
+                "--border": "#e2e8f0",
+                "--ring": "#93c5fd",
+            } as React.CSSProperties}
+        >
+            <div className="mx-auto max-w-5xl">
+            <header className="mb-8 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 shadow-sm">
+                <div className="px-6 py-7 sm:px-9 sm:py-9">
+                    <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold tracking-wide text-blue-700">
+                        <Package size={14} /> STYLEHUB · BUYER SOURCING
+                    </div>
+                    <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                        <div>
+                            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                                {prefill.isRerequest ? "소싱 재요청" : "원하는 상품을 소싱 요청하세요"}
+                            </h1>
+                            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+                                상품 조건과 참고 자료를 남기면 공급사에 전달할 요청서가 만들어집니다.
+                                기성 상품을 찾거나, 원하는 사양으로 제작을 요청할 수 있어요.
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-center text-xs sm:min-w-[330px]">
+                            {["요청서 작성", "공급사 확인", "견적·협의"].map((step, index) => (
+                                <div key={step} className="rounded-xl border border-blue-100 bg-white/80 px-2 py-3">
+                                    <span className="mx-auto mb-1.5 grid size-6 place-items-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{index + 1}</span>
+                                    <span className="font-semibold text-slate-600">{step}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </header>
 
             {prefill.isRerequest && (
                 <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-700 mb-4 flex items-center gap-2">
@@ -500,26 +533,22 @@ export function SourcingRequest() {
                     )}
                 </div>
             )}
-            <p className="text-sm text-muted-foreground mb-8">
-                원하는 상품을 상세히 입력하면 스타일허브 소싱팀이 최적의 공급업체를 매칭해 드립니다.
-            </p>
-
             {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-600 mb-4">
+                <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                     {error}
                 </div>
             )}
 
             {/* 소싱 요청서 카드 */}
-            <div className="bg-white border border-border rounded-lg overflow-hidden">
-                <div className="flex items-center px-5 py-3 border-b border-border bg-secondary/40">
-                    <span className="text-sm font-semibold text-foreground">소싱 요청서</span>
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-slate-100 bg-white px-5 py-4 sm:px-8">
+                    <span className="text-base font-bold text-slate-900">요청 정보</span>
                     {item.productName && (
-                        <span className="text-xs text-muted-foreground ml-2">— {item.productName}</span>
+                        <span className="text-sm text-slate-500">· {item.productName}</span>
                     )}
                 </div>
 
-                <div className="p-5 space-y-5">
+                <div className="space-y-6 p-5 sm:p-8">
                     {/* 소싱 유형 */}
                     <div>
                         <label className="block text-sm font-medium text-foreground mb-2">소싱 유형 <span className="text-primary">*</span></label>
@@ -818,16 +847,18 @@ export function SourcingRequest() {
                 </div>
             </div>
 
-            <div className="flex items-center justify-end mt-8 pt-6 border-t border-border">
+            <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm sm:px-8">
+                <p className="hidden text-sm text-slate-500 sm:block">필수 항목을 확인한 뒤 요청서를 제출해 주세요.</p>
                 <button
                     onClick={handleSubmit}
                     disabled={!canSubmit}
-                    className={`flex items-center gap-2 px-6 py-2.5 rounded font-semibold text-sm transition-colors ${
-                        canSubmit ? "bg-primary hover:bg-primary/90 text-white" : "bg-muted text-muted-foreground cursor-not-allowed"
+                    className={`ml-auto flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-colors ${
+                        canSubmit ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700" : "cursor-not-allowed bg-slate-100 text-slate-400"
                     }`}
                 >
                     {isLoading ? "제출 중..." : <>제출하기 <ChevronRight size={15} /></>}
                 </button>
+            </div>
             </div>
         </div>
     );

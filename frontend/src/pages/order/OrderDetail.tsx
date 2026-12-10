@@ -853,7 +853,7 @@ export function OrderDetail() {
   const type = typeConfig[order.orderType];
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8">
+    <div className="min-h-screen bg-[#f7f8fc] px-4 py-8">
       <div className="mx-auto max-w-[1240px]">
         <button
           type="button"
@@ -887,7 +887,7 @@ export function OrderDetail() {
           </div>
         )}
 
-        <header className="mb-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <header className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -919,7 +919,7 @@ export function OrderDetail() {
 
         <div className="space-y-5">
           <div>
-            <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
               <SectionTitle icon={<Package size={16} />} title="주문 상품" />
               <div className="space-y-5">
                 {order.items.map((item) => (

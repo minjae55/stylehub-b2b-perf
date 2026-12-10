@@ -15,6 +15,8 @@ import {
   MessagesSquare,
   BadgeCheck,
   MoreHorizontal,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 
 const categories = [
@@ -69,6 +71,11 @@ export function Home() {
   const [hoveredProduct, setHoveredProduct] = useState<number | null>(null);
   const [newProducts, setNewProducts] = useState<ProductSummary[]>([]);
   const [popularProducts, setPopularProducts] = useState<ProductSummary[]>([]);
+  const [isLoadingNewProducts, setIsLoadingNewProducts] = useState(true);
+  const [isLoadingPopularProducts, setIsLoadingPopularProducts] = useState(true);
+  const [newProductsLoadError, setNewProductsLoadError] = useState(false);
+  const [popularProductsLoadError, setPopularProductsLoadError] = useState(false);
+  const [productsLoadAttempt, setProductsLoadAttempt] = useState(0);
 
   const [folders, setFolders] = useState<Folder[]>(loadFolderData);
   const [folderModalProductId, setFolderModalProductId] = useState<number | null>(null);
@@ -80,9 +87,21 @@ export function Home() {
   const allKnownProducts = [...newProducts, ...popularProducts];
 
   useEffect(() => {
-    api.get("/products/new").then(res => setNewProducts(res)).catch(() => {});
-    api.get("/products/popular").then(res => setPopularProducts(res)).catch(() => {});
-  }, []);
+    let cancelled = false;
+    setIsLoadingNewProducts(true);
+    setIsLoadingPopularProducts(true);
+    setNewProductsLoadError(false);
+    setPopularProductsLoadError(false);
+    api.get<ProductSummary[]>("/products/new")
+      .then(res => { if (!cancelled) setNewProducts(res); })
+      .catch(() => { if (!cancelled) setNewProductsLoadError(true); })
+      .finally(() => { if (!cancelled) setIsLoadingNewProducts(false); });
+    api.get<ProductSummary[]>("/products/popular")
+      .then(res => { if (!cancelled) setPopularProducts(res); })
+      .catch(() => { if (!cancelled) setPopularProductsLoadError(true); })
+      .finally(() => { if (!cancelled) setIsLoadingPopularProducts(false); });
+    return () => { cancelled = true; };
+  }, [productsLoadAttempt]);
 
   useEffect(() => {
     if (creatingFolder) {
@@ -132,6 +151,11 @@ export function Home() {
   };
 
   const formatPrice = (price: number) => `₩${price.toLocaleString()}`;
+  const renderProductSectionState = (loading: boolean, hasError: boolean, emptyText: string) => {
+    if (loading) return <div className="flex min-h-36 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white text-center text-sm text-slate-500"><Loader2 size={22} className="mb-2 animate-spin text-blue-600" />상품을 불러오고 있어요.</div>;
+    if (hasError) return <div className="flex min-h-36 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 text-center"><p className="text-sm font-semibold text-slate-700">상품을 불러오지 못했어요.</p><button type="button" onClick={() => setProductsLoadAttempt(attempt => attempt + 1)} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-blue-700 transition hover:border-blue-200 hover:bg-blue-50"><RefreshCw size={13} /> 다시 불러오기</button></div>;
+    return <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">{emptyText}</div>;
+  };
 
   return (
       <div className="max-w-[1280px] mx-auto px-4 py-5">
@@ -256,7 +280,7 @@ export function Home() {
             <p className="mt-4 max-w-md text-sm leading-6 text-slate-700 sm:text-base">도매 상품을 찾고 MOQ와 단가를 비교해,<br className="hidden sm:block" /> 소싱부터 거래까지 한 곳에서 이어가세요.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/products" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700">지금 바로 시작하기 <ArrowRight size={16} /></Link>
-              <Link to="/sourcing-request" className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:text-blue-700">소싱 요청 <ChevronRight size={16} /></Link>
+              <Link to="/buyer/sourcing-request" className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:text-blue-700">소싱 요청 <ChevronRight size={16} /></Link>
             </div>
           </div>
           <div className="pointer-events-none absolute right-[5%] top-[53%] z-10 hidden -translate-y-1/2 -rotate-6 text-right font-serif text-2xl italic leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] md:block lg:text-[32px]">Your Fashion<br />Business Partner<span className="ml-auto mt-2 block h-px w-32 rotate-[-8deg] bg-white shadow" /></div>
@@ -267,7 +291,7 @@ export function Home() {
           {[
             { title: "도매 상품 찾기", description: "MOQ와 단가를 비교해요", to: "/products", Icon: Package },
             { title: "공급사 둘러보기", description: "브랜드와 판매자 확인", to: "/partner", Icon: Store },
-            { title: "소싱 요청", description: "원하는 상품을 요청해요", to: "/sourcing-request", Icon: MessagesSquare },
+            { title: "소싱 요청", description: "원하는 상품을 요청해요", to: "/buyer/sourcing-request", Icon: MessagesSquare },
             { title: "견적·협의 관리", description: "거래 진행 상황 확인", to: "/negotiations", Icon: BadgeCheck },
           ].map(({ title, description, to, Icon }) => <Link key={title} to={to} className="group flex min-h-[92px] items-center gap-3 rounded-2xl border border-blue-100 bg-[#f8faff] px-4 py-4 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:px-5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-600 group-hover:text-white"><Icon size={21} /></span>
@@ -293,29 +317,29 @@ export function Home() {
         {/* Popular products */}
         <section className="mb-12">
           <div className="mb-5 flex items-end justify-between gap-4"><div><p className="text-xs font-bold tracking-[0.14em] text-blue-600">POPULAR WHOLESALE</p><h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">지금 주목받는 도매 상품</h2><p className="mt-1 text-sm text-slate-500">바이어들이 살펴보는 상품을 확인해 보세요.</p></div><Link to="/products" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-slate-600 hover:text-blue-700">전체 보기 <ArrowRight size={15} /></Link></div>
-          {popularProducts.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+          {isLoadingPopularProducts || popularProductsLoadError ? renderProductSectionState(isLoadingPopularProducts, popularProductsLoadError, "인기 상품이 아직 없습니다.") : popularProducts.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
             {popularProducts.slice(0, 5).map((product, i) => <article key={product.productId} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg">
               <Link to={`/products/${product.productId}`} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-slate-100">{product.mainImageUrl ? <img src={product.mainImageUrl} alt={product.productName} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-xs text-slate-400">이미지 없음</div>}{i === 0 && <span className="absolute left-2.5 top-2.5 rounded-md bg-blue-600 px-2 py-1 text-[10px] font-bold tracking-wide text-white">인기</span>}<span className="absolute bottom-2.5 left-2.5 rounded-md bg-white/90 px-2 py-1 text-[10px] font-semibold text-slate-700 backdrop-blur">최소 {product.moq}개</span></div><div className="p-3 sm:p-3.5"><p className="truncate text-xs font-medium text-slate-500">{product.brandName}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900">{product.productName}</h3><p className="mt-2 text-xs text-slate-500">도매 단가</p><strong className="text-base font-extrabold text-slate-950">{formatPrice(product.unitPrice)}</strong></div></Link>
               <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 정보 없음"}</span><button onClick={() => handleHeartClick(product.productId)} aria-label={favorites.includes(product.productId) ? "찜 해제" : "관심 상품 찜하기"} className="rounded-full p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"><Heart size={17} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : ""} /></button></div>
             </article>)}
-          </div> : <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">인기 상품이 아직 없습니다.</div>}
+          </div> : renderProductSectionState(false, false, "인기 상품이 아직 없습니다.")}
         </section>
 
         {/* New products */}
         <section className="mb-12">
           <div className="mb-5 flex items-end justify-between gap-4"><div><p className="text-xs font-bold tracking-[0.14em] text-blue-600">JUST ARRIVED</p><h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">새로 입고된 상품</h2></div><Link to="/products" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-slate-600 hover:text-blue-700">전체 상품 <ArrowRight size={15} /></Link></div>
-          {newProducts.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+          {isLoadingNewProducts || newProductsLoadError ? renderProductSectionState(isLoadingNewProducts, newProductsLoadError, "새로 등록된 상품이 없습니다.") : newProducts.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
             {newProducts.map((product) => <article key={product.productId} onMouseEnter={() => setHoveredProduct(product.productId)} onMouseLeave={() => setHoveredProduct(null)} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg">
               <Link to={`/products/${product.productId}`} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-slate-100">{product.mainImageUrl ? <img src={product.mainImageUrl} alt={product.productName} className={`h-full w-full object-cover transition duration-500 ${hoveredProduct === product.productId ? "scale-105" : ""}`} /> : <div className="grid h-full place-items-center text-xs text-slate-400">이미지 없음</div>}<span className="absolute left-2.5 top-2.5 rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white">신규</span><span className="absolute bottom-2.5 left-2.5 rounded-md bg-white/90 px-2 py-1 text-[10px] font-semibold text-slate-700 backdrop-blur">최소 {product.moq}개</span></div><div className="p-3 sm:p-3.5"><p className="truncate text-xs font-medium text-slate-500">{product.brandName}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900">{product.productName}</h3><p className="mt-2 text-xs text-slate-500">도매 단가</p><strong className="text-base font-extrabold text-slate-950">{formatPrice(product.unitPrice)}</strong></div></Link>
               <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 정보 없음"}</span><div className="flex items-center gap-1"><button onClick={() => handleHeartClick(product.productId)} aria-label={favorites.includes(product.productId) ? "찜 해제" : "관심 상품 찜하기"} className="rounded-full p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"><Heart size={16} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : ""} /></button><Link to="/cart" aria-label="장바구니 보기" className="rounded-full p-1.5 text-slate-500 transition hover:bg-blue-50 hover:text-blue-700"><ShoppingCart size={16} /></Link></div></div>
             </article>)}
-          </div> : <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">새로 등록된 상품이 없습니다.</div>}
+          </div> : renderProductSectionState(false, false, "새로 등록된 상품이 없습니다.")}
         </section>
 
         {/* B2B callout */}
         <section className="mb-4 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[24px] bg-gradient-to-r from-blue-50 to-indigo-50 p-6 sm:flex-row sm:items-center sm:p-9">
           <div><p className="text-xs font-bold tracking-[0.14em] text-blue-700">FOR FASHION BUSINESSES</p><h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">상품 소싱부터 거래 관리까지<br className="hidden sm:block" /> StyleHub에서 이어가세요.</h2><p className="mt-2 max-w-lg text-sm leading-6 text-slate-600">원하는 상품을 찾고, 판매자에게 견적을 요청해 거래 조건을 협의할 수 있어요.</p></div>
-          <div className="flex shrink-0 flex-wrap gap-3"><Link to="/sourcing-request" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700">소싱 요청 <ArrowRight size={15} /></Link><Link to="/negotiations" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">거래 확인 <ChevronRight size={15} /></Link></div>
+          <div className="flex shrink-0 flex-wrap gap-3"><Link to="/buyer/sourcing-request" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700">소싱 요청 <ArrowRight size={15} /></Link><Link to="/negotiations" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">거래 확인 <ChevronRight size={15} /></Link></div>
         </section>
 
       </div>

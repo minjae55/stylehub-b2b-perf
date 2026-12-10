@@ -779,14 +779,14 @@ export function Negotiations() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb]">
+    <div className="min-h-screen bg-[#f7f8fc]">
       <main className="mx-auto w-full max-w-[1380px] px-4 py-8 sm:px-6">
         <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-black uppercase text-blue-700">
-              Trade Communication
+            <p className="text-[11px] font-extrabold tracking-[0.16em] text-blue-700">
+              STYLEHUB · QUOTE DISCUSSION
             </p>
-            <h1 className="mt-1 text-2xl font-black text-slate-950">
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950">
               협의 관리
             </h1>
             <p className="mt-2 text-sm text-slate-500">
@@ -852,7 +852,7 @@ export function Negotiations() {
           />
         </section>
 
-        <section className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
             <div className="flex flex-wrap gap-2">
               {filters.map((filter) => (

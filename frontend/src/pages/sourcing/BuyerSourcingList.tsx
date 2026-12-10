@@ -101,7 +101,7 @@ function RequestRow({ request, onClick }: { request: BuyerSourcingResponse; onCl
   return (
       <div
           onClick={onClick}
-          className="bg-white border border-border rounded-lg px-5 py-4 hover:border-primary hover:shadow-sm transition-all cursor-pointer group"
+          className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_8px_24px_rgba(24,45,84,0.035)] transition-all hover:border-blue-200 hover:shadow-[0_12px_32px_rgba(24,45,84,0.07)] group"
       >
         <div className="flex items-center gap-4">
           <div className="flex-1 min-w-0">
@@ -194,22 +194,23 @@ export function BuyerSourcingList() {
   };
 
   return (
-      <div className="max-w-[1000px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
-        <div className="flex items-center gap-2 mb-1">
-          <Package size={22} className="text-primary" />
-          <h1 className="text-2xl font-bold text-foreground">소싱 요청 관리</h1>
-        </div>
-        <p className="text-sm text-muted-foreground mb-6">요청을 선택해 견적을 확인하고 진행하세요.</p>
+      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6">
+        <main className="mx-auto max-w-[1120px]">
+        <header className="mb-6 rounded-3xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 px-6 py-7 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:px-8">
+          <p className="mb-2 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">BUYER SOURCING</p>
+          <h1 className="text-2xl font-black tracking-tight text-slate-950">소싱 요청 관리</h1>
+          <p className="mt-2 text-sm text-slate-600">요청을 선택해 공급사 견적을 확인하고 거래를 진행하세요.</p>
+        </header>
 
-        <div className="flex gap-1 bg-secondary border border-border rounded-lg p-1 mb-6 w-fit">
+        <div className="mb-6 flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
           {(["READY", "CUSTOM"] as const).map((tab) => (
               <button
                   key={tab}
                   onClick={() => handleTabChange(tab)}
                   className={`px-5 py-2 rounded text-sm font-semibold transition-colors ${
                       activeTab === tab
-                          ? "bg-white text-foreground shadow-sm border border-border"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "rounded-lg border border-blue-100 bg-blue-50 text-blue-700 shadow-sm"
+                          : "text-slate-500 hover:text-slate-900"
                   }`}
               >
                 {tab === "READY" ? "🏷️ 기성품" : "✂️ 주문제작"}
@@ -278,6 +279,7 @@ export function BuyerSourcingList() {
               )}
             </div>
         )}
+        </main>
       </div>
   );
 }

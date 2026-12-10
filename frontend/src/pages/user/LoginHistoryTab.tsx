@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Clock, Shield, AlertTriangle, Monitor, Smartphone, Globe, CheckCircle } from "lucide-react";
+import { Clock, Shield, ShieldAlert, Monitor, Smartphone, Globe, CheckCircle, XCircle } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -102,11 +102,13 @@ export function LoginHistoryTab() {
 
     {/* Warning if suspicious login */}
     {MOCK_HISTORY.some((r) => r.status === "FAILED") && (
-        <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3.5">
-        <AlertTriangle size={15} className="text-amber-600 shrink-0 mt-0.5" />
-    <div>
-        <p className="text-sm font-semibold text-amber-800">의심스러운 로그인 시도가 감지되었습니다.</p>
-    <p className="text-xs text-amber-700 mt-0.5">
+        <div className="flex items-start gap-3.5 rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 to-white px-4 py-4 shadow-sm sm:px-5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700">
+            <ShieldAlert size={20} strokeWidth={1.9} />
+        </span>
+    <div className="min-w-0">
+        <p className="text-sm font-bold tracking-tight text-slate-900">확인이 필요한 로그인 기록이 있어요</p>
+    <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">
         낯선 위치(미국, 시카고)에서 연속 로그인 실패가 발생했습니다.
         본인이 아니라면 즉시 비밀번호를 변경해 주세요.
     </p>
@@ -158,8 +160,8 @@ export function LoginHistoryTab() {
                 <CheckCircle size={12} /> 성공
                 </span>
 ) : (
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-500">
-        <AlertTriangle size={12} /> 실패
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
+        <XCircle size={12} strokeWidth={2.2} /> 실패
     </span>
 )}
     </div>

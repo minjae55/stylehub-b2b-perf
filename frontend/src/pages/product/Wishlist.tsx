@@ -2,8 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import api from "../../api/axios";
 import {
-  Heart, ShoppingCart, Search, Grid3x3, List, ChevronDown,
-  FolderOpen, FolderPlus, Pencil, Trash2, Check, X, ChevronLeft
+  Heart, Search, Grid3x3, List, ChevronDown,
+  FolderOpen, FolderPlus, Pencil, Trash2, Check, X, ChevronLeft,
+  Loader2, PackageSearch, RefreshCw
 } from "lucide-react";
 
 interface ProductSummary {
@@ -150,6 +151,9 @@ function genId() {
 export function Wishlist() {
   const [folders, setFolders] = useState<WishFolder[]>(loadFolders);
   const [allProducts, setAllProducts] = useState<ProductSummary[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const [productsLoadError, setProductsLoadError] = useState(false);
+  const [productsLoadAttempt, setProductsLoadAttempt] = useState(0);
   const [viewType, setViewType] = useState<"folder" | "grid" | "list">("folder");
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -173,8 +177,15 @@ export function Wishlist() {
   const editingInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api.get("/products").then(res => setAllProducts(res)).catch(() => {});
-  }, []);
+    let cancelled = false;
+    setIsLoadingProducts(true);
+    setProductsLoadError(false);
+    api.get<ProductSummary[]>("/products")
+      .then(res => { if (!cancelled) setAllProducts(res); })
+      .catch(() => { if (!cancelled) setProductsLoadError(true); })
+      .finally(() => { if (!cancelled) setIsLoadingProducts(false); });
+    return () => { cancelled = true; };
+  }, [productsLoadAttempt]);
 
   useEffect(() => {
     const mousedownHandler = (e: MouseEvent) => {
@@ -284,7 +295,7 @@ export function Wishlist() {
             const images = getFolderImages(folder, allProducts, allFavIds);
             const isEditing = editingFolderId === folder.id;
             return (
-                <div key={folder.id} className="group bg-white border border-border rounded-xl overflow-hidden hover:shadow-md hover:border-primary/40 transition-all">
+                <div key={folder.id} className="group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-[0_14px_36px_rgba(24,45,84,0.10)] hover:border-blue-200 transition-all">
                   <button
                       onClick={() => { if (!isEditing) { setOpenFolderId(folder.id); setViewType("grid"); } }}
                       className="w-full aspect-square overflow-hidden bg-muted block relative"
@@ -294,7 +305,7 @@ export function Wishlist() {
                       {folder.id === DEFAULT_FOLDER_ID ? allFavIds.length : folder.productIds.length}개
                     </span>
                   </button>
-                  <div className="px-3 py-2.5 flex items-center gap-1.5">
+                  <div className="px-3.5 py-3 flex items-center gap-1.5">
                     {isEditing ? (
                         <>
                           <input
@@ -358,38 +369,40 @@ export function Wishlist() {
         ) : viewType === "grid" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {wishlistProducts.map((product) => (
-                  <div key={product.productId} className="bg-white border border-border rounded-lg overflow-hidden hover:shadow-lg hover:border-primary/50 transition-all group">
-                    <Link to={`/products/${product.productId}`} className="block relative">
-                      <div className="aspect-square overflow-hidden bg-muted">
+                  <div key={product.productId} className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-[0_14px_36px_rgba(24,45,84,0.10)] hover:border-blue-200 transition-all group">
+                    <div className="relative">
+                      <Link to={`/products/${product.productId}`} className="block">
+                      <div className="aspect-[4/5] overflow-hidden bg-slate-100">
                         {product.mainImageUrl
                             ? <img src={product.mainImageUrl} alt={product.productName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                            : <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground text-xs">이미지 없음</div>
+                            : <div className="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400 text-xs">이미지 없음</div>
                         }
                       </div>
+                      </Link>
                       <button
-                          onClick={(e) => {
-                            e.preventDefault();
+                          onClick={() => {
                             openFolderId && openFolderId !== DEFAULT_FOLDER_ID
                                 ? removeFromFolder(openFolderId, product.productId)
                                 : removeFromAll(product.productId);
                           }}
-                          className="absolute top-3 right-3 w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white transition-colors shadow-sm"
+                          aria-label="찜 해제"
+                          className="absolute top-3 right-3 w-9 h-9 bg-white/95 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white transition-colors shadow-sm"
                       >
                         <Heart size={15} className="fill-red-500 text-red-500" />
                       </button>
-                    </Link>
-                    <div className="p-4">
-                      <div className="text-xs text-muted-foreground mb-1">{product.brandName}</div>
+                    </div>
+                    <div className="p-3.5 sm:p-4">
+                      <div className="text-xs text-slate-500 mb-1">{product.brandName}</div>
                       <Link to={`/products/${product.productId}`} className="block">
-                        <h3 className="font-semibold text-foreground mb-2 line-clamp-2 hover:text-primary transition-colors">{product.productName}</h3>
+                        <h3 className="font-semibold text-slate-900 mb-2 line-clamp-2 min-h-10 hover:text-blue-700 transition-colors">{product.productName}</h3>
                       </Link>
                       <div className="flex items-baseline gap-1 mb-3">
-                        <span className="text-xl font-bold text-primary">₩{product.unitPrice.toLocaleString()}</span>
-                        <span className="text-xs text-muted-foreground">/벌</span>
+                        <span className="text-lg font-extrabold text-slate-950">₩{product.unitPrice.toLocaleString()}</span>
+                        <span className="text-xs text-slate-400">/벌</span>
                       </div>
-                      <button className="w-full bg-primary hover:bg-primary/90 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2">
-                        <ShoppingCart size={16} /> 장바구니
-                      </button>
+                      <Link to={`/products/${product.productId}`} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                        옵션·주문 조건 보기 <ChevronDown size={14} className="-rotate-90" />
+                      </Link>
                     </div>
                   </div>
               ))}
@@ -397,26 +410,26 @@ export function Wishlist() {
         ) : (
             <div className="space-y-3">
               {wishlistProducts.map((product) => (
-                  <div key={product.productId} className="bg-white border border-border rounded-lg p-4 hover:shadow-md hover:border-primary/50 transition-all">
-                    <div className="flex gap-4">
+                  <div key={product.productId} className="rounded-2xl border border-slate-200 bg-white p-3.5 transition-all hover:border-blue-200 hover:shadow-[0_12px_32px_rgba(24,45,84,0.07)] sm:p-4">
+                    <div className="flex gap-3 sm:gap-4">
                       <Link to={`/products/${product.productId}`} className="flex-shrink-0">
-                        <div className="w-32 h-32 rounded-lg overflow-hidden bg-muted">
+                        <div className="h-24 w-24 overflow-hidden rounded-xl bg-slate-100 sm:h-32 sm:w-32">
                           {product.mainImageUrl
                               ? <img src={product.mainImageUrl} alt={product.productName} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
-                              : <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground text-xs">이미지 없음</div>
+                              : <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">이미지 없음</div>
                           }
                         </div>
                       </Link>
-                      <div className="flex-1 min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-4 mb-2">
                           <div className="flex-1">
-                            <div className="text-xs text-muted-foreground mb-1">{product.brandName} · {product.categoryName}</div>
+                            <div className="mb-1 text-xs text-slate-500">{product.brandName} · {product.categoryName}</div>
                             <Link to={`/products/${product.productId}`}>
-                              <h3 className="font-semibold text-foreground text-lg mb-1 hover:text-primary transition-colors">{product.productName}</h3>
+                              <h3 className="mb-1 text-base font-bold text-slate-900 transition-colors hover:text-blue-700 sm:text-lg">{product.productName}</h3>
                             </Link>
                             <div className="flex items-baseline gap-1 mb-2">
-                              <span className="text-2xl font-bold text-primary">₩{product.unitPrice.toLocaleString()}</span>
-                              <span className="text-xs text-muted-foreground">/벌</span>
+                              <span className="text-lg font-extrabold text-slate-950 sm:text-xl">₩{product.unitPrice.toLocaleString()}</span>
+                              <span className="text-xs text-slate-400">/벌</span>
                             </div>
                           </div>
                           <button
@@ -429,11 +442,8 @@ export function Wishlist() {
                           </button>
                         </div>
                         <div className="flex items-center gap-2">
-                          <button className="bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2">
-                            <ShoppingCart size={16} /> 장바구니
-                          </button>
-                          <Link to={`/products/${product.productId}`} className="border border-border text-foreground hover:border-primary hover:text-primary px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors">
-                            상세보기
+                          <Link to={`/products/${product.productId}`} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700">
+                            옵션·주문 조건 보기 <ChevronDown size={14} className="-rotate-90" />
                           </Link>
                         </div>
                       </div>
@@ -448,7 +458,8 @@ export function Wishlist() {
   const isProductView = viewType === "grid" || viewType === "list";
 
   return (
-      <div className="max-w-[1480px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1480px]">
 
         {/* 새 폴더 생성 모달 */}
         {creatingFolder && (
@@ -485,12 +496,13 @@ export function Wishlist() {
                 <ChevronLeft size={20} />
               </button>
           )}
-          <Heart size={24} className="text-primary fill-primary" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><Heart size={21} className="fill-blue-600" /></div>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">
+            <p className="mb-1 text-[11px] font-bold tracking-[0.18em] text-blue-600">SAVED COLLECTION</p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">
               {currentFolder ? currentFolder.name : "찜 목록"}
             </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
+            <p className="text-sm text-slate-500 mt-1">
               {isProductView
                   ? <>총 <span className="font-bold text-foreground">{wishlistProducts.length}</span>개 상품</>
                   : <>폴더 <span className="font-bold text-foreground">{folders.length}</span>개 · 찜 상품 <span className="font-bold text-foreground">{allFavIds.length}</span>개</>
@@ -500,7 +512,7 @@ export function Wishlist() {
         </div>
 
         {/* Search Bar */}
-        <div className="bg-white border border-border rounded-lg p-4 mb-6 flex items-center gap-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 mb-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-[0_8px_28px_rgba(24,45,84,0.04)]">
           <div className="flex-1 relative">
             <div className="flex border border-border rounded-lg">
               <div className="relative" ref={tabDropRef}>
@@ -581,21 +593,21 @@ export function Wishlist() {
           <div className="flex items-center gap-2">
             <button
                 onClick={() => { setViewType("folder"); setOpenFolderId(null); }}
-                className={`p-2.5 rounded-lg transition-colors ${viewType === "folder" ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                className={`p-2.5 rounded-xl transition-colors ${viewType === "folder" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500 hover:text-slate-900"}`}
                 title="폴더 보기"
             >
               <FolderOpen size={18} />
             </button>
             <button
                 onClick={() => { setViewType("grid"); setOpenFolderId(null); }}
-                className={`p-2.5 rounded-lg transition-colors ${viewType === "grid" ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                className={`p-2.5 rounded-xl transition-colors ${viewType === "grid" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500 hover:text-slate-900"}`}
                 title="그리드 보기"
             >
               <Grid3x3 size={18} />
             </button>
             <button
                 onClick={() => { setViewType("list"); setOpenFolderId(null); }}
-                className={`p-2.5 rounded-lg transition-colors ${viewType === "list" ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                className={`p-2.5 rounded-xl transition-colors ${viewType === "list" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500 hover:text-slate-900"}`}
                 title="리스트 보기"
             >
               <List size={18} />
@@ -603,7 +615,7 @@ export function Wishlist() {
           </div>
         </div>
 
-        <div className="grid grid-cols-[240px_1fr] gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6">
           {/* Sidebar */}
           <div className="space-y-6">
             <div>
@@ -679,8 +691,21 @@ export function Wishlist() {
           </div>
 
           {/* 컨텐츠 */}
-          {viewType === "folder" ? <FolderListView /> : <ProductListView />}
+          {allFavIds.length > 0 && isLoadingProducts ? (
+            <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white text-center">
+              <Loader2 size={25} className="mb-3 animate-spin text-blue-600" />
+              <p className="text-sm font-semibold text-slate-600">찜한 상품을 불러오고 있어요.</p>
+            </div>
+          ) : allFavIds.length > 0 && productsLoadError ? (
+            <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 text-center">
+              <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-600"><PackageSearch size={24} /></div>
+              <h2 className="font-bold text-slate-900">찜한 상품을 불러오지 못했어요.</h2>
+              <p className="mt-2 text-sm text-slate-500">서버 연결을 확인한 뒤 다시 시도해 주세요.</p>
+              <button type="button" onClick={() => setProductsLoadAttempt((attempt) => attempt + 1)} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"><RefreshCw size={15} /> 다시 불러오기</button>
+            </div>
+          ) : viewType === "folder" ? <FolderListView /> : <ProductListView />}
         </div>
+      </div>
       </div>
   );
 }

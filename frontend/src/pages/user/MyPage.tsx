@@ -62,9 +62,9 @@ function ProfileCard() {
                 user?.businessRole === "BOTH" ? "통합" : null;
 
     return (
-        <div className="bg-white border border-border rounded-xl p-5 mb-5 flex flex-col items-center text-center">
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:mb-5 lg:flex-col lg:items-center lg:p-6">
             <div
-                className="w-38 h-38 rounded-full bg-primary/10 text-primary font-black text-2xl flex items-center justify-center overflow-hidden mb-4 shadow-sm border border-border/40 flex-shrink-0">
+                className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-blue-100 bg-blue-50 text-base font-extrabold text-blue-700 shadow-sm sm:size-14 lg:mb-4 lg:size-20 lg:rounded-3xl lg:text-2xl">
                 {user?.profileImageUrl ? (
                     <img src={user.profileImageUrl} alt={name} className="w-full h-full object-cover"/>
                 ) : (
@@ -72,19 +72,19 @@ function ProfileCard() {
                 )}
             </div>
 
-            <div className="w-full min-w-0 flex flex-col items-center">
-                <div className="flex items-center justify-center gap-1.5 w-full px-1">
-                    <p className="text-[16px] font-bold text-foreground truncate">{name}</p>
+            <div className="flex min-w-0 flex-1 flex-col items-start lg:items-center">
+                <div className="flex w-full items-center gap-1.5 px-1 lg:justify-center">
+                    <p className="truncate text-base font-bold text-slate-900 lg:text-lg">{name}</p>
                     {roleLabel && (
                         <span
-                            className="text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full flex-shrink-0">
+                            className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
                   {roleLabel}
                 </span>
                     )}
                 </div>
 
-                <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground font-medium truncate w-full px-1 mt-1">
-                    <Building2 size={12} className="text-muted-foreground/70 flex-shrink-0"/>
+                <p className="mt-1 flex w-full items-center gap-1 truncate px-1 text-xs font-medium text-slate-500 lg:justify-center">
+                    <Building2 size={12} className="shrink-0 text-slate-400"/>
                     <span className="truncate">{(user as any).companyName ?? "소속 회사"}</span>
                 </p>
             </div>
@@ -104,38 +104,56 @@ export function MyPage() {
     };
 
     return (
-        <div className="max-w-5xl mx-auto px-4 py-8">
-            <div className="flex gap-6 items-start">
+        <div
+            className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-7 sm:px-6 lg:py-10"
+            style={{
+                "--primary": "#2868ff",
+                "--primary-foreground": "#ffffff",
+                "--secondary": "#eff6ff",
+                "--secondary-foreground": "#17213d",
+                "--muted": "#f1f5f9",
+                "--muted-foreground": "#64748b",
+                "--border": "#e2e8f0",
+                "--ring": "#93c5fd",
+            } as React.CSSProperties}
+        >
+          <div className="mx-auto max-w-6xl">
+            <header className="mb-6 sm:mb-8">
+                <p className="text-xs font-bold tracking-[0.16em] text-blue-700">STYLEHUB ACCOUNT</p>
+                <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">내 정보</h1>
+                <p className="mt-2 text-sm text-slate-500">프로필과 계정, 거래에 필요한 설정을 관리하세요.</p>
+            </header>
+            <div className="grid items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-7">
                 {/* ── Sidebar ── */}
-                <nav className="w-52 shrink-0 flex flex-col justify-between min-h-[640px]">
+                <nav className="min-w-0">
                     <div>
                         <ProfileCard/>
 
-                        <div className="space-y-5">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:gap-5">
                             {NAV_GROUPS.map((group) => (
-                                <div key={group.label}>
-                                    <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-2 px-1">
+                                <div key={group.label} className="rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-3">
+                                    <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                                         {group.label}
                                     </p>
-                                    <div className="space-y-0.5">
+                                    <div className="space-y-1">
                                         {group.items.map((item) => {
                                             const active = activeTab === item.id;
                                             return (
                                                 <button
                                                     key={item.id}
                                                     onClick={() => setActiveTab(item.id)}
-                                                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                                                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${
                                                         active
-                                                            ? "bg-primary text-white"
-                                                            : "text-foreground hover:bg-muted/50"
+                                                            ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
+                                                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                                                     }`}
                                                 >
-                                <span className={active ? "text-white" : "text-muted-foreground"}>
+                                <span className={active ? "text-white" : "text-slate-400"}>
                                   {item.icon}
                                 </span>
                                                     <span className="flex-1 text-left">{item.label}</span>
                                                     {!active && (
-                                                        <ChevronRight size={13} className="text-muted-foreground/40"/>
+                                                        <ChevronRight size={13} className="text-slate-300"/>
                                                     )}
                                                 </button>
                                             );
@@ -148,7 +166,7 @@ export function MyPage() {
                 </nav>
 
                 {/* ── Content ── */}
-                <div className="flex-1 min-w-0 bg-white border border-border rounded-xl p-6">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:min-h-[640px] lg:p-8">
                     {activeTab === "product-activity" && <ProductActivityTab/>}
                     {activeTab === "address" && <AddressesTab/>}
                     {activeTab === "profile" && <ProfileTab/>}
@@ -158,6 +176,7 @@ export function MyPage() {
                     {activeTab === "blocks" && <BlockTab/>}
                 </div>
             </div>
+          </div>
         </div>
     );
 }

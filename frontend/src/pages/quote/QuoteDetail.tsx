@@ -350,7 +350,7 @@ export function QuoteDetail({
       : backPath;
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb] px-4 py-8 sm:px-6">
+    <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 sm:px-6">
       <main className="mx-auto w-full max-w-[1280px]">
         <Link
           to={backPathWithGroup}
@@ -360,10 +360,11 @@ export function QuoteDetail({
           견적 목록
         </Link>
 
-        <header className="mb-7 flex flex-col gap-5 border-b border-slate-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
+        <header className="mb-7 flex flex-col gap-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-black text-slate-950 sm:text-3xl">
+              <p className="mb-1 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">QUOTE DETAILS</p>
+              <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
                 {quote.productName}
               </h1>
               <span

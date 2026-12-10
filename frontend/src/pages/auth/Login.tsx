@@ -1,6 +1,6 @@
 import React, {useRef, useState} from "react";
 import {Link} from "react-router";
-import {ArrowRight, Eye, EyeOff} from "lucide-react";
+import {AlertCircle, ArrowRight, Eye, EyeOff} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {getMe} from "@/api/user/user.service";
 import {login} from "@/api/auth/auth.service";
@@ -73,7 +73,14 @@ export function Login() {
                 const firstErrorKey = Object.keys(errorDetail)[0];
                 setError(errorDetail[firstErrorKey]);
             } else {
-                setError(responseData?.message ?? "로그인에 실패했습니다.");
+                setError(
+                    responseData?.message
+                        ?? (err.response?.status === 401
+                            ? "이메일 또는 비밀번호를 확인해 주세요."
+                            : !err.response
+                                ? "로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."
+                                : "로그인을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.")
+                );
             }
         } finally {
             setLoading(false);
@@ -91,8 +98,8 @@ export function Login() {
             </header>
 
             <main className="mx-auto flex max-w-7xl items-center px-4 pb-8 sm:px-8 sm:pb-12 lg:min-h-[calc(100vh-88px)]">
-                <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_80px_rgba(24,45,84,0.10)] lg:min-h-[650px] lg:grid-cols-[1.05fr_0.95fr]">
-                    <section className="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-slate-200 sm:min-h-[320px] lg:min-h-[650px] lg:justify-center">
+                <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_80px_rgba(24,45,84,0.10)] lg:min-h-[760px] lg:grid-cols-[1.05fr_0.95fr]">
+                    <section className="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-slate-200 sm:min-h-[320px] lg:min-h-[760px] lg:justify-center">
                         <img src="/images/hero-fashion-business.png" alt="스타일허브 패션 비즈니스 파트너" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-blue-950/5 lg:bg-gradient-to-r lg:from-slate-950/65 lg:via-slate-950/20 lg:to-transparent" />
                         <div className="relative z-10 max-w-xl px-6 pb-7 pt-24 text-white sm:px-9 sm:pb-9 lg:px-12 lg:py-14">
@@ -158,7 +165,12 @@ export function Login() {
                                         </button>
                                     </div>
                                 </div>
-                                {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">{error}</p>}
+                                {error && (
+                                    <p role="alert" aria-live="polite" className="flex h-12 items-center gap-2 overflow-hidden rounded-xl border border-blue-100 bg-blue-50 px-3 text-xs font-medium leading-4 text-blue-800">
+                                        <AlertCircle size={15} className="shrink-0 text-blue-600" />
+                                        <span className="line-clamp-2">{error}</span>
+                                    </p>
+                                )}
                             </div>
 
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

@@ -506,11 +506,12 @@ export default function BuyerQuoteList() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb]">
+    <div className="min-h-screen bg-[#f7f8fc]">
       <main className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10">
         <header className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-2xl font-black text-slate-950">받은 견적</h1>
+            <p className="mb-1 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">BUYER QUOTES</p>
+            <h1 className="text-2xl font-black tracking-tight text-slate-950">받은 견적</h1>
             <p className="mt-2 text-sm text-slate-500">
               진행 중인 소싱 요청에 도착한 견적의 금액과 납기 조건을
               비교합니다.

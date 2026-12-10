@@ -21,6 +21,7 @@ const api = axios.create({
 const refreshApi = axios.create({
     baseURL: "/api",
     withCredentials: true,
+    timeout: 10_000,
 });
 
 /* ─────────────────────────────
