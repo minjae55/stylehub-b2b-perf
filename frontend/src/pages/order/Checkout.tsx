@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
+import { orderThemeStyle } from "./orderTheme";
 import {
   AlertCircle,
   ArrowLeft,
@@ -438,7 +439,7 @@ export function Checkout() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-xl rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-          <AlertCircle size={36} className="mx-auto mb-4 text-rose-500" />
+          <AlertCircle size={36} className="mx-auto mb-4 text-red-500" />
           <p className="text-center text-base font-black text-slate-950">
             {hasInvalidItems ? "주문할 수 없는 상품이 있습니다." : previewError}
           </p>
@@ -451,18 +452,18 @@ export function Checkout() {
                 {checkoutInvalidItems.map((item) => (
                   <div
                     key={`${item.cartItemId}-${item.reasonCode}`}
-                    className="rounded-lg border border-rose-100 bg-rose-50/60 p-4 text-left"
+                    className="rounded-lg border border-red-100 bg-red-50/60 p-4 text-left"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-slate-950">{item.productName}</p>
                         <p className="mt-1 text-xs font-semibold text-slate-500">{item.optionLabel}</p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-rose-600">
+                      <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-red-600">
                         {item.reasonCode}
                       </span>
                     </div>
-                    <p className="mt-3 text-sm font-semibold text-rose-700">{item.message}</p>
+                    <p className="mt-3 text-sm font-semibold text-red-700">{item.message}</p>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
                       <span>요청 수량 {item.requestedQuantity.toLocaleString()}개</span>
                       <span>·</span>
@@ -647,7 +648,7 @@ export function Checkout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8" style={orderThemeStyle}>
       <div className="mx-auto max-w-[1280px]">
         <Link
           to={
@@ -985,7 +986,7 @@ export function Checkout() {
                     />
                   </div>
                   {addressSaveError && (
-                    <p className="text-sm font-semibold text-rose-600">{addressSaveError}</p>
+                    <p className="text-sm font-semibold text-red-600">{addressSaveError}</p>
                   )}
                   <button
                     type="submit"

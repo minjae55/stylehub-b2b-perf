@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import api from "@/api/axios";
+import { orderThemeStyle } from "@/pages/order/orderTheme";
 
 type SellerOrderStatus =
   | "PENDING"
@@ -192,7 +193,7 @@ const statusConfig: Record<
   },
   DISPUTE: {
     label: "이의제기",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
+    className: "border-red-200 bg-red-50 text-red-700",
   },
   REFUNDED: {
     label: "환불 완료",
@@ -234,7 +235,7 @@ const statusGuide: Record<
   },
   DISPUTE: {
     label: "이의제기 확인 필요",
-    className: "text-rose-600",
+    className: "text-red-600",
   },
   REFUNDED: {
     label: "환불 처리 완료",
@@ -385,7 +386,7 @@ export function SellerOrders() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50" style={orderThemeStyle}>
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -433,7 +434,7 @@ export function SellerOrders() {
               label: "기한 경과",
               value: counts.overdue,
               icon: <AlertTriangle size={17} />,
-              tone: "text-rose-700 bg-rose-50",
+              tone: "text-red-700 bg-red-50",
             },
           ].map((item) => (
             <div
@@ -514,7 +515,7 @@ export function SellerOrders() {
                 )}
                 {!isLoading && loadError && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-16 text-center text-sm font-semibold text-rose-600">
+                    <td colSpan={7} className="px-6 py-16 text-center text-sm font-semibold text-red-600">
                       {loadError}
                     </td>
                   </tr>
@@ -591,13 +592,13 @@ export function SellerOrders() {
                       <td className="px-4 py-4">
                         <p
                           className={`text-sm font-bold ${
-                            order.isOverdue ? "text-rose-600" : "text-slate-700"
+                            order.isOverdue ? "text-red-600" : "text-slate-700"
                           }`}
                         >
                           {order.shipBy}
                         </p>
                         {order.isOverdue && (
-                          <p className="mt-1 text-xs font-bold text-rose-500">
+                          <p className="mt-1 text-xs font-bold text-red-500">
                             기한 경과
                           </p>
                         )}

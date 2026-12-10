@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import api from "@/api/axios";
+import { orderThemeStyle } from "@/pages/order/orderTheme";
 import { useAuthStore } from "@/store/useAuthStore";
 
 type OrderStatus =
@@ -528,7 +529,7 @@ export function SellerOrderDetail() {
     withDeliveredEvent(tracking?.events ?? [], order.delivery.deliveredAt)
   )].reverse();
   return (
-    <div className="min-h-screen bg-[#f4f7fb]">
+    <div className="min-h-screen bg-slate-50" style={orderThemeStyle}>
       <header className="bg-gradient-to-r from-[#14243b] to-[#203f70] text-white">
         <div className="mx-auto max-w-[1280px] px-4 py-7 sm:px-6 lg:px-10">
           <Link
@@ -878,7 +879,7 @@ export function SellerOrderDetail() {
                   배송 이력을 불러오는 중입니다.
                 </p>
               ) : trackingError ? (
-                <div className="m-5 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                <div className="m-5 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   <AlertCircle size={16} className="shrink-0" />
                   {trackingError}
                 </div>

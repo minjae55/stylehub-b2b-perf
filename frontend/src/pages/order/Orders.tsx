@@ -1,6 +1,7 @@
 import {type ReactNode, useEffect, useMemo, useState} from "react";
 import {Link, useNavigate, useSearchParams} from "react-router";
 import api from "@/api/axios";
+import { orderThemeStyle } from "./orderTheme";
 import {
   AlertCircle,
   CheckCircle,
@@ -264,7 +265,7 @@ const statusConfig: Record<
   },
   DISPUTE: {
     label: "이의 제기",
-    tone: "border-rose-200 bg-rose-50 text-rose-700",
+    tone: "border-red-200 bg-red-50 text-red-700",
     icon: <AlertCircle size={13} />,
     group: "issue",
   },
@@ -1050,7 +1051,7 @@ const handleOpenDispute = async (order: Order) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f8fc]">
+    <div className="min-h-screen bg-slate-50" style={orderThemeStyle}>
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -1601,7 +1602,7 @@ function OrderCard({
             </div>
           )}
           {overviewError && (
-            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
               {overviewError}
             </div>
           )}
