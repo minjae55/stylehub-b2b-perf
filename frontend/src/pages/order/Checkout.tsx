@@ -533,7 +533,7 @@ export function Checkout() {
       setIsAddressSaving(false);
     }
   };
-  const TOSS_CLIENT_KEY = "test_ck_GePWvyJnrKme6gpAnkz63gLzN97E";
+  const TOSS_CLIENT_KEY = import.meta.env.VITE_TOSS_CLIENT_KEY || "test_ck_GePWvyJnrKme6gpAnkz63gLzN97E";
   const handlePayment = async () => {
     if (!agreeTerms || !selectedAddress || isPaymentLoading) return;
     if (
