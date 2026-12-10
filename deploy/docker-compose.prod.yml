@@ -25,6 +25,8 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
+      args:
+        VITE_TOSS_CLIENT_KEY: ${VITE_TOSS_CLIENT_KEY:-}
     restart: unless-stopped
     depends_on:
       mysql:
