@@ -952,7 +952,7 @@ export default function BuyerQuoteList() {
                                 <span
                                   className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${
                                     quote.sampleAvailable
-                                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                      ? "border-blue-100 bg-blue-50 text-blue-700"
                                       : "border-slate-200 bg-slate-50 text-slate-500"
                                   }`}
                                 >
@@ -985,8 +985,8 @@ export default function BuyerQuoteList() {
                                       : `D-${remainingDays}`}
                                 </p>
                               </td>
-                              <td className="col-span-2 block border-t border-slate-100 pt-3 xl:col-span-8">
-                                <div className="flex min-h-9 flex-wrap items-center justify-start gap-2">
+                              <td className="col-span-2 block rounded-xl bg-slate-50/80 p-3 xl:col-span-8">
+                                <div className="flex min-h-9 flex-wrap items-center justify-end gap-2">
                                   {sampleOrderDisplay && (
                                     <span
                                       className={`inline-flex h-9 shrink-0 items-center rounded-lg border px-3 text-xs font-bold ${sampleOrderDisplay.className}`}
@@ -1005,9 +1005,9 @@ export default function BuyerQuoteList() {
                                             status: "NEGOTIATING",
                                           });
                                       }}
-                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 active:translate-y-0"
+                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800"
                                     >
-                                      <MessageSquareText size={14} />
+                                      <MessageSquareText size={14} className="text-blue-600" />
                                       {quote.status === "NEGOTIATING"
                                         ? "협의 계속"
                                         : "협의"}
@@ -1024,7 +1024,7 @@ export default function BuyerQuoteList() {
                                             status: "REJECTED",
                                           });
                                         }}
-                                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-500 shadow-sm transition hover:-translate-y-0.5 hover:border-red-300 hover:bg-red-50 hover:text-red-600 active:translate-y-0"
+                                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-transparent px-3 text-xs font-semibold text-slate-500 transition-colors hover:border-red-100 hover:bg-red-50 hover:text-red-700"
                                       >
                                         <X size={14} />
                                         거절
@@ -1038,7 +1038,7 @@ export default function BuyerQuoteList() {
                                             event.stopPropagation();
                                             void handleSamplePayment(quote);
                                           }}
-                                          className="inline-flex h-9 min-w-[94px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-800 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-100 active:translate-y-0 disabled:translate-y-0 disabled:opacity-50"
+                                          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-100 bg-white px-3 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-200 hover:bg-blue-50 disabled:opacity-50"
                                         >
                                           <FlaskConical size={14} />
                                           샘플 결제
@@ -1053,7 +1053,7 @@ export default function BuyerQuoteList() {
                                             status: "APPROVED",
                                           });
                                         }}
-                                        className="inline-flex h-9 min-w-[100px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-950 bg-slate-950 px-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0"
+                                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-700 bg-blue-700 px-4 text-xs font-bold text-white transition-colors hover:border-blue-800 hover:bg-blue-800"
                                       >
                                         <CheckCircle2 size={14} />
                                         최종 확정
