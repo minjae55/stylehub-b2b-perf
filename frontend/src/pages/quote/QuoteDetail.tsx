@@ -580,10 +580,10 @@ export function QuoteDetail({
                 <div className="mt-5 flex items-center justify-between">
                   <span className="text-sm text-slate-500">제공 상태</span>
                   <span
-                    className={`rounded-lg px-2 py-1 text-xs font-bold ${
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
                       quote.sampleAvailable
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-slate-100 text-slate-500"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-slate-200 bg-slate-100 text-slate-500"
                     }`}
                   >
                     {quote.sampleAvailable ? "제공 가능" : "제공 불가"}

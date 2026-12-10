@@ -51,7 +51,7 @@ const statusConfig: Record<
   { label: string; className: string; icon: ReactNode }
 > = {
   SUBMITTED: {
-    label: "바이어 검토 중",
+    label: "바이어 검토 대기",
     className: "border-blue-200 bg-blue-50 text-blue-700",
     icon: <Send size={12} />,
   },

@@ -760,9 +760,9 @@ export default function BuyerQuoteList() {
                   </header>
 
                   {isExpanded && (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[1360px] table-fixed text-left">
-                      <thead className="border-b border-slate-200 bg-white text-xs font-bold text-slate-500">
+                  <div className="px-3 py-3 sm:px-4 sm:py-4">
+                    <table className="block w-full text-left">
+                      <thead className="sr-only">
                         <tr>
                           <th className="w-[14%] px-4 py-4">견적번호</th>
                           <th className="w-[14%] px-4 py-4">공급업체</th>
@@ -774,7 +774,7 @@ export default function BuyerQuoteList() {
                           <th className="w-[28%] px-4 py-4 text-right">관리</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="grid gap-3">
                         {groupQuotes.map((quote) => {
                           const remainingDays =
                             getRemainingDays(quote.validUntil);
@@ -848,13 +848,13 @@ export default function BuyerQuoteList() {
                                   );
                                 }
                               }}
-                              className={`cursor-pointer align-middle outline-none transition-colors focus-visible:bg-blue-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
+                              className={`grid cursor-pointer grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border p-4 outline-none transition-all hover:shadow-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:p-5 xl:grid-cols-8 ${
                                 quote.status === "APPROVED"
-                                  ? "bg-emerald-50/60 hover:bg-emerald-50"
-                                  : "hover:bg-blue-50/50"
+                                  ? "border-emerald-200 bg-emerald-50/40 hover:border-emerald-300"
+                                  : "border-slate-200 bg-white hover:border-blue-200"
                               }`}
                             >
-                              <td className="px-4 py-5">
+                              <td className="col-span-2 block min-w-0 xl:col-span-2">
                                 {quote.status === "APPROVED" && (
                                   <span className="mb-1.5 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-0.5 text-[11px] font-black text-white">
                                     <CheckCircle2 size={11} />
@@ -877,18 +877,18 @@ export default function BuyerQuoteList() {
                                   </span>
                                 </p>
                               </td>
-                              <td className="px-4 py-5">
-                                <p className="text-sm font-bold text-slate-900">
-                                  공급업체 ({supplierAliases.get(quote.quoteId)})
+                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
+                                <p className="text-[10px] font-bold text-slate-400">공급업체</p>
+                                <p className="mt-1 truncate text-sm font-bold text-slate-900">
+                                  공급업체 {supplierAliases.get(quote.quoteId)}
                                 </p>
-                                <p className="mt-1 text-[11px] leading-4 text-slate-400">
-                                  계약 단계 전까지 정보가 숨겨집니다.
-                                </p>
+                                <p className="mt-1 text-[10px] leading-4 text-slate-400">계약 전까지 정보 보호</p>
                               </td>
-                              <td className="px-4 py-5">
+                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
                                 <div>
+                                  <p className="mb-1 text-[10px] font-bold text-slate-400">열람 상태</p>
                                   <span
-                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold ${
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${
                                       quote.viewedAt
                                         ? "border-slate-200 bg-slate-100 text-slate-600"
                                         : "border-blue-200 bg-blue-50 text-blue-700"
@@ -908,8 +908,9 @@ export default function BuyerQuoteList() {
                                   )}
                                 </div>
                               </td>
-                              <td className="px-4 py-5 text-right">
-                                <p className="text-sm font-black text-slate-950">
+                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
+                                <p className="mb-1 text-[10px] font-bold text-slate-400">총 견적 금액</p>
+                                <p className="text-base font-black text-slate-950">
                                   {formatPrice(quote.totalAmount)}
                                 </p>
                                 {quote.previousTotalAmount !== null && (
@@ -926,7 +927,8 @@ export default function BuyerQuoteList() {
                                   </span>
                                 )}
                               </td>
-                              <td className="px-4 py-5">
+                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
+                                <p className="mb-1 text-[10px] font-bold text-slate-400">납기</p>
                                 <p className="text-sm font-bold text-slate-700">
                                   {quote.leadTimeDays}일
                                 </p>
@@ -945,12 +947,13 @@ export default function BuyerQuoteList() {
                                   </p>
                                 )}
                               </td>
-                              <td className="px-4 py-5">
+                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
+                                <p className="mb-1 text-[10px] font-bold text-slate-400">샘플</p>
                                 <span
-                                  className={`inline-flex items-center gap-1 text-xs font-bold ${
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${
                                     quote.sampleAvailable
-                                      ? "text-emerald-700"
-                                      : "text-slate-400"
+                                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                      : "border-slate-200 bg-slate-50 text-slate-500"
                                   }`}
                                 >
                                   {quote.sampleAvailable ? (
@@ -958,10 +961,11 @@ export default function BuyerQuoteList() {
                                   ) : (
                                     <X size={14} />
                                   )}
-                                  {quote.sampleAvailable ? "가능" : "불가"}
+                                  {quote.sampleAvailable ? "제공 가능" : "제공 불가"}
                                 </span>
                               </td>
-                              <td className="px-4 py-5">
+                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
+                                <p className="mb-1 text-[10px] font-bold text-slate-400">유효기간</p>
                                 <p
                                   className={`whitespace-nowrap text-sm font-bold ${
                                     remainingDays < 0
@@ -981,8 +985,8 @@ export default function BuyerQuoteList() {
                                       : `D-${remainingDays}`}
                                 </p>
                               </td>
-                              <td className="px-4 py-5 text-right">
-                                <div className="flex min-h-9 items-center justify-end gap-2">
+                              <td className="col-span-2 block border-t border-slate-100 pt-3 xl:col-span-8">
+                                <div className="flex min-h-9 flex-wrap items-center justify-start gap-2">
                                   {sampleOrderDisplay && (
                                     <span
                                       className={`inline-flex h-9 shrink-0 items-center rounded-lg border px-3 text-xs font-bold ${sampleOrderDisplay.className}`}
