@@ -12,6 +12,9 @@ export const isDemoMode = import.meta.env.VITE_DEMO_MODE === "true";
 
 const accounts = isDemoMode ? DEMO_ACCOUNTS : import.meta.env.DEV ? LOCAL_ACCOUNTS : [];
 
+export const devLoginAccount = (as: "buyer" | "seller") =>
+    (isDemoMode ? DEMO_ACCOUNTS : LOCAL_ACCOUNTS)[as === "seller" ? 1 : 0];
+
 type Props = {
     disabled: boolean;
     onLogin: (email: string, password: string) => void;
