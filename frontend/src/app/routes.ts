@@ -76,6 +76,9 @@ import PaymentSuccessPage from "@/pages/tosspayment/PaymentSuccessPage";
 import OrderCompletePage from "@/pages/tosspayment/OrderCompletePage";
 
 export const router = createBrowserRouter([
+    ...(import.meta.env.DEV
+        ? [{path: "dev-login", lazy: async () => ({Component: (await import("@/pages/auth/DevLogin")).DevLogin})}]
+        : []),
     {
         path: "auth",
         Component: AuthLayout,

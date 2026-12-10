@@ -37,8 +37,11 @@ import kr.remerge.stylehub.domain.quote.entity.QuoteItem;
 import kr.remerge.stylehub.domain.quote.repository.QuoteItemRepository;
 import kr.remerge.stylehub.domain.quote.repository.QuoteRepository;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest;
+import kr.remerge.stylehub.domain.sourcing.entity.SourcingSupplier;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingStatus;
+import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingSupplierStatus;
 import kr.remerge.stylehub.domain.sourcing.repository.SourcingRequestRepository;
+import kr.remerge.stylehub.domain.sourcing.repository.SourcingSupplierRepository;
 import kr.remerge.stylehub.domain.user.entity.User;
 import kr.remerge.stylehub.domain.user.enumtype.BusinessRole;
 import kr.remerge.stylehub.domain.user.enumtype.UserRole;
@@ -85,6 +88,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final OrderItemRepository orderItemRepository;
     private final CartRepository cartRepository;
     private final SourcingRequestRepository sourcingRequestRepository;
+    private final SourcingSupplierRepository sourcingSupplierRepository;
     private final QuoteRepository quoteRepository;
     private final QuoteItemRepository quoteItemRepository;
     private final NegotiationRepository negotiationRepository;
@@ -374,15 +378,18 @@ public class DemoDataSeeder implements CommandLineRunner {
         cartRepository.saveAll(items);
     }
 
-    // 데모 구매자의 소싱 요청 3건, 받은 견적 4건, 그중 2건은 가격 협의 중
+    // 데모 구매자의 소싱 요청 4건, 받은 견적 4건, 그중 2건은 가격 협의 중
+    // 마지막 요청은 견적 전이라 데모 판매자(ATELIER ROWEN)가 새 견적을 써 볼 수 있다
     private void createTrades(Buyer buyer, Map<String, Seller> sellers, Map<String, Category> categories) {
         record Need(String productName, String category, String material, long unitPrice, int quantity, List<String> brands) {
         }
         List<Need> needs = List.of(
                 new Need("울 혼방 하프 코트", "아우터", "울 60% 폴리에스터 40%", 52000, 150, List.of("ATELIER ROWEN", "NORD LAB")),
                 new Need("오버핏 기모 맨투맨", "상의", "면 80% 폴리에스터 20%", 12000, 300, List.of("PLAIN & CO")),
-                new Need("미니 레더 크로스백", "액세서리", "소가죽", 26000, 100, List.of("SEOUL FORM"))
+                new Need("미니 레더 크로스백", "액세서리", "소가죽", 26000, 100, List.of("SEOUL FORM")),
+                new Need("린넨 블렌드 셔츠 자켓", "상의", "린넨 55% 면 45%", 24000, 200, List.of())
         );
+        Seller demoSeller = sellers.get("ATELIER ROWEN");
 
         int sourcingSeq = 1;
         int quoteSeq = 1;
@@ -393,7 +400,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                     .buyer(buyer.user())
                     .buyerCompanyId(buyer.company().getCompanyId())
                     .type("READY")
-                    .status(SourcingStatus.QUOTED)
+                    .status(need.brands().isEmpty() ? SourcingStatus.PENDING : SourcingStatus.QUOTED)
                     .productName(need.productName())
                     .needSample("N")
                     .mainMaterial(need.material())
@@ -404,6 +411,15 @@ public class DemoDataSeeder implements CommandLineRunner {
                     .categoryId(categories.get(need.category()).getCategoryId())
                     .detail(need.productName() + " " + need.quantity() + "장 기준으로 단가와 납기 견적을 받고 싶습니다.")
                     .build());
+
+            if (need.brands().isEmpty()) {
+                sourcingSupplierRepository.save(SourcingSupplier.builder()
+                        .sourcingRequest(request)
+                        .sellerCompanyId(demoSeller.company().getCompanyId())
+                        .status(SourcingSupplierStatus.RECOMMENDED)
+                        .approvedAt(LocalDateTime.now())
+                        .build());
+            }
 
             for (int b = 0; b < need.brands().size(); b++) {
                 Seller seller = sellers.get(need.brands().get(b));
@@ -440,6 +456,14 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .totalPrice(subtotal)
                         .createdAt(now)
                         .isSample(false)
+                        .build());
+                sourcingSupplierRepository.save(SourcingSupplier.builder()
+                        .sourcingRequest(request)
+                        .sellerCompanyId(seller.company().getCompanyId())
+                        .status(SourcingSupplierStatus.QUOTED)
+                        .quote(quote)
+                        .approvedAt(now)
+                        .respondedAt(now)
                         .build());
                 quotes.add(quote);
             }
