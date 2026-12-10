@@ -18,22 +18,14 @@ import {
 } from "lucide-react";
 
 const categories = [
-  { name: "상의", to: "/products?category=tops", image: "/images/categories/top.png" },
-  { name: "하의", to: "/products?category=bottoms", image: "/images/categories/bottom.png" },
-  { name: "원피스", to: "/products?category=dresses", image: "/images/categories/dress.png" },
-  { name: "아우터", to: "/products?category=outerwear", image: "/images/categories/outer.png" },
-  { name: "니트", to: `/products?category=tops&sub=${encodeURIComponent("니트/스웨터")}`, image: "/images/categories/knit.png" },
-  { name: "가방", to: `/products?category=accessories&sub=${encodeURIComponent("가방/백")}`, image: "/images/categories/bag.png" },
-  { name: "신발", to: "/products?category=shoes", image: "/images/categories/shoes.png" },
-  { name: "액세서리", to: "/products?category=accessories", image: "/images/categories/accessory.png" },
-];
-
-const popularBrands = [
-  { name: "동대문패션(주)", logo: "/images/brands/ddm.png" },
-  { name: "트렌드하우스", logo: "/images/brands/trend.png" },
-  { name: "프리미엄어패럴", logo: "/images/brands/premium.png" },
-  { name: "액티브웨어코리아", logo: "/images/brands/active.png" },
-  { name: "패션액세서리몰", logo: "/images/brands/acc.png" },
+  { name: "상의", to: "/products?category=tops", image: "/images/categories/top.webp" },
+  { name: "하의", to: "/products?category=bottoms", image: "/images/categories/bottom.webp" },
+  { name: "원피스", to: "/products?category=dresses", image: "/images/categories/dress.webp" },
+  { name: "아우터", to: "/products?category=outerwear", image: "/images/categories/outer.webp" },
+  { name: "니트", to: `/products?category=tops&sub=${encodeURIComponent("니트/스웨터")}`, image: "/images/categories/knit.webp" },
+  { name: "가방", to: `/products?category=accessories&sub=${encodeURIComponent("가방/백")}`, image: "/images/categories/bag.webp" },
+  { name: "신발", to: "/products?category=shoes", image: "/images/categories/shoes.webp" },
+  { name: "액세서리", to: "/products?category=accessories", image: "/images/categories/accessory.webp" },
 ];
 
 interface ProductSummary {
@@ -249,14 +241,14 @@ export function Home() {
 
         {/* Hero */}
         <section className="relative isolate mb-8 min-h-[520px] overflow-hidden rounded-[28px] bg-[#edf3ff] md:min-h-[430px]">
-          <img src="/images/hero-fashion-business.png" alt="스타일허브 패션 비즈니스 파트너" className="absolute inset-0 hidden h-full w-full object-cover object-center md:block" />
-          <img src="/images/hero-fashion-business.png" alt="" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[48%] w-full object-cover object-[66%_center] md:hidden" />
+          <img src="/images/hero-fashion-business.webp" alt="스타일허브 패션 비즈니스 파트너" className="absolute inset-0 hidden h-full w-full object-cover object-center md:block" />
+          <img src="/images/hero-fashion-business.webp" alt="" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[48%] w-full object-cover object-[66%_center] md:hidden" />
           <div className="relative z-10 flex min-h-[520px] flex-col justify-start px-6 pt-8 sm:px-10 md:min-h-[430px] md:max-w-[58%] md:justify-center md:px-10 md:py-10 lg:px-16">
             <h1 className="text-[29px] font-extrabold leading-[1.27] tracking-tight text-slate-950 sm:text-4xl lg:text-[40px]">패션 비즈니스의<br />시작과 성장을 함께하는<br /><span className="text-blue-600 sm:text-[48px]">StyleHub</span></h1>
             <p className="mt-4 max-w-md text-sm leading-6 text-slate-700 sm:text-base">도매 상품을 찾고 MOQ와 단가를 비교해,<br className="hidden sm:block" /> 소싱부터 거래까지 한 곳에서 이어가세요.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/products" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700">지금 바로 시작하기 <ArrowRight size={16} /></Link>
-              <Link to="/sourcing-request" className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:text-blue-700">소싱 요청 <ChevronRight size={16} /></Link>
+              <Link to="/buyer/sourcing-request" className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:text-blue-700">소싱 요청 <ChevronRight size={16} /></Link>
             </div>
           </div>
           <div className="pointer-events-none absolute right-[5%] top-[53%] z-10 hidden -translate-y-1/2 -rotate-6 text-right font-serif text-2xl italic leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)] md:block lg:text-[32px]">Your Fashion<br />Business Partner<span className="ml-auto mt-2 block h-px w-32 rotate-[-8deg] bg-white shadow" /></div>
@@ -266,8 +258,8 @@ export function Home() {
         <section aria-label="주요 거래 기능" className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             { title: "도매 상품 찾기", description: "MOQ와 단가를 비교해요", to: "/products", Icon: Package },
-            { title: "공급사 둘러보기", description: "브랜드와 판매자 확인", to: "/partner", Icon: Store },
-            { title: "소싱 요청", description: "원하는 상품을 요청해요", to: "/sourcing-request", Icon: MessagesSquare },
+            { title: "파트너 플랜", description: "판매사 상위 노출 안내", to: "/partner", Icon: Store },
+            { title: "소싱 요청", description: "원하는 상품을 요청해요", to: "/buyer/sourcing-request", Icon: MessagesSquare },
             { title: "견적·협의 관리", description: "거래 진행 상황 확인", to: "/negotiations", Icon: BadgeCheck },
           ].map(({ title, description, to, Icon }) => <Link key={title} to={to} className="group flex min-h-[92px] items-center gap-3 rounded-2xl border border-blue-100 bg-[#f8faff] px-4 py-4 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:px-5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-600 group-hover:text-white"><Icon size={21} /></span>
@@ -315,7 +307,7 @@ export function Home() {
         {/* B2B callout */}
         <section className="mb-4 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[24px] bg-gradient-to-r from-blue-50 to-indigo-50 p-6 sm:flex-row sm:items-center sm:p-9">
           <div><p className="text-xs font-bold tracking-[0.14em] text-blue-700">FOR FASHION BUSINESSES</p><h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">상품 소싱부터 거래 관리까지<br className="hidden sm:block" /> StyleHub에서 이어가세요.</h2><p className="mt-2 max-w-lg text-sm leading-6 text-slate-600">원하는 상품을 찾고, 판매자에게 견적을 요청해 거래 조건을 협의할 수 있어요.</p></div>
-          <div className="flex shrink-0 flex-wrap gap-3"><Link to="/sourcing-request" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700">소싱 요청 <ArrowRight size={15} /></Link><Link to="/negotiations" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">거래 확인 <ChevronRight size={15} /></Link></div>
+          <div className="flex shrink-0 flex-wrap gap-3"><Link to="/buyer/sourcing-request" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700">소싱 요청 <ArrowRight size={15} /></Link><Link to="/negotiations" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">거래 확인 <ChevronRight size={15} /></Link></div>
         </section>
 
       </div>

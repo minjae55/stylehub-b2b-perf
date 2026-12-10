@@ -93,7 +93,7 @@ export function Login() {
             <main className="mx-auto flex max-w-7xl items-center px-4 pb-8 sm:px-8 sm:pb-12 lg:min-h-[calc(100vh-88px)]">
                 <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_80px_rgba(24,45,84,0.10)] lg:min-h-[650px] lg:grid-cols-[1.05fr_0.95fr]">
                     <section className="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-slate-200 sm:min-h-[320px] lg:min-h-[650px] lg:justify-center">
-                        <img src="/images/hero-fashion-business.png" alt="스타일허브 패션 비즈니스 파트너" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
+                        <img src="/images/hero-fashion-business.webp" alt="스타일허브 패션 비즈니스 파트너" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-blue-950/5 lg:bg-gradient-to-r lg:from-slate-950/65 lg:via-slate-950/20 lg:to-transparent" />
                         <div className="relative z-10 max-w-xl px-6 pb-7 pt-24 text-white sm:px-9 sm:pb-9 lg:px-12 lg:py-14">
                             <p className="text-[10px] font-bold tracking-[0.2em] text-blue-100 sm:text-xs">STYLEHUB FOR FASHION BUSINESS</p>
