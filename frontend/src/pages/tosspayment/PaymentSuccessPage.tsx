@@ -123,7 +123,7 @@ export default function PaymentSuccessPage() {
                 </p>
 
                 <button
-                    onClick={() => navigate('/mypage/orders', { replace: true })}
+                    onClick={() => navigate('/buyer/orders', { replace: true })}
                     className="mt-6 w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
                 >
                     주문 내역으로 이동
