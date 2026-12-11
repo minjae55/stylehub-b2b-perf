@@ -78,7 +78,7 @@ const statusConfig: Record<
   },
   BUYER_SIGNED: {
     label: "계약 확정 처리 중",
-    className: "border-violet-200 bg-violet-50 text-violet-700",
+    className: "border-blue-200 bg-blue-50 text-blue-700",
   },
   COMPLETED: {
     label: "계약 완료",
@@ -90,7 +90,7 @@ const statusConfig: Record<
   },
   EXPIRED: {
     label: "기간 만료",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
+    className: "border-blue-200 bg-blue-50 text-blue-700",
   },
 };
 
@@ -200,7 +200,7 @@ function SignatureCanvas({
           <button
             type="button"
             onClick={clearSignature}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-rose-600"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-blue-600"
           >
             <X size={13} />
             다시 서명
@@ -681,7 +681,7 @@ export function SellerContractSign() {
                   />
 
                   {submitError && (
-                    <div className="mt-3 flex gap-2 border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
+                    <div className="mt-3 flex gap-2 border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs text-blue-700">
                       <AlertCircle size={14} className="shrink-0" />
                       {submitError}
                     </div>

@@ -490,14 +490,14 @@ export function ProfileTab() {
         (!isEmailChanged && !isPhoneChanged && !imageFile);
 
     return (
-        <div className="max-w-4xl mx-auto space-y-12 py-4 text-left">
+        <div className="mx-auto max-w-4xl space-y-8 py-2 text-left sm:space-y-12 sm:py-4">
             <section>
                 <SectionHeader icon={<User size={18} />} title="내 정보 수정" />
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-start mt-8">
+                <div className="mt-6 grid grid-cols-1 items-start gap-6 md:mt-8 md:grid-cols-3 md:gap-10">
 
                     {/* 프로필 이미지 */}
-                    <div className="flex flex-col items-center p-8 bg-muted/30 border border-border/60 rounded-2xl space-y-4 text-center">
+                    <div className="flex flex-col items-center space-y-4 rounded-2xl border border-border/60 bg-slate-50 p-5 text-center sm:p-8">
                         <div className="relative group">
                             <div
                                 onClick={() => imgRef.current?.click()}

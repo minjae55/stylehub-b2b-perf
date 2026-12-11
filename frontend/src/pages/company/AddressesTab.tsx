@@ -33,7 +33,7 @@ const DEFAULT_META: Record<DefaultType, {
   shipping: {
     label: "내 기본 출고지", desc: "내 출고 기본값 (셀러/BOTH 전용)",
     icon: <Package size={11} />,
-    color: "text-violet-700", bg: "bg-violet-50", border: "border-violet-200",
+    color: "text-blue-700", bg: "bg-blue-50", border: "border-blue-200",
   },
   receiving: {
     label: "내 기본 수령지", desc: "내 수령 기본값 (바이어/BOTH 전용)",
@@ -53,7 +53,7 @@ function DefaultBadge({ type }: { type: DefaultType }) {
 
 function Toast({ message }: { message: string }) {
   return (
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-foreground text-background text-sm font-medium px-5 py-3 rounded-full shadow-lg flex items-center gap-2">
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-foreground text-background text-sm font-medium px-5 py-3 rounded-full shadow-sm flex items-center gap-2">
         <CheckCircle size={15} className="text-emerald-400" />
         {message}
       </div>
@@ -103,7 +103,7 @@ function AddressForm({ initial, onSave, onCancel }: { initial?: AddressFormData;
                   readOnly
                   onClick={() => setAddressModalOpen(true)}
                   placeholder="우편번호"
-                  className={`${inputCls} max-w-[140px] bg-gray-50 text-muted-foreground cursor-pointer`}
+                  className={`${inputCls} max-w-[140px] bg-slate-50 text-muted-foreground cursor-pointer`}
               />
               <button
                   type="button"
@@ -120,7 +120,7 @@ function AddressForm({ initial, onSave, onCancel }: { initial?: AddressFormData;
                 readOnly
                 onClick={() => setAddressModalOpen(true)}
                 placeholder="우편번호 검색 버튼을 눌러 주소를 입력해 주세요."
-                className={`${inputCls} mb-2 bg-gray-50 text-muted-foreground cursor-pointer`}
+                className={`${inputCls} mb-2 bg-slate-50 text-muted-foreground cursor-pointer`}
             />
 
             <input

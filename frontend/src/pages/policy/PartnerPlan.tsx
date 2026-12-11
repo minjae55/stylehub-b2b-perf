@@ -10,7 +10,7 @@ const plans = [
     unit: "무료",
     desc: "플랫폼을 처음 시작하는 업체를 위한 기본 플랜",
     color: "#6B7280",
-    bg: "#F9FAFB",
+    bg: "#FFFFFF",
     border: "#E5E7EB",
     badgeBg: "#F3F4F6",
     badgeColor: "#374151",
@@ -52,11 +52,11 @@ const plans = [
     price: 99000,
     unit: "월",
     desc: "최대 노출과 데이터로 비즈니스를 성장시키는 업체",
-    color: "#92400E",
-    bg: "#FFFBEB",
-    border: "#FDE68A",
-    badgeBg: "#FEF3C7",
-    badgeColor: "#92400E",
+    color: "#334155",
+    bg: "#F8FAFC",
+    border: "#CBD5E1",
+    badgeBg: "#E2E8F0",
+    badgeColor: "#334155",
     icon: <Crown size={22} />,
     features: [
       { text: "기본 검색 노출", included: true },
@@ -85,8 +85,9 @@ export function PartnerPlan() {
 
   if (submitted) {
     return (
-      <div className="max-w-[560px] mx-auto px-4 py-20 text-center">
-        <div className="bg-white border border-border rounded-xl p-12">
+      <div className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-12 sm:py-20">
+        <div className="mx-auto max-w-[560px] text-center">
+        <div className="rounded-2xl border border-slate-200 bg-white p-7 sm:p-12">
           <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-5">
             <Check size={32} className="text-blue-600" />
           </div>
@@ -99,12 +100,13 @@ export function PartnerPlan() {
             셀러 페이지로 <ArrowRight size={15} />
           </Link>
         </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="font-[Inter,sans-serif]">
+    <div className="bg-slate-50 font-[Inter,sans-serif]">
       {/* Hero */}
       <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f3460] text-white py-16">
         <div className="max-w-[1100px] mx-auto px-4 text-center">
@@ -121,13 +123,13 @@ export function PartnerPlan() {
         </div>
       </div>
 
-      <div className="max-w-[1100px] mx-auto px-4 py-14">
+      <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8">
 
         {/* Benefits */}
-        <div className="grid grid-cols-4 gap-4 mb-14">
+        <div className="mb-12 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {benefits.map((b) => (
-            <div key={b.title} className="bg-white border border-border rounded-xl p-5">
-              <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 mb-3">
+            <div key={b.title} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                 {b.icon}
               </div>
               <div className="text-sm font-semibold text-foreground mb-1">{b.title}</div>
@@ -142,15 +144,15 @@ export function PartnerPlan() {
           <p className="text-sm text-muted-foreground">신청할 플랜을 선택하세요</p>
         </div>
 
-        <div className="grid grid-cols-3 gap-5 mb-14">
+        <div className="mb-12 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {plans.map((plan) => (
             <div
               key={plan.key}
               onClick={() => setSelectedPlan(plan.key)}
-              className={`relative rounded-xl border-2 p-6 cursor-pointer transition-all ${
+              className={`relative cursor-pointer rounded-2xl border p-5 transition-colors sm:p-6 ${
                 selectedPlan === plan.key
-                  ? "border-primary shadow-lg shadow-primary/10 scale-[1.02]"
-                  : "border-border hover:border-primary/40"
+                  ? "border-blue-500 ring-2 ring-blue-100"
+                  : "border-slate-200 hover:border-blue-200"
               }`}
               style={{ background: plan.bg }}
             >
@@ -207,7 +209,7 @@ export function PartnerPlan() {
 
         {/* Form */}
         <div className="max-w-[560px] mx-auto">
-          <div className="bg-white border border-border rounded-xl p-8">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
             <h3 className="text-lg font-bold text-foreground mb-1">신청 정보 입력</h3>
             <p className="text-sm text-muted-foreground mb-6">
               {selectedPlan

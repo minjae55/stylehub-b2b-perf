@@ -37,7 +37,7 @@ export function AdminAnalytics() {
   const totalCount = filtered.filter(p => p.status === "완료").length;
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+      <div className="mx-auto max-w-[1280px] px-4 py-6 font-[Inter,sans-serif] sm:px-6 sm:py-8">
       {/* Admin Header */}
       
 
@@ -47,7 +47,7 @@ export function AdminAnalytics() {
       </Link>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="bg-white border border-border rounded-lg p-5">
           <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">총 거래액 (필터)</div>
           <div className="text-2xl font-bold text-foreground font-mono">${totalRevenue.toLocaleString()}</div>
@@ -70,7 +70,7 @@ export function AdminAnalytics() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[1fr_320px] gap-6 mb-6">
+      <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-6">
         {/* Payment Table */}
         <div className="bg-white border border-border rounded-lg overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-4 flex-wrap">

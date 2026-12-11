@@ -220,7 +220,7 @@ export function MembersTab() {
   return (
       <div className="space-y-4">
         {/* Topbar */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-sm text-muted-foreground">직원을 초대하고 계정 상태를 관리하세요.</p>
           <button
               onClick={() => setShowInvite((v) => !v)}
@@ -231,7 +231,7 @@ export function MembersTab() {
         </div>
 
         {/* Stat cards */}
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[
             {label: "전체 인원", value: stats.total, cls: "text-foreground"},
             {label: "활성", value: stats.APPROVED, cls: "text-emerald-600"},
@@ -260,8 +260,8 @@ export function MembersTab() {
         )}
 
         {/* Search + filter */}
-        <div className="flex items-center gap-2">
-          <div className="relative w-60">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-60">
             <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/>
             <input
                 type="text"

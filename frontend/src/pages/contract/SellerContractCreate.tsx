@@ -509,7 +509,7 @@ export function SellerContractCreate() {
   if (!quote || loadError) {
     return (
       <div className="mx-auto max-w-[680px] px-4 py-20 text-center">
-        <AlertCircle className="mx-auto text-rose-400" size={42} />
+        <AlertCircle className="mx-auto text-blue-400" size={42} />
         <h1 className="mt-4 text-xl font-black text-slate-900">
           계약서를 작성할 수 없습니다.
         </h1>
@@ -562,7 +562,7 @@ export function SellerContractCreate() {
               <span className="text-sm font-black text-slate-900">
                 관리용 계약명
               </span>
-              <span className="ml-2 text-xs font-semibold text-rose-500">
+              <span className="ml-2 text-xs font-semibold text-blue-500">
                 필수
               </span>
               <input
@@ -789,7 +789,7 @@ export function SellerContractCreate() {
         </div>
 
         <aside className="lg:sticky lg:top-6 lg:col-span-4">
-          <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+          <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
             <div className="bg-[#172033] p-5 text-white">
               <p className="text-xs font-black text-white/60">계약 요약</p>
               <div className="mt-4 flex items-end justify-between gap-4">
@@ -940,7 +940,7 @@ export function SellerContractCreate() {
               </div>
 
               {saveError && (
-                <div className="mt-4 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
+                <div className="mt-4 flex items-start gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs text-blue-700">
                   <AlertCircle size={14} className="shrink-0" />
                   {saveError}
                 </div>
@@ -998,7 +998,7 @@ export function SellerContractCreate() {
           aria-modal="true"
           aria-labelledby="signature-modal-title"
         >
-          <div className="w-full max-w-[720px] rounded-lg bg-white shadow-2xl">
+          <div className="w-full max-w-[720px] rounded-lg bg-white shadow-md">
             <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5">
               <div>
                 <h2

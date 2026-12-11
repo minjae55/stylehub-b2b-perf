@@ -202,7 +202,7 @@ export const AdminUsers: React.FC = () => {
       return 'bg-blue-50 text-blue-700 ring-1 ring-blue-700/10';
     }
     if (role.startsWith('SELLER')) {
-      return 'bg-purple-50 text-purple-700 ring-1 ring-purple-700/10';
+      return 'bg-blue-50 text-blue-700 ring-1 ring-blue-700/10';
     }
     return 'bg-slate-50 text-slate-700 ring-1 ring-slate-600/10';
   };
@@ -212,11 +212,11 @@ export const AdminUsers: React.FC = () => {
   const suspendedCount = users.filter(u => u.status === 'SUSPENDED').length;
 
   if (loading) return <div className="p-8 text-slate-500 text-sm">불러오는 중...</div>;
-  if (error)   return <div className="p-8 text-rose-500 text-sm">{error}</div>;
+  if (error)   return <div className="p-8 text-blue-500 text-sm">{error}</div>;
 
   return (
-  <div className="w-full h-screen bg-slate-50 text-slate-700 flex flex-col overflow-hidden font-sans antialiased select-none">
-    
+  <div className="min-h-screen w-full bg-slate-50 text-slate-700 flex flex-col font-sans antialiased">
+
     {/* ── 헤더 영역 (컴팩트하게 상단 고정) ── */}
     <div className="p-5 pb-3 shrink-0 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
@@ -224,38 +224,38 @@ export const AdminUsers: React.FC = () => {
         <p className="text-xs text-slate-500 mt-0.5">총 {filteredUsers.length}명 검색/조회됨</p>
       </div>
       <div className="text-xs text-slate-600 bg-white border border-slate-200/60 px-3 py-1.5 rounded-xl shadow-sm font-medium">
-        전체 가입자 계정: <span className="text-indigo-600 font-bold">{users.length}</span>개
+        전체 가입자 계정: <span className="text-blue-600 font-bold">{users.length}</span>개
       </div>
     </div>
 
     {/* ── 메인 2단 스플릿 레이아웃 바디 (화면을 절대 벗어나지 않음) ── */}
     <div className="flex-1 px-5 pb-5 grid grid-cols-5 gap-4 min-h-0 overflow-hidden">
-      
+
       {/* 💡 [왼쪽 칸] 사이드 네비게이션 기능 */}
       <div className="col-span-1 bg-white rounded-xl border border-slate-200/60 shadow-sm p-2 h-full flex flex-col gap-1 shrink-0 overflow-y-auto">
-        <button 
+        <button
           onClick={() => {
             setActiveSubCategory('ALL');
             setCurrentPage(1);
           }}
           className={`w-full flex items-center gap-3 px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${
-            activeSubCategory === 'ALL' 
-              ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100/50' 
+            activeSubCategory === 'ALL'
+              ? 'bg-blue-50 text-blue-600 shadow-sm shadow-blue-100/50'
               : 'text-slate-600 hover:bg-slate-50/80'
           }`}
         >
           <Users size={15} />
           전체 사용자 조회
         </button>
-        
-        <button 
+
+        <button
           onClick={() => {
             setActiveSubCategory('REQUEST');
             setCurrentPage(1);
           }}
           className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${
-            activeSubCategory === 'REQUEST' 
-              ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100/50' 
+            activeSubCategory === 'REQUEST'
+              ? 'bg-blue-50 text-blue-600 shadow-sm shadow-blue-100/50'
               : 'text-slate-600 hover:bg-slate-50/80'
           }`}
         >
@@ -265,21 +265,21 @@ export const AdminUsers: React.FC = () => {
           </div>
           {pendingCount > 0 && (
             <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
-              activeSubCategory === 'REQUEST' ? 'bg-indigo-600 text-white' : 'bg-amber-500 text-white'
+              activeSubCategory === 'REQUEST' ? 'bg-blue-600 text-white' : 'bg-amber-500 text-white'
             }`}>
               {pendingCount}
             </span>
           )}
         </button>
-        
-        <button 
+
+        <button
           onClick={() => {
             setActiveSubCategory('SUSPENDED');
             setCurrentPage(1);
           }}
           className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold rounded-lg transition-all ${
-            activeSubCategory === 'SUSPENDED' 
-              ? 'bg-indigo-50 text-indigo-600 shadow-sm shadow-indigo-100/50' 
+            activeSubCategory === 'SUSPENDED'
+              ? 'bg-blue-50 text-blue-600 shadow-sm shadow-blue-100/50'
               : 'text-slate-600 hover:bg-slate-50/80'
           }`}
         >
@@ -289,7 +289,7 @@ export const AdminUsers: React.FC = () => {
           </div>
           {suspendedCount > 0 && (
             <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
-              activeSubCategory === 'SUSPENDED' ? 'bg-indigo-600 text-white' : 'bg-rose-500 text-white'
+              activeSubCategory === 'SUSPENDED' ? 'bg-blue-600 text-white' : 'bg-blue-500 text-white'
             }`}>
               {suspendedCount}
             </span>
@@ -299,17 +299,17 @@ export const AdminUsers: React.FC = () => {
 
       {/* [오른쪽 칸] 데이터 필터링 & 메인 테이블 보드 */}
       <div className="col-span-4 flex flex-col h-full min-h-0 overflow-hidden">
-        
+
         {/* 필터 및 검색 바 */}
         <div className="bg-white p-3 rounded-xl shadow-sm border border-slate-200/60 mb-3 flex flex-col md:flex-row gap-3 shrink-0">
           <select
             value={searchFilter}
             onChange={(e) => {
               setSearchFilter(e.target.value as any);
-              setSearchTerm(""); 
+              setSearchTerm("");
               setCurrentPage(1);
             }}
-            className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 text-xs transition-all text-slate-700 font-medium cursor-pointer"
+            className="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 text-xs transition-all text-slate-700 font-medium cursor-pointer"
           >
             <option value="all">전체</option>
             <option value="name">이름</option>
@@ -334,10 +334,10 @@ export const AdminUsers: React.FC = () => {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-3 pr-3 py-2 bg-slate-50/50 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 text-xs transition-all placeholder-slate-400"
+              className="w-full pl-3 pr-3 py-2 bg-slate-50/50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 text-xs transition-all placeholder-slate-400"
             />
           </div>
-          
+
           <div className="w-full md:w-44">
             <select
               value={roleFilter}
@@ -345,7 +345,7 @@ export const AdminUsers: React.FC = () => {
                 setRoleFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full px-2.5 py-2 bg-slate-50/50 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 text-xs text-slate-700 font-medium transition-all cursor-pointer"
+              className="w-full px-2.5 py-2 bg-slate-50/50 border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 text-xs text-slate-700 font-medium transition-all cursor-pointer"
             >
               <option value="ALL">전체 유형</option>
               <optgroup label="대분류">
@@ -364,7 +364,7 @@ export const AdminUsers: React.FC = () => {
 
         {/* 사용자 테이블 리스트 보드 */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200/60 overflow-hidden flex flex-col flex-1 min-h-0">
-          
+
           {/* 내부 데이터만 정밀 스크롤 */}
           <div className="overflow-y-auto flex-1 min-h-0">
             <table className="w-full text-left border-collapse whitespace-nowrap table-layout-fixed">
@@ -404,12 +404,12 @@ export const AdminUsers: React.FC = () => {
                       <td className="py-2 px-4">
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                           user.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' :
-                          user.status === 'SUSPENDED' ? 'bg-rose-50 text-rose-700 border-rose-200/60' : 
+                          user.status === 'SUSPENDED' ? 'bg-blue-50 text-blue-700 border-blue-200/60' :
                           'bg-amber-50 text-amber-700 border-amber-200/60'
                         }`}>
                           <span className={`w-1 h-1 rounded-full ${
                             user.status === 'ACTIVE' ? 'bg-emerald-500' :
-                            user.status === 'SUSPENDED' ? 'bg-rose-500' : 'bg-amber-500'
+                            user.status === 'SUSPENDED' ? 'bg-blue-500' : 'bg-amber-500'
                           }`} />
                           {user.status === 'ACTIVE' && '정상'}
                           {user.status === 'SUSPENDED' && '계정정지'}
@@ -422,9 +422,9 @@ export const AdminUsers: React.FC = () => {
                           onClick={() => handleToggleStatus(user.id)}
                           className={`px-2 py-1 rounded-md text-[11px] font-bold tracking-wide border transition-all ${
                             user.status === 'PENDING'
-                              ? 'border-indigo-200 text-indigo-600 bg-indigo-50/50 hover:bg-indigo-100/70 shadow-sm'
+                              ? 'border-blue-200 text-blue-600 bg-blue-50/50 hover:bg-blue-100/70 shadow-sm'
                               : user.status === 'ACTIVE'
-                              ? 'border-rose-200 text-rose-600 hover:bg-rose-50/70 hover:border-rose-300 shadow-sm'
+                              ? 'border-blue-200 text-blue-600 hover:bg-blue-50/70 hover:border-blue-300 shadow-sm'
                               : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50/70 hover:border-emerald-300 shadow-sm'
                           }`}
                         >
@@ -466,7 +466,7 @@ export const AdminUsers: React.FC = () => {
                       onClick={() => setCurrentPage(p as number)}
                       className={`px-2.5 py-1 rounded-lg font-bold text-xs shadow-sm transition-colors ${
                         currentPage === p
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-blue-600 text-white'
                           : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                       }`}
                     >

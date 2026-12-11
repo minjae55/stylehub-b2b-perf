@@ -56,7 +56,7 @@ function SellerStatusBadge({status}: { status: CompanyDetail["sellerStatus"] }) 
         },
         REJECTED: {
             label: "심사 반려 (재신청 필요)",
-            cls: "bg-rose-50 text-rose-700 border-rose-200",
+            cls: "bg-blue-50 text-blue-700 border-blue-200",
             icon: <XCircle size={12}/>
         },
     };
@@ -146,7 +146,7 @@ function LicenseModal({url, onClose}: { url: string; onClose: () => void }) {
             onClick={onClose}
         >
             <div
-                className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
+                className="bg-white rounded-2xl shadow-md w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* 헤더 */}
@@ -318,9 +318,9 @@ export function CompanyTab() {
                     </div>
                 )}
                 {isRejected && (
-                    <div className="flex gap-3 p-4 bg-rose-50 border border-rose-200 rounded-xl">
-                        <XCircle size={15} className="text-rose-600 shrink-0 mt-0.5"/>
-                        <p className="text-xs text-rose-700 leading-relaxed font-medium">
+                    <div className="flex gap-3 p-4 bg-blue-50 border border-blue-200 rounded-xl">
+                        <XCircle size={15} className="text-blue-600 shrink-0 mt-0.5"/>
+                        <p className="text-xs text-blue-700 leading-relaxed font-medium">
                             심사가 반려되었습니다. 내용을 수정한 후 다시 신청해 주세요.
                         </p>
                 </div>

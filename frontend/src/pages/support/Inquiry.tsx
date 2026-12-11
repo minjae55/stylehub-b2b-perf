@@ -78,9 +78,9 @@ const CATEGORY_META: Record<CategoryKey, {
     ACCOUNT: {
         label: "계정",
         icon: <User size={11}/>,
-        color: "text-violet-700",
-        bg: "bg-violet-50",
-        border: "border-violet-200"
+        color: "text-blue-700",
+        bg: "bg-blue-50",
+        border: "border-blue-200"
     },
     ORDER: {
         label: "주문",
@@ -92,9 +92,9 @@ const CATEGORY_META: Record<CategoryKey, {
     DELIVERY: {
         label: "배송",
         icon: <Truck size={11}/>,
-        color: "text-cyan-700",
-        bg: "bg-cyan-50",
-        border: "border-cyan-200"
+        color: "text-blue-700",
+        bg: "bg-blue-50",
+        border: "border-blue-200"
     },
     PRODUCT: {
         label: "상품",
@@ -113,9 +113,9 @@ const CATEGORY_META: Record<CategoryKey, {
     ETC: {
         label: "기타",
         icon: <HelpCircle size={11}/>,
-        color: "text-gray-600",
-        bg: "bg-gray-50",
-        border: "border-gray-200"
+        color: "text-slate-600",
+        bg: "bg-slate-50",
+        border: "border-slate-200"
     },
 };
 
@@ -146,9 +146,9 @@ const STATUS_META: Record<InquiryStatus, {
     CLOSED: {
         label: "종료",
         icon: <XCircle size={11}/>,
-        color: "text-gray-500",
-        bg: "bg-gray-100",
-        border: "border-gray-200"
+        color: "text-slate-500",
+        bg: "bg-slate-100",
+        border: "border-slate-200"
     },
 };
 
@@ -352,7 +352,7 @@ function NewInquiryModal({onClose, onCreate, submitting}: {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
+            <div className="bg-white rounded-xl shadow-md w-full max-w-md">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-border">
                     <h2 className="text-sm font-bold text-foreground">새 문의 시작</h2>
                     <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">

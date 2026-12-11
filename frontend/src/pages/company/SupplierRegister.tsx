@@ -83,7 +83,7 @@ export function SupplierRegister() {
 
   if (submitted) {
     return (
-      <div className="max-w-[600px] mx-auto px-4 py-20 text-center font-[Inter,sans-serif]">
+      <div className="mx-auto max-w-[600px] px-4 py-12 text-center font-[Inter,sans-serif] sm:py-20">
         <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
           <CheckCircle size={32} className="text-green-500" />
         </div>
@@ -119,7 +119,7 @@ export function SupplierRegister() {
   }
 
   return (
-    <div className="max-w-[760px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+    <div className="mx-auto max-w-[760px] px-4 py-6 font-[Inter,sans-serif] sm:px-6 sm:py-8">
       <Link
         to="/suppliers"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-6"
@@ -162,14 +162,14 @@ export function SupplierRegister() {
         ))}
       </div>
 
-      <div className="bg-white border border-border rounded-lg p-6">
+      <div className="rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-6">
         {/* STEP 0: 기본 정보 */}
         {step === 0 && (
           <div className="space-y-5">
             <h2 className="font-bold text-foreground flex items-center gap-2 mb-4">
               <User size={16} className="text-primary" /> 기본 정보
             </h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
                   회사명 <span className="text-primary">*</span>
@@ -193,7 +193,7 @@ export function SupplierRegister() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
                   사업자등록번호 <span className="text-primary">*</span>
@@ -227,7 +227,7 @@ export function SupplierRegister() {
                 className="w-full border border-border rounded px-3 py-2 text-sm outline-none focus:border-primary transition-colors"
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
                   담당자 연락처 <span className="text-primary">*</span>
@@ -302,7 +302,7 @@ export function SupplierRegister() {
                 })}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
                   취급 상품 수 <span className="text-primary">*</span>

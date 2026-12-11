@@ -16,7 +16,7 @@ export function AdminDashboard() {
       description: "결제대금 정산 및 수수료를 조회하고 처리합니다",
       icon: <Truck size={32} />,
       path: "/admin/settlemts",
-      color: "from-green-600 to-green-700",
+      color: "from-blue-600 to-blue-700",
       stats: { label: "신규 요청", value: "2건" },
     },
     {
@@ -24,7 +24,7 @@ export function AdminDashboard() {
       description: "창고에 도착한 제품의 실제 수량과 상태를 검수하고 사진을 업로드합니다",
       icon: <Package size={32} />,
       path: "/admin/inspection?orderId=ORD-2024-001",
-      color: "from-orange-600 to-orange-700",
+      color: "from-blue-600 to-blue-700",
       stats: { label: "검수 대기", value: "4건" },
     },
     {
@@ -32,19 +32,23 @@ export function AdminDashboard() {
       description: "플랫폼 전체 결제 내역, 바이어/셀러 통계를 확인합니다",
       icon: <DollarSign size={32} />,
       path: "/admin/analytics",
-      color: "from-purple-600 to-purple-700",
+      color: "from-blue-600 to-blue-700",
       stats: { label: "이번 달 결제", value: "$142,500" },
     },
   ];
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
-      {/* Admin Header */}
-      
+    <div className="min-h-full bg-slate-50 px-4 py-7 sm:px-6 lg:py-9">
+      <div className="mx-auto max-w-7xl space-y-7">
+      <header>
+        <p className="text-xs font-bold tracking-[0.16em] text-blue-700">STYLEHUB OPERATIONS</p>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">관리자 대시보드</h1>
+        <p className="mt-2 text-sm text-slate-500">플랫폼 운영 현황과 주요 관리 화면을 확인합니다.</p>
+      </header>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-border rounded-lg p-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3">
             <div className="bg-blue-50 p-2.5 rounded">
               <FileText size={20} className="text-blue-600" />
@@ -55,10 +59,10 @@ export function AdminDashboard() {
             </div>
           </div>
         </div>
-        <div className="bg-white border border-border rounded-lg p-5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3">
-            <div className="bg-green-50 p-2.5 rounded">
-              <Truck size={20} className="text-green-600" />
+            <div className="rounded-lg bg-blue-50 p-2.5">
+              <Truck size={20} className="text-blue-700" />
             </div>
             <div>
               <div className="text-2xl font-bold text-foreground font-mono">3</div>
@@ -66,10 +70,10 @@ export function AdminDashboard() {
             </div>
           </div>
         </div>
-        <div className="bg-white border border-border rounded-lg p-5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3">
-            <div className="bg-purple-50 p-2.5 rounded">
-              <Users size={20} className="text-purple-600" />
+            <div className="bg-blue-50 p-2.5 rounded">
+              <Users size={20} className="text-blue-600" />
             </div>
             <div>
               <div className="text-2xl font-bold text-foreground font-mono">284</div>
@@ -77,10 +81,10 @@ export function AdminDashboard() {
             </div>
           </div>
         </div>
-        <div className="bg-white border border-border rounded-lg p-5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3">
-            <div className="bg-orange-50 p-2.5 rounded">
-              <ShoppingBag size={20} className="text-orange-600" />
+            <div className="rounded-lg bg-blue-50 p-2.5">
+              <ShoppingBag size={20} className="text-blue-700" />
             </div>
             <div>
               <div className="text-2xl font-bold text-foreground font-mono">142</div>
@@ -91,27 +95,28 @@ export function AdminDashboard() {
       </div>
 
       {/* Menu Grid */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {adminMenus.map((menu) => (
           <Link
             key={menu.path}
             to={menu.path}
-            className="group bg-white border-2 border-border hover:border-primary rounded-lg overflow-hidden transition-all hover:shadow-lg"
+            className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors hover:border-blue-200 hover:shadow-sm"
           >
-            <div className={`bg-gradient-to-r ${menu.color} text-white p-6`}>
+            <div className="border-b border-slate-100 p-5 sm:p-6">
               <div className="flex items-center justify-between mb-3">
-                <div>{menu.icon}</div>
-                <ArrowRight size={24} className="opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                <div className="rounded-xl bg-blue-50 p-2.5 text-blue-700">{menu.icon}</div>
+                <ArrowRight size={18} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-700" />
               </div>
-              <h2 className="text-xl font-bold mb-2">{menu.title}</h2>
-              <p className="text-sm text-white/80">{menu.description}</p>
+              <h2 className="mb-2 text-lg font-bold text-slate-950">{menu.title}</h2>
+              <p className="text-sm leading-6 text-slate-500">{menu.description}</p>
             </div>
-            <div className="p-5 flex items-center justify-between bg-muted/30">
+            <div className="flex items-center justify-between bg-slate-50/70 p-4 sm:p-5">
               <span className="text-sm text-muted-foreground">{menu.stats.label}</span>
               <span className="text-lg font-bold text-primary font-mono">{menu.stats.value}</span>
             </div>
           </Link>
         ))}
+      </div>
       </div>
     </div>
   );

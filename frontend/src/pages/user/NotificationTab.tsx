@@ -65,12 +65,13 @@ const INITIAL_GROUPS: NotifGroup[] = [
 
 // ── Toggle Switch ─────────────────────────────────────────────────────────────
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
     return (
         <button
             type="button"
             role="switch"
             aria-checked={checked}
+            aria-label={label}
             onClick={() => onChange(!checked)}
             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 transition-colors ${
                 checked ? "bg-primary border-primary" : "bg-muted border-border"
@@ -133,10 +134,10 @@ export function NotificationTab() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
             <div>
-                <h2 className="flex items-center gap-2 text-base font-bold text-foreground mb-1">
-                    <Bell size={16} className="text-primary" /> 알림 설정
+                <h2 className="mb-1 flex items-center gap-3 text-base font-bold text-foreground">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Bell size={17} /></span> 알림 설정
                 </h2>
                 <p className="text-xs text-muted-foreground">
                     받고 싶은 알림과 채널을 선택하세요.
@@ -144,7 +145,7 @@ export function NotificationTab() {
             </div>
 
             {/* Channel header */}
-            <div className="flex items-center justify-end gap-6 pr-1">
+            <div className="hidden items-center justify-end gap-6 pr-1 sm:flex">
                 {(["email", "push"] as Channel[]).map((ch) => (
                     <div key={ch} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground w-14 justify-center">
                         {ch === "email" ? <Mail size={12} /> : <Smartphone size={12} />}
@@ -160,19 +161,21 @@ export function NotificationTab() {
                     const allPush  = group.items.every((i) => i.push);
 
                     return (
-                        <section key={group.groupId} className="border border-border rounded-xl overflow-hidden">
+                        <section key={group.groupId} className="overflow-hidden rounded-2xl border border-border bg-white">
                             {/* Group header */}
-                            <div className="flex items-center justify-between px-4 py-3 bg-muted/30 border-b border-border">
+                            <div className="flex items-center justify-between border-b border-border bg-slate-50 px-4 py-3">
                                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                                    <span className="text-primary">{group.icon}</span>
+                                    <span className="text-blue-600">{group.icon}</span>
                                     {group.label}
                                 </div>
                                 <div className="flex items-center gap-6 pr-1">
                                     <Toggle
+                                        label={`${group.label} 이메일 알림 전체`}
                                         checked={allEmail}
                                         onChange={(v) => toggleGroup(group.groupId, "email", v)}
                                     />
                                     <Toggle
+                                        label={`${group.label} 앱 알림 전체`}
                                         checked={allPush}
                                         onChange={(v) => toggleGroup(group.groupId, "push", v)}
                                     />
@@ -184,18 +187,22 @@ export function NotificationTab() {
                                 {group.items.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="flex items-center justify-between px-4 py-3.5"
+                                        className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
                                     >
                                         <div className="min-w-0 mr-4">
                                             <p className="text-sm font-medium text-foreground">{item.label}</p>
                                             <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
                                         </div>
-                                        <div className="flex items-center gap-6 shrink-0 pr-1">
+                                        <div className="flex shrink-0 items-center justify-between gap-6 pr-1 sm:justify-end">
+                                            <span className="text-xs text-muted-foreground sm:hidden">이메일 알림</span>
                                             <Toggle
+                                                label={`${item.label} 이메일 알림`}
                                                 checked={item.email}
                                                 onChange={(v) => setItem(group.groupId, item.id, "email", v)}
                                             />
+                                            <span className="text-xs text-muted-foreground sm:hidden">앱 알림</span>
                                             <Toggle
+                                                label={`${item.label} 앱 알림`}
                                                 checked={item.push}
                                                 onChange={(v) => setItem(group.groupId, item.id, "push", v)}
                                             />
@@ -211,7 +218,7 @@ export function NotificationTab() {
             <button
                 onClick={handleSave}
                 disabled={saving}
-                className="flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
             >
                 {saving ? (
                     <><span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />저장 중...</>

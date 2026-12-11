@@ -34,7 +34,7 @@
       if (value == null) return "금액 미정";
       return `₩${value.toLocaleString()}`;
     };
-    const ACCENT = "#C4956A";
+    const ACCENT = "#2563EB";
 
     function Badge({ children, variant = "default" }: {
         children: React.ReactNode;
@@ -246,19 +246,19 @@
         ];
 
         return (
-            <div className="grid grid-cols-6 gap-3 mb-6">
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                 {cards.map((c) => (
                     <Link
                         key={c.label}
                         to={c.href}
-                        className="bg-white border border-border rounded-xl px-4 py-4 hover:border-[#C4956A]/50 hover:shadow-sm transition-all group"
+                        className="bg-white border border-border rounded-xl px-4 py-4 hover:border-blue-300 hover:shadow-sm transition-all group"
                     >
                         <div className="flex items-start justify-between mb-3">
-                <span className="text-muted-foreground group-hover:text-[#C4956A] transition-colors">
+                <span className="text-muted-foreground group-hover:text-blue-600 transition-colors">
                   {c.icon}
                 </span>
                             <ArrowRight size={12}
-                                        className="text-muted-foreground/30 group-hover:text-[#C4956A] transition-colors mt-0.5"/>
+                                        className="text-muted-foreground/30 group-hover:text-blue-600 transition-colors mt-0.5"/>
                         </div>
                         <p className="text-2xl font-black text-foreground mb-0.5">{c.count}</p>
                         <p className="text-xs text-muted-foreground font-medium">{c.label}</p>
@@ -348,7 +348,7 @@
                                 className="flex items-center gap-3 px-4 py-3 hover:bg-muted/[0.04] transition-colors group"
                             >
                                 <div
-                                    className={`w-2 h-2 rounded-full shrink-0 ${r.isNew ? "bg-[#C4956A]" : "bg-muted-foreground/20"}`}/>
+                                    className={`w-2 h-2 rounded-full shrink-0 ${r.isNew ? "bg-blue-600" : "bg-muted-foreground/20"}`}/>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-0.5">
                                         <p className="text-sm font-semibold text-foreground truncate">{r.productName}</p>
@@ -372,7 +372,7 @@
                 <div className="px-4 py-2.5 border-t border-border bg-muted/20">
                     <Link
                         to="/seller/products/new"
-                        className="flex items-center justify-center gap-1.5 w-full text-xs font-semibold text-[#C4956A] hover:text-[#b3845a] transition-colors py-1"
+                        className="flex items-center justify-center gap-1.5 w-full text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors py-1"
                     >
                         <Plus size={12}/> 새 상품 등록
                     </Link>
@@ -453,7 +453,7 @@
                                 className="flex items-start gap-3 px-4 py-3 hover:bg-muted/[0.04] transition-colors group"
                             >
                                 <div
-                                    className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${n.hasNewMessage ? "bg-[#C4956A]" : "bg-muted-foreground/20"}`}/>
+                                    className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${n.hasNewMessage ? "bg-blue-600" : "bg-muted-foreground/20"}`}/>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-0.5">
                                         <p className="text-sm font-semibold text-foreground truncate">{n.productName}</p>
@@ -600,7 +600,7 @@
             <div className="bg-white border border-border rounded-xl overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                     <div className="flex items-center gap-2">
-                        <Banknote size={15} className="text-[#C4956A]"/>
+                        <Banknote size={15} className="text-blue-600"/>
                         <span className="text-sm font-bold text-foreground">정산 현황</span>
                         <span className="text-[11px] text-muted-foreground font-normal ml-1">· 바이어 구매 확정 후 자동 처리됩니다</span>
                     </div>

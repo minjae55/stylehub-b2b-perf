@@ -217,8 +217,8 @@ function WishlistPanel() {
     return (
         <div className="space-y-4">
             {/* Controls */}
-            <div className="flex items-center gap-2">
-                <div className="relative flex-1 max-w-xs">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative w-full sm:max-w-xs sm:flex-1">
                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
                         type="text"
@@ -255,7 +255,7 @@ function WishlistPanel() {
                     <p className="text-xs text-muted-foreground mt-1">상품 페이지에서 하트를 눌러 저장하세요.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {sorted.map((p) => (
                         <ProductCard
                             key={p.productId}
@@ -301,7 +301,7 @@ function RecentPanel() {
                     <p className="text-sm font-medium text-muted-foreground">최근 본 상품이 없습니다.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {items.map((p) => (
                         <div key={p.productId} className="relative">
                             {p.viewedAt && (

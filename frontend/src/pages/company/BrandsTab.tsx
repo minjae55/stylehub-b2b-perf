@@ -411,7 +411,7 @@ export function BrandsTab() {
 
       {/* Upload guide */}
       <PanelCard title="브랜드 로고 가이드" icon={<Upload size={13} />}>
-        <div className="grid grid-cols-3 gap-4 text-xs text-muted-foreground">
+        <div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-4">
           <div className="space-y-1">
             <p className="font-semibold text-foreground">권장 포맷</p>
             <p>PNG (투명 배경) 또는 SVG</p>
