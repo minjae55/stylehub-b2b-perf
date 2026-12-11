@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useSearchParams, Link } from "react-router";
-import { Package, Plane, Ship, Zap, CheckCircle2, Clock, ArrowLeft, Weight, Ruler, MapPin, RefreshCw, XCircle } from "lucide-react";
+import { Package, Truck, Zap, CheckCircle2, Clock, ArrowLeft, Weight, Ruler, MapPin, RefreshCw, XCircle } from "lucide-react";
 
 type Quote = {
   id: string;
-  type: "air" | "sea" | "express";
+  type: "parcel" | "freight" | "quick";
   carrier: string;
   fee: number;
-  currency: string;
   estimatedDays: string;
   status: "PENDING" | "ACCEPTED";
   icon: typeof Plane;
@@ -15,48 +14,45 @@ type Quote = {
 
 const initialQuotes: Quote[] = [
   {
-    id: "AIR-001",
-    type: "air",
-    carrier: "DHL",
-    fee: 320,
-    currency: "USD",
-    estimatedDays: "3–5 days",
+    id: "PARCEL-001",
+    type: "parcel",
+    carrier: "한진택배",
+    fee: 3500,
+    estimatedDays: "1~2일",
     status: "PENDING",
-    icon: Plane,
+    icon: Package,
   },
   {
-    id: "SEA-001",
-    type: "sea",
-    carrier: "HMM",
-    fee: 95,
-    currency: "USD",
-    estimatedDays: "25–30 days",
+    id: "FREIGHT-001",
+    type: "freight",
+    carrier: "대신택배",
+    fee: 6000,
+    estimatedDays: "2~3일",
     status: "PENDING",
-    icon: Ship,
+    icon: Truck,
   },
   {
-    id: "EXP-001",
-    type: "express",
-    carrier: "FedEx",
-    fee: 450,
-    currency: "USD",
-    estimatedDays: "1–2 days",
+    id: "QUICK-001",
+    type: "quick",
+    carrier: "퀵서비스",
+    fee: 18000,
+    estimatedDays: "당일 도착",
     status: "PENDING",
     icon: Zap,
   },
 ];
 
 const typeConfig = {
-  air: {
-    label: "항공 운송",
+  parcel: {
+    label: "일반 택배",
     iconTone: "bg-blue-50 text-blue-700",
   },
-  sea: {
-    label: "해상 운송",
+  freight: {
+    label: "화물 택배",
     iconTone: "bg-slate-100 text-slate-700",
   },
-  express: {
-    label: "특급 배송",
+  quick: {
+    label: "당일 퀵",
     iconTone: "bg-indigo-50 text-indigo-700",
   },
 };
@@ -64,10 +60,10 @@ const typeConfig = {
 const orderData: Record<string, any> = {
   "ORD-2024-KR-0524": {
     id: "ORD-2024-KR-0524",
-    seller: "코스메틱랩",
-    product: "비타민C 세럼 30mL",
-    quantity: "2,000개",
-    destination: "미국, 뉴욕",
+    seller: "ATELIER ROWEN",
+    product: "울 블렌드 싱글 코트",
+    quantity: "120벌",
+    destination: "서울특별시 성동구",
     warehouseCode: "WH-KR-001",
     actualWeight: "45.5",
     boxDimensions: { width: "60", height: "40", depth: "35" },
@@ -75,10 +71,10 @@ const orderData: Record<string, any> = {
   },
   "ORD-2024-KR-0518": {
     id: "ORD-2024-KR-0518",
-    seller: "뷰티팩토리",
-    product: "시트 마스크 세트",
-    quantity: "10,000개",
-    destination: "캐나다, 토론토",
+    seller: "MONO DAILY",
+    product: "코튼 오버핏 셔츠",
+    quantity: "300벌",
+    destination: "경기도 성남시",
     warehouseCode: "WH-KR-002",
     actualWeight: "125.0",
     boxDimensions: { width: "80", height: "60", depth: "50" },
@@ -86,10 +82,10 @@ const orderData: Record<string, any> = {
   },
   "ORD-2024-KR-0501": {
     id: "ORD-2024-KR-0501",
-    seller: "메이크업프로",
-    product: "쿠션 파운데이션",
-    quantity: "2,500개",
-    destination: "일본, 도쿄",
+    seller: "HARU KNIT",
+    product: "캐시미어 라운드 니트",
+    quantity: "180벌",
+    destination: "부산광역시 수영구",
     warehouseCode: "WH-KR-003",
     actualWeight: "62.0",
     boxDimensions: { width: "50", height: "40", depth: "30" },
@@ -267,8 +263,7 @@ export function BuyerShippingQuotes() {
                   {/* Price */}
                   <div className="mb-5">
                     <div className="mb-1 text-3xl font-bold tracking-tight text-slate-950">
-                      ${quote.fee}
-                      <span className="ml-1 text-base font-semibold text-slate-500">{quote.currency}</span>
+                      ₩{quote.fee.toLocaleString()}
                     </div>
                     <p className="text-xs text-slate-500">배송비</p>
                   </div>
@@ -373,7 +368,7 @@ export function BuyerShippingQuotes() {
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <p className="mb-1 text-xs text-slate-500">배송비</p>
                 <p className="text-base font-bold text-slate-950">
-                  ${selectedQuote.fee} {selectedQuote.currency}
+                  ₩{selectedQuote.fee.toLocaleString()}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">

@@ -3,21 +3,21 @@ import { Link } from "react-router";
 import { DollarSign, Shield, ArrowUp, ArrowDown, Download, Search, ChevronLeft, TrendingUp, Calendar } from "lucide-react";
 
 const allPayments = [
-  { id: "TKR-2024-0841", date: "2024.03.21", buyer: "글로벌뷰티㈜", seller: "코스맥스㈜", product: "히알루론산 에센스", amount: 12000, fee: 360, net: 11640, status: "완료", method: "에스크로" },
-  { id: "TKR-2024-0838", date: "2024.03.20", buyer: "KBeauty USA Inc", seller: "메디힐㈜", product: "콜라겐 시트 마스크", amount: 20500, fee: 615, net: 19885, status: "완료", method: "에스크로" },
-  { id: "TKR-2024-0820", date: "2024.03.18", buyer: "뷰티월드", seller: "한국콜마㈜", product: "쿠션 파운데이션", amount: 18000, fee: 540, net: 17460, status: "완료", method: "에스크로" },
-  { id: "TKR-2024-0807", date: "2024.03.15", buyer: "코스메틱홀딩스", seller: "에스트라㈜", product: "기능성 크림", amount: 7500, fee: 225, net: 7275, status: "대기", method: "에스크로" },
-  { id: "TKR-2024-0791", date: "2024.03.12", buyer: "아시아뷰티", seller: "토니모리㈜", product: "헤어 에센스", amount: 5000, fee: 150, net: 4850, status: "취소", method: "에스크로" },
-  { id: "TKR-2024-0780", date: "2024.03.10", buyer: "코스메틱홀딩스", seller: "코스맥스㈜", product: "비타민C 세럼", amount: 16000, fee: 480, net: 15520, status: "완료", method: "에스크로" },
-  { id: "TKR-2024-0765", date: "2024.03.07", buyer: "글로벌뷰티㈜", seller: "메디힐㈜", product: "슬리핑 마스크", amount: 9200, fee: 276, net: 8924, status: "완료", method: "에스크로" },
-  { id: "TKR-2024-0750", date: "2024.03.05", buyer: "KBeauty USA Inc", seller: "JMsolution㈜", product: "아르간 샴푸", amount: 11000, fee: 330, net: 10670, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0841", date: "2026.12.10", buyer: "로컬셀렉트", seller: "ATELIER ROWEN", product: "울 블렌드 싱글 코트", amount: 1200000, fee: 36000, net: 1164000, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0838", date: "2026.12.09", buyer: "온더룩", seller: "MONO DAILY", product: "코튼 오버핏 셔츠", amount: 2050000, fee: 61500, net: 1988500, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0820", date: "2026.12.08", buyer: "데모바이어상사", seller: "HARU KNIT", product: "캐시미어 라운드 니트", amount: 1800000, fee: 54000, net: 1746000, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0807", date: "2026.12.07", buyer: "로컬셀렉트", seller: "NORD LAB", product: "울 테일러드 재킷", amount: 750000, fee: 22500, net: 727500, status: "대기", method: "에스크로" },
+  { id: "SH-2026-0791", date: "2026.12.06", buyer: "온더룩", seller: "LUMEN", product: "플리츠 미디 스커트", amount: 500000, fee: 15000, net: 485000, status: "취소", method: "에스크로" },
+  { id: "SH-2026-0780", date: "2026.12.05", buyer: "데모바이어상사", seller: "ATELIER ROWEN", product: "트윌 와이드 팬츠", amount: 1600000, fee: 48000, net: 1552000, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0765", date: "2026.12.04", buyer: "로컬셀렉트", seller: "SEOUL FORM", product: "캐시미어 브이넥 니트", amount: 920000, fee: 27600, net: 892400, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0750", date: "2026.12.03", buyer: "온더룩", seller: "PLAIN & CO", product: "레더 미니 숄더백", amount: 1100000, fee: 33000, net: 1067000, status: "완료", method: "에스크로" },
 ];
 
 const paymentStats = [
-  { month: "2024-03", total: 142500, count: 32, fee: 4275 },
-  { month: "2024-02", total: 128300, count: 29, fee: 3849 },
-  { month: "2024-01", total: 156800, count: 38, fee: 4704 },
-  { month: "2023-12", total: 134200, count: 31, fee: 4026 },
+  { month: "2026-12", total: 14250000, count: 32, fee: 427500 },
+  { month: "2026-11", total: 12830000, count: 29, fee: 384900 },
+  { month: "2026-10", total: 15680000, count: 38, fee: 470400 },
+  { month: "2026-09", total: 13420000, count: 31, fee: 402600 },
 ];
 
 export function AdminAnalytics() {
@@ -50,12 +50,12 @@ export function AdminAnalytics() {
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="bg-white border border-border rounded-lg p-5">
           <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">총 거래액 (필터)</div>
-          <div className="text-2xl font-bold text-foreground font-mono">${totalRevenue.toLocaleString()}</div>
+          <div className="text-2xl font-bold text-foreground font-mono">₩{totalRevenue.toLocaleString()}</div>
           <div className="flex items-center gap-1 text-xs text-green-600 mt-1"><ArrowUp size={11} />완료 건 기준</div>
         </div>
         <div className="bg-white border border-border rounded-lg p-5">
           <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">수수료 수익 (3%)</div>
-          <div className="text-2xl font-bold text-foreground font-mono">${totalFee.toLocaleString()}</div>
+          <div className="text-2xl font-bold text-foreground font-mono">₩{totalFee.toLocaleString()}</div>
           <div className="flex items-center gap-1 text-xs text-green-600 mt-1"><TrendingUp size={11} />순 수수료</div>
         </div>
         <div className="bg-white border border-border rounded-lg p-5">
@@ -65,7 +65,7 @@ export function AdminAnalytics() {
         </div>
         <div className="bg-white border border-border rounded-lg p-5">
           <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">평균 거래액</div>
-          <div className="text-2xl font-bold text-foreground font-mono">${totalCount > 0 ? (totalRevenue / totalCount).toFixed(0) : "—"}</div>
+          <div className="text-2xl font-bold text-foreground font-mono">₩{totalCount > 0 ? (totalRevenue / totalCount).toLocaleString("ko-KR", { maximumFractionDigits: 0 }) : "—"}</div>
           <div className="text-xs text-muted-foreground mt-1">완료 건 기준</div>
         </div>
       </div>
@@ -126,8 +126,8 @@ export function AdminAnalytics() {
                     <td className="px-3 py-3 text-muted-foreground text-xs font-mono">{p.date}</td>
                     <td className="px-3 py-3 text-foreground text-xs">{p.buyer}</td>
                     <td className="px-3 py-3 text-foreground text-xs">{p.seller}</td>
-                    <td className="px-3 py-3 text-right font-mono font-bold text-foreground">${p.amount.toLocaleString()}</td>
-                    <td className="px-3 py-3 text-right font-mono text-xs text-green-600">${p.fee.toLocaleString()}</td>
+                    <td className="px-3 py-3 text-right font-mono font-bold text-foreground">₩{p.amount.toLocaleString()}</td>
+                    <td className="px-3 py-3 text-right font-mono text-xs text-green-600">₩{p.fee.toLocaleString()}</td>
                     <td className="px-3 py-3 text-center">
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
                         p.status === "완료" ? "bg-green-50 text-green-700 border border-green-200" :
@@ -171,14 +171,14 @@ export function AdminAnalytics() {
                 <div key={stat.month}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-mono text-muted-foreground">{stat.month}</span>
-                    <span className="text-sm font-bold font-mono text-foreground">${stat.total.toLocaleString()}</span>
+                    <span className="text-sm font-bold font-mono text-foreground">₩{stat.total.toLocaleString()}</span>
                   </div>
                   <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                    <div className="bg-primary h-full rounded-full" style={{ width: `${(stat.total / 160000) * 100}%` }} />
+                    <div className="bg-primary h-full rounded-full" style={{ width: `${(stat.total / 16000000) * 100}%` }} />
                   </div>
                   <div className="flex items-center justify-between mt-1 text-xs text-muted-foreground">
                     <span>{stat.count}건</span>
-                    <span className="text-green-600">수수료 ${stat.fee.toLocaleString()}</span>
+                    <span className="text-green-600">수수료 ₩{stat.fee.toLocaleString()}</span>
                   </div>
                 </div>
               ))}
