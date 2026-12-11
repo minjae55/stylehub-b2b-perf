@@ -210,7 +210,7 @@
             {
                 label: "견적 작성", count: quoteDrafts.length,
                 icon: <FileText size={16}/>,
-                href: "/seller/sourcing/:requestId/quote",
+                href: "/seller/sourcing-requests",
                 urgent: quoteDrafts.filter((d) => d.isOverdue).length,
                 urgentLabel: "기한 초과",
             },
@@ -360,7 +360,7 @@
                                 </div>
                                 <div className="text-right shrink-0">
 <p className="text-xs font-semibold text-foreground">
-  {r.totalBudget != null ? `₩{d.totalAmount.toLocaleString()}` : "예산 미정"}
+  {r.totalBudget != null ? `₩${r.totalBudget.toLocaleString()}` : "예산 미정"}
 </p>                                    <p className="text-[10px] text-muted-foreground mt-0.5">마감 {r.expiresAt}</p>
                                 </div>
                                 <ChevronRight size={13}
@@ -686,7 +686,7 @@
                                 공급현황
                             </div>
                             <h1 className="text-xl font-black text-slate-950">
-                                르솔레이유
+                                ATELIER ROWEN
                             </h1>
                             <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
                                 공급 현황을 한눈에 소싱 요청 응대, 견적 작성, 출고 관리, 정산 현황을 통합 관리할 수 있습니다.
