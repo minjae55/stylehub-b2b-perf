@@ -1,6 +1,6 @@
 import {Navigate, Outlet, useMatches} from "react-router";
 import {useAuthStore} from "@/store/useAuthStore";
-import {useEffect} from "react";
+import {useEffect, useState} from "react";
 import {getMe} from "@/api/user/user.service";
 
 // ───────────────────────────────────────────
@@ -11,6 +11,8 @@ import {getMe} from "@/api/user/user.service";
 export function ProtectedLayout() {
     const {user, isLoading, setLoading, setUser, clearUser} = useAuthStore();
     const matches = useMatches();
+    const [authCheckFailed, setAuthCheckFailed] = useState(false);
+    const [authRetry, setAuthRetry] = useState(0);
 
     // ───────────────────────────────────────────
     // Step 1. 로컬스토리지에서 로그인 흔적 확인 (동기)
@@ -42,12 +44,20 @@ export function ProtectedLayout() {
             try {
                 const me = await getMe();
                 setUser(me);
+                setAuthCheckFailed(false);
             } catch (error) {
-                // 흔적은 있는데 서버 검증 실패 → 토큰 만료 또는 강제 삭제
-                if (hasToken) {
+                const status = (error as {response?: {status?: number}})?.response?.status;
+
+                if (hasToken && status !== undefined && status < 500) {
+                    // 서버가 인증을 거부한 경우에만 만료 세션으로 처리
                     alert("세션이 만료되었습니다. 다시 로그인해주세요.");
+                    clearUser();
+                } else if (hasToken) {
+                    // 네트워크/서버 오류는 인증 만료와 구분하고, 다시 확인할 수 있게 유지
+                    setAuthCheckFailed(true);
+                } else {
+                    clearUser();
                 }
-                clearUser();
             } finally {
                 // 성공/실패 무관하게 로딩 종료 (무한 로딩 방지)
                 setLoading(false);
@@ -61,7 +71,7 @@ export function ProtectedLayout() {
             // 아래 !user 조건에서 로그인 페이지로 리다이렉트
             setLoading(false);
         }
-    }, [hasToken, setUser, clearUser, setLoading]);
+    }, [hasToken, authRetry, setUser, clearUser, setLoading]);
 
     // ───────────────────────────────────────────
     // Step 3. 화면 흐름 제어
@@ -74,6 +84,29 @@ export function ProtectedLayout() {
                 className="h-screen w-screen flex items-center justify-center text-sm text-muted-foreground bg-white fixed inset-0 z-50">
                 로딩 중...
             </div>
+        );
+    }
+
+    if (!user && hasToken && authCheckFailed) {
+        return (
+            <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5">
+                <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+                    <p className="text-xs font-bold tracking-[0.14em] text-blue-600">STYLEHUB</p>
+                    <h1 className="mt-3 text-xl font-bold text-slate-900">로그인 상태를 확인할 수 없어요</h1>
+                    <p className="mt-2 text-sm leading-6 text-slate-500">서버 연결이 원활하지 않습니다. 연결을 확인한 뒤 다시 시도해 주세요.</p>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setAuthCheckFailed(false);
+                            setLoading(true);
+                            setAuthRetry((retry) => retry + 1);
+                        }}
+                        className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                    >
+                        다시 확인
+                    </button>
+                </section>
+            </main>
         );
     }
 

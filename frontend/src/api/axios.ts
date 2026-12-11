@@ -105,8 +105,11 @@ api.interceptors.response.use(
                 return api(config);
 
             } catch (refreshError) {
-                // refresh 실패 (refresh token 만료 등)
-                useAuthStore.getState().clearUser();
+                // 인증을 거절한 응답에만 로그아웃 처리하고, 연결/서버 오류 때는 상태를 보존
+                const refreshStatus = (refreshError as AxiosError).response?.status;
+                if (refreshStatus !== undefined && refreshStatus < 500) {
+                    useAuthStore.getState().clearUser();
+                }
                 return Promise.reject(refreshError);
             }
         }
