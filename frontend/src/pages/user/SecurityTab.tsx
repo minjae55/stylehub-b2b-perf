@@ -154,7 +154,7 @@ function PasswordSection() {
                     localStorage.removeItem("accessToken");
 
                     // 로그인 화면으로 리다이렉트
-                    navigate("/login");
+                    navigate("/auth");
                 }
             }, 2000);
 

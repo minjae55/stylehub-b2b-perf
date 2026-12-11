@@ -293,7 +293,7 @@ export function Root() {
             console.error("로그아웃 API 요청 실패:", error);
         } finally {
             clearUser();
-            navigate("/auth/login");
+            navigate("/auth");
         }
     };
 
@@ -470,7 +470,7 @@ export function Root() {
                                     (searchResults as typeof searchDummyProducts).map((p) => (
                                         <Link
                                             key={p.id}
-                                            to={`/product/${p.id}`}
+                                            to={`/products/${p.id}`}
                                             onClick={() => {
                                                 setResultDropOpen(false);
                                                 setSearchQuery("");

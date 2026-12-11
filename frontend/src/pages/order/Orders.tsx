@@ -1764,7 +1764,7 @@ function OrderActions({
       )}
 
       {order.status === "CONTRACT_SIGNING" && (
-        <LinkButton to={`/buyer/orders/${order.id}/contract-sign`} icon={<PenLine size={13} />}>계약서 서명</LinkButton>
+        <LinkButton to="/buyer/contracts" icon={<PenLine size={13} />}>계약서 서명</LinkButton>
       )}
 
       {order.status === "CONTRACT_CONFIRMED" && (

@@ -15,7 +15,7 @@ export function AdminDashboard() {
       title: "결제 및 정산 관리",
       description: "결제대금 정산 및 수수료를 조회하고 처리합니다",
       icon: <Truck size={32} />,
-      path: "/admin/settlemts",
+      path: "/admin/settlements",
       color: "from-blue-600 to-blue-700",
       stats: { label: "신규 요청", value: "2건" },
     },
@@ -23,7 +23,7 @@ export function AdminDashboard() {
       title: "창고 검수 입력",
       description: "창고에 도착한 제품의 실제 수량과 상태를 검수하고 사진을 업로드합니다",
       icon: <Package size={32} />,
-      path: "/admin/inspection?orderId=ORD-2024-001",
+      path: null,
       color: "from-blue-600 to-blue-700",
       stats: { label: "검수 대기", value: "4건" },
     },
@@ -96,16 +96,17 @@ export function AdminDashboard() {
 
       {/* Menu Grid */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {adminMenus.map((menu) => (
-          <Link
-            key={menu.path}
-            to={menu.path}
-            className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors hover:border-blue-200 hover:shadow-sm"
-          >
+        {adminMenus.map((menu) => {
+          const card = (
+            <>
             <div className="border-b border-slate-100 p-5 sm:p-6">
               <div className="flex items-center justify-between mb-3">
                 <div className="rounded-xl bg-blue-50 p-2.5 text-blue-700">{menu.icon}</div>
-                <ArrowRight size={18} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-700" />
+                {menu.path ? (
+                  <ArrowRight size={18} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-700" />
+                ) : (
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">화면 준비 중</span>
+                )}
               </div>
               <h2 className="mb-2 text-lg font-bold text-slate-950">{menu.title}</h2>
               <p className="text-sm leading-6 text-slate-500">{menu.description}</p>
@@ -114,8 +115,19 @@ export function AdminDashboard() {
               <span className="text-sm text-muted-foreground">{menu.stats.label}</span>
               <span className="text-lg font-bold text-primary font-mono">{menu.stats.value}</span>
             </div>
-          </Link>
-        ))}
+            </>
+          );
+
+          return menu.path ? (
+            <Link key={menu.title} to={menu.path} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors hover:border-blue-200 hover:shadow-sm">
+              {card}
+            </Link>
+          ) : (
+            <div key={menu.title} aria-disabled="true" className="overflow-hidden rounded-2xl border border-slate-200 bg-white opacity-80">
+              {card}
+            </div>
+          );
+        })}
       </div>
       </div>
     </div>

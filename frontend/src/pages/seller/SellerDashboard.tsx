@@ -313,7 +313,7 @@
                                 <p className="text-sm font-black text-foreground">₩{s.subtotalAmount.toLocaleString()}</p>
                             </div>
                             <Link
-                                to={`/seller/orders/${s.orderId}/ship`}
+                                to={`/seller/orders/${s.orderId}`}
                                 className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg transition-colors whitespace-nowrap bg-red-500 hover:bg-red-600 text-white"
                             >
                                 <Truck size={12}/> 송장 등록
@@ -344,7 +344,7 @@
                         {sourcingRequests.slice(0, 5).map((r) => (
                             <Link
                                 key={r.sourcingRequestId}
-                                to={`/seller/sourcing/${r.sourcingRequestId}`}
+                                to={`/seller/sourcing-detail/${r.sourcingRequestId}`}
                                 className="flex items-center gap-3 px-4 py-3 hover:bg-muted/[0.04] transition-colors group"
                             >
                                 <div
@@ -390,7 +390,7 @@
                     icon={<FileText size={15}/>}
                     title="견적 작성"
                     count={quoteDrafts.length}
-                    href="/seller/sourcing?status=QUOTE_PENDING"
+                    href="/seller/sourcing-requests"
                     accent={ACCENT}
                 />
                 {quoteDrafts.length === 0 ? (
@@ -400,7 +400,7 @@
                         {quoteDrafts.slice(0, 5).map((d) => (
                             <Link
                                 key={d.quoteId}
-                                to={`/seller/sourcing/${d.quoteId}/quote`}
+                                to="/seller/sourcing-requests"
                                 className="flex items-center gap-3 px-4 py-3 hover:bg-muted/[0.04] transition-colors group"
                             >
                                 <div
@@ -449,7 +449,7 @@
                         {negotiations.slice(0, 5).map((n) => (
                             <Link
                                 key={n.negotiationId}
-                                to={`/seller/negotiations/${n.negotiationId}`}
+                                to="/negotiations"
                                 className="flex items-start gap-3 px-4 py-3 hover:bg-muted/[0.04] transition-colors group"
                             >
                                 <div
@@ -509,7 +509,7 @@
                                 <div className="text-right shrink-0">
                                     <p className="text-sm font-black text-foreground">₩{s.subtotalAmount.toLocaleString()}</p>
                                     <Link
-                                        to={`/seller/orders/${s.orderId}/ship`}
+                                        to={`/seller/orders/${s.orderId}`}
                                         className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap"
                                         style={{background: ACCENT + "18", color: ACCENT}}
                                     >
@@ -544,7 +544,7 @@
               </span>
                     </div>
                     <Link
-                        to="/disputes"
+                        to="/seller/disputes"
                         className="flex items-center gap-1 text-xs text-red-600 hover:text-red-800 transition-colors"
                     >
                         전체 보기 <ChevronRight size={12}/>
@@ -604,12 +604,7 @@
                         <span className="text-sm font-bold text-foreground">정산 현황</span>
                         <span className="text-[11px] text-muted-foreground font-normal ml-1">· 바이어 구매 확정 후 자동 처리됩니다</span>
                     </div>
-                    <Link
-                        to="/seller/settlements"
-                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                        전체 보기 <ChevronRight size={12}/>
-                    </Link>
+                    <span className="text-xs text-muted-foreground">정산 예정 요약</span>
                 </div>
 
                 {/* 예정 정산액 요약 — 정보성 */}
@@ -623,10 +618,9 @@
                 ) : (
                     <div className="divide-y divide-border">
                         {settlements.slice(0, 5).map((s) => (
-                            <Link
+                            <div
                                 key={s.settlementId}
-                                to={`/seller/settlements/${s.settlementId}`}
-                                className="flex items-center gap-3 px-4 py-3.5 hover:bg-muted/[0.04] transition-colors group"
+                                className="flex items-center gap-3 px-4 py-3.5"
                             >
                                 <CheckCircle size={14} className="text-emerald-400 shrink-0"/>
                                 <div className="flex-1 min-w-0">
@@ -640,9 +634,7 @@
                                         수수료 {formatCurrency(s.platformFee)} 차감
                                     </p>
                                 </div>
-                                <ChevronRight size={13}
-                                              className="text-muted-foreground/30 group-hover:text-foreground shrink-0 transition-colors"/>
-                            </Link>
+                            </div>
                         ))}
                     </div>
                 )}

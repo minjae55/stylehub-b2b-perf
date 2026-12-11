@@ -163,7 +163,7 @@ export default function AdminHeader({
       console.error('로그아웃 API 요청 실패:', error);
     } finally {
       clearUser();
-      navigate('/auth/login', { replace: true });
+      navigate('/auth', { replace: true });
       onUserMenuClick?.();
     }
   };

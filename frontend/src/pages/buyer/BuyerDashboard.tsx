@@ -305,7 +305,7 @@ function ReceiptPanel({receipts}: { receipts: UrgentReceipt[] }) {
                     </p>
                   </div>
                   <Link
-                      to={`/buyer/orders/${r.orderId}/confirm`}
+                      to={`/buyer/orders/${r.orderId}`}
                       className={`shrink-0 flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg transition-colors whitespace-nowrap text-white ${isAutoConfirmRisk ? "bg-red-500 hover:bg-red-600" : "bg-amber-500 hover:bg-amber-600"}`}
                   >
                     <CheckSquare size={12}/> 구매 확정
@@ -340,7 +340,7 @@ function SourcingPanel({sourcingRequests}: { sourcingRequests: BuyerSourcingResp
                 return (
                     <Link
                         key={r.sourcingRequestId}
-                        to={`/buyer/sourcing/${r.sourcingRequestId}`}
+                        to={`/buyer/sourcing-detail/${r.sourcingRequestId}`}
                         className="flex items-center gap-3 px-4 py-3 hover:bg-muted/[0.04] transition-colors group"
                     >
                       <div className={`w-2 h-2 rounded-full shrink-0 ${
@@ -445,7 +445,7 @@ function NegotiationPanel({negotiations}: { negotiations: BuyerNegotiationRespon
               {negotiations.list.slice(0, 5).map((n) => (
                   <Link
                       key={n.negotiationId}
-                      to={`/buyer/negotiations/${n.negotiationId}`}
+                      to="/negotiations"
                       className="flex items-start gap-3 px-4 py-3 hover:bg-muted/[0.04] transition-colors group"
                   >
                     <div
