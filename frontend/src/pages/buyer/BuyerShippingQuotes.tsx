@@ -49,21 +49,15 @@ const initialQuotes: Quote[] = [
 const typeConfig = {
   air: {
     label: "항공 운송",
-    gradient: "from-blue-400 to-indigo-400",
-    bg: "from-blue-50 to-indigo-50",
-    border: "border-blue-200",
+    iconTone: "bg-blue-50 text-blue-700",
   },
   sea: {
     label: "해상 운송",
-    gradient: "from-cyan-400 to-teal-400",
-    bg: "from-cyan-50 to-teal-50",
-    border: "border-cyan-200",
+    iconTone: "bg-slate-100 text-slate-700",
   },
   express: {
     label: "특급 배송",
-    gradient: "from-pink-400 to-rose-400",
-    bg: "from-pink-50 to-rose-50",
-    border: "border-pink-200",
+    iconTone: "bg-indigo-50 text-indigo-700",
   },
 };
 
@@ -144,62 +138,63 @@ export function BuyerShippingQuotes() {
   const hasAcceptedQuote = quotes.some((q) => q.status === "ACCEPTED");
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-white to-rose-50 py-12 px-4">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:py-10">
+      <div className="mx-auto max-w-6xl">
         {/* Back Button */}
         <Link
           to="/mypage"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 mb-4 transition-colors"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-blue-700"
         >
           <ArrowLeft size={20} />
           <span className="font-medium">마이페이지로 돌아가기</span>
         </Link>
 
         {/* Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-pink-400 to-rose-400 rounded-full mb-4 shadow-lg">
-            <Package className="text-white" size={32} />
+        <div className="mb-7 flex flex-col items-start border-b border-slate-200 pb-6">
+          <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+            <Package size={22} />
           </div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">배송 견적 비교</h1>
-          <p className="text-gray-600">주문번호: {order.id}</p>
+          <p className="mb-1 text-xs font-bold tracking-[0.14em] text-blue-700">DELIVERY OPTIONS</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">배송 견적 비교</h1>
+          <p className="mt-2 text-sm text-slate-500">주문번호 <span className="font-semibold text-slate-700">{order.id}</span></p>
         </div>
 
         {/* Order Info Card */}
-        <div className="bg-gradient-to-r from-pink-100 to-rose-100 rounded-3xl p-6 mb-6 border border-pink-200">
-          <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
-            <Package size={18} className="text-pink-600" />
+        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Package size={17} className="text-blue-700" />
             주문 정보
           </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-4 text-sm md:grid-cols-4">
             <div>
-              <span className="text-gray-600">셀러</span>
-              <div className="font-semibold text-gray-800 mt-0.5">{order.seller}</div>
+              <span className="text-xs text-slate-500">공급사</span>
+              <div className="mt-1 font-semibold text-slate-900">{order.seller}</div>
             </div>
             <div>
-              <span className="text-gray-600">제품</span>
-              <div className="font-semibold text-gray-800 mt-0.5">{order.product}</div>
+              <span className="text-xs text-slate-500">상품</span>
+              <div className="mt-1 font-semibold text-slate-900">{order.product}</div>
             </div>
             <div>
-              <span className="text-gray-600">수량</span>
-              <div className="font-semibold text-gray-800 mt-0.5">{order.quantity}</div>
+              <span className="text-xs text-slate-500">수량</span>
+              <div className="mt-1 font-semibold text-slate-900">{order.quantity}</div>
             </div>
             <div>
-              <span className="text-gray-600">배송지</span>
-              <div className="font-semibold text-gray-800 mt-0.5">{order.destination}</div>
+              <span className="text-xs text-slate-500">배송지</span>
+              <div className="mt-1 font-semibold text-slate-900">{order.destination}</div>
             </div>
           </div>
         </div>
 
         {/* 화물 정보 (중량, 박스 크기) */}
-        <div className="bg-white rounded-3xl shadow-lg p-6 mb-8 border border-pink-100">
-          <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
-            <Package size={18} className="text-pink-600" />
+        <div className="mb-7 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <h3 className="mb-5 flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Package size={17} className="text-blue-700" />
             화물 정보 (셀러 제공)
           </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
             <div className="flex items-start gap-3">
-              <div className="bg-pink-50 p-2.5 rounded-xl">
-                <Weight size={20} className="text-pink-600" />
+              <div className="rounded-lg bg-blue-50 p-2.5">
+                <Weight size={19} className="text-blue-700" />
               </div>
               <div>
                 <div className="text-xs text-gray-600 mb-0.5">실제 중량</div>
@@ -207,8 +202,8 @@ export function BuyerShippingQuotes() {
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="bg-pink-50 p-2.5 rounded-xl">
-                <Ruler size={20} className="text-pink-600" />
+              <div className="rounded-lg bg-blue-50 p-2.5">
+                <Ruler size={19} className="text-blue-700" />
               </div>
               <div>
                 <div className="text-xs text-gray-600 mb-0.5">부피 중량</div>
@@ -216,8 +211,8 @@ export function BuyerShippingQuotes() {
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="bg-pink-50 p-2.5 rounded-xl">
-                <Ruler size={20} className="text-pink-600" />
+              <div className="rounded-lg bg-blue-50 p-2.5">
+                <Ruler size={19} className="text-blue-700" />
               </div>
               <div>
                 <div className="text-xs text-gray-600 mb-0.5">박스 크기 (cm)</div>
@@ -227,8 +222,8 @@ export function BuyerShippingQuotes() {
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="bg-pink-50 p-2.5 rounded-xl">
-                <MapPin size={20} className="text-pink-600" />
+              <div className="rounded-lg bg-blue-50 p-2.5">
+                <MapPin size={19} className="text-blue-700" />
               </div>
               <div>
                 <div className="text-xs text-gray-600 mb-0.5">출고 창고</div>
@@ -239,7 +234,7 @@ export function BuyerShippingQuotes() {
         </div>
 
         {/* Quote Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="mb-7 grid grid-cols-1 gap-4 md:grid-cols-3">
           {quotes.map((quote) => {
             const config = typeConfig[quote.type];
             const Icon = quote.icon;
@@ -248,49 +243,49 @@ export function BuyerShippingQuotes() {
             return (
               <div
                 key={quote.id}
-                className={`bg-white rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 ${
-                  isSelected ? "border-pink-400 ring-4 ring-pink-200" : "border-transparent"
+                className={`overflow-hidden rounded-2xl border bg-white transition-colors ${
+                  isSelected ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-300"
                 }`}
               >
                 {/* Card Header */}
-                <div className={`bg-gradient-to-r ${config.gradient} p-6 text-white`}>
-                  <div className="flex items-center justify-between mb-3">
+                <div className="border-b border-slate-100 px-5 py-4">
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="bg-white/20 backdrop-blur-sm p-3 rounded-2xl">
-                        <Icon size={28} />
+                      <div className={`rounded-xl p-2.5 ${config.iconTone}`}>
+                        <Icon size={21} />
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold">{config.label}</h3>
-                        <p className="text-sm text-white/80">{quote.carrier}</p>
+                        <h3 className="text-base font-bold text-slate-900">{config.label}</h3>
+                        <p className="mt-0.5 text-sm text-slate-500">{quote.carrier}</p>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Card Body */}
-                <div className="p-6">
+                <div className="p-5">
                   {/* Price */}
-                  <div className="mb-6 text-center">
-                    <div className="text-4xl font-bold text-gray-800 mb-1">
+                  <div className="mb-5">
+                    <div className="mb-1 text-3xl font-bold tracking-tight text-slate-950">
                       ${quote.fee}
-                      <span className="text-lg text-gray-500 ml-1">{quote.currency}</span>
+                      <span className="ml-1 text-base font-semibold text-slate-500">{quote.currency}</span>
                     </div>
-                    <p className="text-sm text-gray-500">배송비</p>
+                    <p className="text-xs text-slate-500">배송비</p>
                   </div>
 
                   {/* Delivery Time */}
-                  <div className="flex items-center justify-center gap-2 mb-4 bg-gray-50 rounded-2xl py-3">
-                    <Clock size={18} className="text-gray-600" />
-                    <span className="font-semibold text-gray-700">{quote.estimatedDays}</span>
+                  <div className="mb-4 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                    <Clock size={16} className="text-slate-500" />
+                    <span className="text-sm font-semibold text-slate-700">예상 배송 {quote.estimatedDays}</span>
                   </div>
 
                   {/* Status */}
                   <div className="mb-6 text-center">
                     <span
-                      className={`inline-block px-4 py-2 rounded-full text-sm font-bold ${
+                      className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${
                         quote.status === "ACCEPTED"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-yellow-100 text-yellow-700"
+                          ? "border-blue-100 bg-blue-50 text-blue-700"
+                          : "border-slate-200 bg-white text-slate-500"
                       }`}
                     >
                       {quote.status === "ACCEPTED" ? "확정됨" : "대기중"}
@@ -301,10 +296,10 @@ export function BuyerShippingQuotes() {
                   {quote.status === "PENDING" && (
                     <button
                       onClick={() => handleSelect(quote.id)}
-                      className={`w-full py-3 rounded-2xl font-bold transition-all ${
+                      className={`w-full rounded-lg py-2.5 text-sm font-semibold transition-colors ${
                         isSelected
-                          ? "bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-lg"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                          ? "bg-blue-700 text-white hover:bg-blue-800"
+                          : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
                       {isSelected ? "선택됨" : "선택하기"}
@@ -312,7 +307,7 @@ export function BuyerShippingQuotes() {
                   )}
 
                   {quote.status === "ACCEPTED" && (
-                    <div className="flex items-center justify-center gap-2 text-green-600 font-semibold">
+                    <div className="flex items-center justify-center gap-2 text-sm font-semibold text-blue-700">
                       <CheckCircle2 size={20} />
                       배송 확정 완료
                     </div>
@@ -325,25 +320,25 @@ export function BuyerShippingQuotes() {
 
         {/* 재요청 및 거절 버튼 (배송 확정 전에만) */}
         {!hasAcceptedQuote && (
-          <div className="grid grid-cols-2 gap-4 mb-6">
+          <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               onClick={handleReRequest}
-              className="bg-white hover:bg-pink-50 border-2 border-pink-200 text-pink-600 py-3 rounded-2xl font-semibold transition-all flex items-center justify-center gap-2"
+              className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
             >
               <RefreshCw size={18} />
               셀러에게 재견적 요청
             </button>
             {showRejectConfirm ? (
-              <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-3 flex gap-2">
+              <div className="flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
                 <button
                   onClick={handleReject}
-                  className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-xl font-semibold transition-colors"
+                  className="flex-1 rounded-lg bg-red-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700"
                 >
                   거절 확정
                 </button>
                 <button
                   onClick={() => setShowRejectConfirm(false)}
-                  className="flex-1 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 py-2 rounded-xl font-medium transition-colors"
+                  className="flex-1 rounded-lg border border-slate-200 bg-white py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
                 >
                   취소
                 </button>
@@ -351,7 +346,7 @@ export function BuyerShippingQuotes() {
             ) : (
               <button
                 onClick={() => setShowRejectConfirm(true)}
-                className="bg-white hover:bg-red-50 border-2 border-red-200 text-red-600 py-3 rounded-2xl font-semibold transition-all flex items-center justify-center gap-2"
+                className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
               >
                 <XCircle size={18} />
                 제안 거절
@@ -362,33 +357,33 @@ export function BuyerShippingQuotes() {
 
         {/* Tracking Number Input (appears after selection) */}
         {selectedId && selectedQuote && selectedQuote.status === "PENDING" && (
-          <div className="bg-white rounded-3xl shadow-xl p-8 border-2 border-pink-200 animate-in slide-in-from-bottom">
-            <h2 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-3">
-              <div className="bg-gradient-to-r from-pink-400 to-rose-400 p-2 rounded-xl text-white">
-                <Package size={24} />
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+            <h2 className="mb-5 flex items-center gap-3 text-lg font-bold text-slate-900">
+              <div className="rounded-lg bg-blue-50 p-2 text-blue-700">
+                <Package size={20} />
               </div>
               운송장 정보 입력
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              <div className="bg-gradient-to-r from-pink-50 to-rose-50 rounded-2xl p-4 border border-pink-200">
-                <p className="text-xs text-gray-600 mb-1">선택한 운송사</p>
-                <p className="text-lg font-bold text-gray-800">{selectedQuote.carrier}</p>
+            <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="mb-1 text-xs text-slate-500">선택한 운송사</p>
+                <p className="text-base font-bold text-slate-900">{selectedQuote.carrier}</p>
               </div>
-              <div className="bg-gradient-to-r from-pink-50 to-rose-50 rounded-2xl p-4 border border-pink-200">
-                <p className="text-xs text-gray-600 mb-1">배송비</p>
-                <p className="text-lg font-bold text-pink-600">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="mb-1 text-xs text-slate-500">배송비</p>
+                <p className="text-base font-bold text-slate-950">
                   ${selectedQuote.fee} {selectedQuote.currency}
                 </p>
               </div>
-              <div className="bg-gradient-to-r from-pink-50 to-rose-50 rounded-2xl p-4 border border-pink-200">
-                <p className="text-xs text-gray-600 mb-1">배송 기간</p>
-                <p className="text-lg font-bold text-gray-800">{selectedQuote.estimatedDays}</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="mb-1 text-xs text-slate-500">배송 기간</p>
+                <p className="text-base font-bold text-slate-900">{selectedQuote.estimatedDays}</p>
               </div>
             </div>
 
             <div className="mb-6">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+              <label className="mb-2 block text-sm font-semibold text-slate-700">
                 운송장 번호 (Tracking Number)
               </label>
               <input
@@ -396,17 +391,17 @@ export function BuyerShippingQuotes() {
                 placeholder="운송장 번호를 입력하세요"
                 value={trackingNo}
                 onChange={(e) => setTrackingNo(e.target.value)}
-                className="w-full px-4 py-3 border-2 border-pink-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-pink-300 focus:border-transparent transition-all"
+                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <button
               onClick={handleConfirm}
               disabled={!trackingNo}
-              className={`w-full py-4 rounded-2xl font-bold text-lg transition-all flex items-center justify-center gap-2 ${
+              className={`flex w-full items-center justify-center gap-2 rounded-lg py-3.5 text-sm font-bold transition-colors ${
                 trackingNo
-                  ? "bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-lg hover:shadow-xl hover:from-pink-500 hover:to-rose-500"
-                  : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  ? "bg-blue-700 text-white hover:bg-blue-800"
+                  : "cursor-not-allowed bg-slate-200 text-slate-400"
               }`}
             >
               <CheckCircle2 size={24} />
