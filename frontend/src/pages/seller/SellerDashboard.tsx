@@ -231,7 +231,7 @@
             {
                 label: "이의제기", count: disputes.length,
                 icon: <Scale size={16}/>,
-                href: "/disputes",
+                href: "/seller/disputes",
                 urgent: disputes.filter((d) => d.status === "RECEIVED").length,
                 urgentLabel: "처리 필요",
             },
