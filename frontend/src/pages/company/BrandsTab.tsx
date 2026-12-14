@@ -11,13 +11,13 @@ import { PanelCard, Toast, inputCls } from "./shared";
 const MOCK_BRANDS: Brand[] = [
   {
     brand_id: 1, company_id: 1,
-    brand_name: "르솔레이유",
+    brand_name: "ATELIER ROWEN",
     brand_logo_url: null,
     created_at: "2024.01.15", updated_at: "2024.01.15",
   },
   {
     brand_id: 2, company_id: 1,
-    brand_name: "모아패션",
+    brand_name: "MONO DAILY",
     brand_logo_url: null,
     created_at: "2024.03.02", updated_at: "2024.06.10",
   },
@@ -411,7 +411,7 @@ export function BrandsTab() {
 
       {/* Upload guide */}
       <PanelCard title="브랜드 로고 가이드" icon={<Upload size={13} />}>
-        <div className="grid grid-cols-3 gap-4 text-xs text-muted-foreground">
+        <div className="grid grid-cols-1 gap-2 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-4">
           <div className="space-y-1">
             <p className="font-semibold text-foreground">권장 포맷</p>
             <p>PNG (투명 배경) 또는 SVG</p>

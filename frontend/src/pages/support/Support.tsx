@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {ChevronDown, ChevronUp, Clock, Mail, MessageSquare, Phone, Send} from "lucide-react";
+import {ArrowRight, ChevronDown, ChevronUp, CircleHelp, Headset, MessageCircle, ShieldCheck} from "lucide-react";
 import {Link} from "react-router";
 
 // ── 데이터 ────────────────────────────────────────────────────────────────────
@@ -56,14 +56,6 @@ const faqs = [
     },
 ];
 
-const announcements = [
-    {date: "2024.07.01", tag: "서비스", title: "셀러 취급 카테고리 다중 선택 기능 업데이트", important: true},
-    {date: "2024.06.20", tag: "시스템", title: "7월 4일 정기 점검 예정 (새벽 02:00–04:00)", important: false},
-    {date: "2024.06.15", tag: "정책", title: "B2B 거래 표준 약관 개정 안내 (2024.07.01 시행)", important: true},
-    {date: "2024.06.05", tag: "이벤트", title: "신규 셀러 입점 수수료 3개월 면제 프로모션", important: true},
-    {date: "2024.05.28", tag: "서비스", title: "소싱 요청 매칭 알고리즘 개선 안내", important: false},
-];
-
 const CATEGORIES_FAQ = ["전체", "계정·가입", "셀러", "바이어", "거래·결제"] as const;
 type FaqCategory = typeof CATEGORIES_FAQ[number];
 
@@ -72,273 +64,111 @@ type FaqCategory = typeof CATEGORIES_FAQ[number];
 export function Support() {
     const [openFaq, setOpenFaq] = useState<number | null>(null);
     const [faqCat, setFaqCat] = useState<FaqCategory>("전체");
-    const [form, setForm] = useState({name: "", email: "", category: "", message: ""});
-    const [submitted, setSubmitted] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
 
     const filteredFaqs = faqCat === "전체"
         ? faqs
         : faqs.filter((f) => f.category === faqCat);
 
-    const handleSubmit = async () => {
-        if (!form.name || !form.email || !form.category || !form.message) return;
-        setSubmitting(true);
-        // TODO: POST /api/support/inquiries
-        await new Promise((r) => setTimeout(r, 800));
-        setSubmitting(false);
-        setSubmitted(true);
-    };
-
     return (
-        <div className="font-[Inter,sans-serif]">
-
-            {/* Hero */}
-            <div className="bg-gradient-to-r from-[#1a1a2e] to-[#0d1f0d] text-white py-14">
-                <div className="max-w-[1280px] mx-auto px-6">
-                    <span
-                        className="inline-block bg-primary text-white text-xs font-semibold px-3 py-1 rounded-full mb-4 tracking-wider uppercase">
-                        고객센터
-                    </span>
-                    <h1 className="text-4xl font-bold mb-3">무엇을 도와드릴까요?</h1>
-                    <p className="text-white/60 text-sm">
-                        StyleHub 전담 상담팀이 평일 09:00–18:00 운영 중입니다.
-                    </p>
+        <div className="min-h-[70vh] bg-[#f7f8fc] font-[Inter,sans-serif] text-slate-900">
+            <section className="relative overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#eef4ff] via-white to-[#f8faff]">
+                <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_auto] lg:py-20">
+                    <div className="relative z-10">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-3 py-1.5 text-xs font-bold tracking-wide text-blue-700">
+                            <Headset size={14}/> STYLEHUB SUPPORT
+                        </span>
+                        <h1 className="mt-5 max-w-2xl text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-5xl">
+                            거래에 필요한 답을<br className="hidden sm:block"/> 빠르게 찾아보세요.
+                        </h1>
+                        <p className="mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+                            가입부터 상품 소싱, 주문과 거래까지<br className="hidden sm:block"/> StyleHub 이용에 필요한 도움을 모았습니다.
+                        </p>
+                    </div>
+                    <div className="relative z-10 hidden w-[260px] rounded-3xl border border-white bg-white/85 p-6 shadow-[0_20px_60px_rgba(37,82,160,0.10)] lg:block">
+                        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-700"><CircleHelp size={24}/></div>
+                        <p className="mt-5 text-lg font-bold text-slate-950">필요한 안내를 한곳에서</p>
+                        <p className="mt-2 text-sm leading-6 text-slate-500">FAQ에서 답을 찾거나 1:1 문의로 상담을 이어가세요.</p>
+                        <Link to="/support/inquiry" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-700 hover:text-blue-900">
+                            문의 내역 보기 <ArrowRight size={15}/>
+                        </Link>
+                    </div>
+                    <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 h-96 w-96 rounded-full bg-blue-200/30 blur-3xl" />
                 </div>
-            </div>
+            </section>
 
-            <div className="max-w-[1280px] mx-auto px-6 py-10">
-
-                {/* 연락처 카드 */}
-                <div className="grid grid-cols-3 gap-4 mb-8">
+            <div className="mx-auto max-w-[1240px] px-5 py-8 sm:px-8 sm:py-12">
+                <div className="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
                     {[
-                        {
-                            icon: <Phone size={26}/>,
-                            title: "전화 상담",
-                            detail: "1588-0000",
-                            sub: "평일 09:00–18:00",
-                            action: "전화하기"
-                        },
-                        {
-                            icon: <MessageSquare size={26}/>,
-                            title: "1:1 채팅",
-                            detail: "실시간 상담",
-                            sub: "평균 응답 5분 이내",
-                            action: "채팅 시작",
-                            to: "/support/inquiry"
-                        },
-                        {
-                            icon: <Mail size={26}/>,
-                            title: "이메일 문의",
-                            detail: "help@stylehub.kr",
-                            sub: "24시간 접수 · 1영업일 내 답변",
-                            action: "메일 보내기"
-                        },
-                    ].map((c) => (
-                        <div key={c.title}
-                             className="bg-white border border-border rounded-xl p-6 text-center hover:border-primary hover:shadow-md transition-all group">
-                            <div
-                                className="text-primary mx-auto mb-3 inline-block group-hover:scale-110 transition-transform">
-                                {c.icon}
-                            </div>
-                            <h3 className="font-semibold text-foreground mb-1 text-sm">{c.title}</h3>
-                            <div className="text-base font-bold text-primary mb-1">{c.detail}</div>
-                            <div className="text-xs text-muted-foreground flex items-center justify-center gap-1 mb-4">
-                                <Clock size={11}/> {c.sub}
-                            </div>
-                            {c.to ? (
-                                <Link
-                                    to={c.to}
-                                    className="block text-center border border-primary text-primary hover:bg-primary hover:text-white text-xs px-5 py-2 rounded-lg font-semibold transition-colors w-full"
-                                >
-                                    {c.action}
-                                </Link>
-                            ) : (
-                                <button
-                                    className="border border-primary text-primary hover:bg-primary hover:text-white text-xs px-5 py-2 rounded-lg font-semibold transition-colors w-full"
-                                >
-                                    {c.action}
-                                </button>
-                            )}
-                        </div>
+                        {icon: <CircleHelp size={20}/>, label: "자주 묻는 질문", detail: "주제별 답변을 확인하세요", to: "#faq"},
+                        {icon: <MessageCircle size={20}/>, label: "1:1 문의 작성", detail: "담당자에게 문의를 남기세요", to: "/support/inquiry"},
+                        {icon: <ShieldCheck size={20}/>, label: "문의 내역 확인", detail: "진행 중인 상담을 이어가세요", to: "/support/inquiry"},
+                    ].map((item) => (
+                        <Link key={item.label} to={item.to} className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_28px_rgba(24,45,84,0.035)] transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-6">
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 transition group-hover:bg-blue-700 group-hover:text-white">{item.icon}</span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-bold text-slate-900">{item.label}</span>
+                                <span className="mt-1 block text-xs text-slate-500">{item.detail}</span>
+                            </span>
+                            <ArrowRight size={16} className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-700"/>
+                        </Link>
                     ))}
                 </div>
 
-                <div className="max-w-[1280px] mx-auto">
-
-                    {/* 공지사항 */}
+                <div id="faq" className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
                     <section>
-                        <h2 className="text-2xl font-bold text-foreground mb-5">공지사항</h2>
-                        <div className="bg-white border border-border rounded-xl overflow-hidden">
-                            {announcements.map((a, i) => (
-                                <div
-                                    key={i}
-                                    className="flex items-center gap-4 px-5 py-4 border-b border-muted last:border-0 hover:bg-secondary transition-colors cursor-pointer"
-                                >
-                                    <span
-                                        className="text-xs text-muted-foreground font-mono w-24 shrink-0">{a.date}</span>
-                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${
-                                        a.important
-                                            ? "bg-primary/10 text-primary border border-primary/20"
-                                            : "bg-muted text-muted-foreground"
-                                    }`}>
-                                    {a.tag}
-                                </span>
-                                    <span
-                                        className="text-sm text-foreground hover:text-primary transition-colors flex-1">
-                                    {a.title}
-                                </span>
-                                    {a.important && (
-                                        <span className="text-[10px] text-primary font-bold shrink-0">중요</span>
-                                    )}
-                                </div>
-                            ))}
+                        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Help center</p>
+                                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">자주 묻는 질문</h2>
+                            </div>
+                            <span className="text-xs text-slate-500">총 {filteredFaqs.length}개 안내</span>
                         </div>
-                    </section>
-                </div>
 
-                {/* FAQ + 문의 폼 */}
-                <div className="grid grid-cols-[1fr_380px] gap-8 mb-14 py-3 my-10">
-
-                    {/* FAQ */}
-                    <section>
-                        <h2 className="text-2xl font-bold text-foreground mb-5">자주 묻는 질문</h2>
-
-                        {/* 카테고리 탭 */}
-                        <div className="flex gap-2 mb-5 flex-wrap">
+                        <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
                             {CATEGORIES_FAQ.map((cat) => (
                                 <button
                                     key={cat}
-                                    onClick={() => {
-                                        setFaqCat(cat);
-                                        setOpenFaq(null);
-                                    }}
-                                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-                                        faqCat === cat
-                                            ? "bg-primary text-white"
-                                            : "bg-muted text-muted-foreground hover:bg-secondary"
-                                    }`}
+                                    type="button"
+                                    onClick={() => { setFaqCat(cat); setOpenFaq(null); }}
+                                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${faqCat === cat ? "bg-blue-700 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"}`}
                                 >
                                     {cat}
                                 </button>
                             ))}
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                             {filteredFaqs.map((faq, i) => (
-                                <div key={i} className="bg-white border border-border rounded-xl overflow-hidden">
+                                <article key={faq.q} className={`overflow-hidden rounded-2xl border bg-white transition ${openFaq === i ? "border-blue-200 shadow-[0_10px_30px_rgba(37,82,160,0.06)]" : "border-slate-200"}`}>
                                     <button
+                                        type="button"
+                                        aria-expanded={openFaq === i}
                                         onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                                        className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-secondary transition-colors"
+                                        className="flex w-full items-center justify-between gap-4 px-4 py-5 text-left transition hover:bg-slate-50/80 sm:px-6"
                                     >
-                                        <div className="flex items-center gap-2 pr-4">
-                                            <span
-                                                className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold shrink-0">
-                                                {faq.category}
-                                            </span>
-                                            <span className="font-medium text-foreground text-sm">{faq.q}</span>
-                                        </div>
-                                        {openFaq === i
-                                            ? <ChevronUp size={15} className="text-primary shrink-0"/>
-                                            : <ChevronDown size={15} className="text-muted-foreground shrink-0"/>
-                                        }
+                                        <span className="flex min-w-0 items-center gap-3">
+                                            <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{faq.category}</span>
+                                            <span className="text-sm font-semibold leading-6 text-slate-800">{faq.q}</span>
+                                        </span>
+                                        {openFaq === i ? <ChevronUp size={18} className="shrink-0 text-blue-700"/> : <ChevronDown size={18} className="shrink-0 text-slate-400"/>}
                                     </button>
                                     {openFaq === i && (
-                                        <div
-                                            className="px-5 pb-4 text-sm text-muted-foreground leading-relaxed border-t border-muted pt-3">
-                                            {faq.a}
-                                        </div>
+                                        <div className="border-t border-slate-100 px-4 pb-5 pt-4 text-sm leading-7 text-slate-600 sm:px-6 sm:pl-[5.5rem]">{faq.a}</div>
                                     )}
-                                </div>
+                                </article>
                             ))}
                         </div>
                     </section>
 
-                    {/* 1:1 문의 폼 */}
-                    <section className="bg-white border border-border rounded-xl p-6 self-start sticky top-6">
-                        <h2 className="text-lg font-bold text-foreground mb-1">1:1 문의하기</h2>
-                        <p className="text-xs text-muted-foreground mb-5">1영업일 내 이메일로 답변드립니다.</p>
-
-                        {submitted ? (
-                            <div className="text-center py-10">
-                                <div className="text-4xl mb-3">✅</div>
-                                <p className="font-semibold text-foreground mb-1">문의가 접수되었습니다</p>
-                                <p className="text-xs text-muted-foreground">
-                                    1영업일 내 <span className="text-primary font-medium">{form.email}</span>로 답변드리겠습니다.
-                                </p>
-                                <button
-                                    onClick={() => {
-                                        setSubmitted(false);
-                                        setForm({name: "", email: "", category: "", message: ""});
-                                    }}
-                                    className="mt-5 text-xs text-primary hover:underline"
-                                >
-                                    새 문의 작성
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="space-y-3.5">
-                                {[
-                                    {label: "이름", type: "text", key: "name", placeholder: "홍길동"},
-                                    {label: "이메일", type: "email", key: "email", placeholder: "your@company.com"},
-                                ].map(({label, type, key, placeholder}) => (
-                                    <div key={key}>
-                                        <label
-                                            className="block text-xs font-semibold text-muted-foreground mb-1.5">{label}</label>
-                                        <input
-                                            type={type}
-                                            value={form[key as keyof typeof form]}
-                                            onChange={(e) => setForm({...form, [key]: e.target.value})}
-                                            placeholder={placeholder}
-                                            className="w-full border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary transition-colors"
-                                        />
-                                    </div>
-                                ))}
-
-                                <div>
-                                    <label className="block text-xs font-semibold text-muted-foreground mb-1.5">문의
-                                        유형</label>
-                                    <select
-                                        value={form.category}
-                                        onChange={(e) => setForm({...form, category: e.target.value})}
-                                        className="w-full border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary bg-white"
-                                    >
-                                        <option value="">선택하세요</option>
-                                        <option>계정·가입 문의</option>
-                                        <option>셀러 입점·정산</option>
-                                        <option>바이어 소싱·주문</option>
-                                        <option>거래 분쟁</option>
-                                        <option>세금계산서</option>
-                                        <option>기타</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-xs font-semibold text-muted-foreground mb-1.5">문의
-                                        내용</label>
-                                    <textarea
-                                        value={form.message}
-                                        onChange={(e) => setForm({...form, message: e.target.value})}
-                                        placeholder="문의 내용을 상세히 입력해주세요."
-                                        rows={5}
-                                        className="w-full border border-border rounded-lg px-3 py-2.5 text-sm outline-none focus:border-primary transition-colors resize-none"
-                                    />
-                                </div>
-
-                                <button
-                                    onClick={handleSubmit}
-                                    disabled={!form.name || !form.email || !form.category || !form.message || submitting}
-                                    className="w-full bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed text-white py-2.5 rounded-lg font-semibold text-sm transition-colors flex items-center justify-center gap-2"
-                                >
-                                    {submitting ? (
-                                        <span
-                                            className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"/>
-                                    ) : (
-                                        <><Send size={14}/> 문의 제출</>
-                                    )}
-                                </button>
-                            </div>
-                        )}
-                    </section>
+                    <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_8px_28px_rgba(24,45,84,0.035)] lg:sticky lg:top-6">
+                        <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><Headset size={21}/></span>
+                        <h2 className="mt-4 text-lg font-bold text-slate-950">원하는 답을 찾지 못했나요?</h2>
+                        <p className="mt-2 text-sm leading-6 text-slate-500">1:1 문의에서 상담을 시작하거나 이전 문의에 이어서 답변을 확인할 수 있어요.</p>
+                        <Link to="/support/inquiry" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800">
+                            1:1 문의로 이동 <ArrowRight size={16}/>
+                        </Link>
+                        <div className="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">계정, 상품, 주문, 배송, 결제 관련 문의를 남길 수 있습니다.</div>
+                    </aside>
                 </div>
             </div>
         </div>

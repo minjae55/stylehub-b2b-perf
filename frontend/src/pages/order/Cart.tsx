@@ -179,27 +179,30 @@ function calculateShippingFee(selectedItems: CartItem[]) {
 export function Cart() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const isSellerDemo = import.meta.env.DEV && searchParams.get("demo") === "preview";
+  const isPreview = import.meta.env.DEV && searchParams.get("demo") === "preview";
   const [items, setItems] = useState<CartItem[]>([]);
   const [tab, setTab] = useState<CartTab>("BULK");
   const [selected, setSelected] = useState<number[]>([]);
   const [selectedSample, setSelectedSample] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [addingSampleOptionId, setAddingSampleOptionId] = useState<number | null>(null);
   const [updatingQuantityIds, setUpdatingQuantityIds] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const loadCart = async () => {
+      setIsLoading(true);
+      setErrorMessage("");
       try {
-        if (isSellerDemo) {
+        if (isPreview) {
           setItems(cartPreviewItems);
           setSelected(cartPreviewItems.filter((item) => item.cartType === "NORMAL").map((item) => item.cartItemId));
           setSelectedSample(cartPreviewItems.filter((item) => item.cartType === "SAMPLE").map((item) => item.cartItemId));
           return;
         }
 
-        const response = await api.get<CartApiItem[]>("/carts");
+        const response = await api.get<CartApiItem[]>("/carts", { timeout: 15_000 });
         const cartItems = mapCartApiItems(response);
         setItems(cartItems);
         setSelected(
@@ -213,20 +216,25 @@ export function Cart() {
             .map((item) => item.cartItemId)
         );
       } catch (error) {
-        const apiError = error as { response?: { status?: number; data?: unknown } };
+        const apiError = error as { code?: string; response?: { status?: number; data?: unknown } };
         console.error(
           "장바구니 조회 실패",
           apiError.response?.status,
           JSON.stringify(apiError.response?.data),
         );
-        setErrorMessage("장바구니를 불러오지 못했습니다. 다시 시도해주세요.");
+        const isTimeout = ["ECONNABORTED", "ETIMEDOUT"].includes(apiError.code ?? "");
+        setErrorMessage(
+          isTimeout
+            ? "장바구니 응답이 지연되고 있어요. 서버 연결을 확인한 뒤 다시 시도해주세요."
+            : "장바구니를 불러오지 못했습니다. 로그인 상태와 서버 연결을 확인해주세요."
+        );
       } finally {
         setIsLoading(false);
       }
     };
 
     void loadCart();
-  }, [isSellerDemo]);
+  }, [isPreview, loadAttempt]);
 
   const bulkItems = items.filter((item) => item.cartType === "NORMAL");
   const sampleItems = items.filter((item) => item.cartType === "SAMPLE");
@@ -274,7 +282,7 @@ export function Cart() {
 
     if (nextQuantity < 1) return;
 
-    if (isSellerDemo) {
+    if (isPreview) {
       setItems((prev) =>
         prev.map((cartItem) =>
           cartItem.cartItemId === id
@@ -359,7 +367,7 @@ export function Cart() {
   };
 
   const removeItem = async (id: number) => {
-    if (isSellerDemo) {
+    if (isPreview) {
       removeItemFromState(id);
       return;
     }
@@ -381,7 +389,7 @@ export function Cart() {
   const handleAddSample = async (item: CartItem) => {
     if (!item.sampleAvailable || addingSampleOptionId !== null) return;
 
-    if (isSellerDemo) {
+    if (isPreview) {
       const sampleItem: CartItem = {
         ...item,
         cartItemId: item.cartItemId - 1000,
@@ -463,6 +471,13 @@ export function Cart() {
         <div className="mx-auto max-w-[1180px] rounded-3xl border border-rose-100 bg-white px-6 py-16 text-center shadow-[0_16px_48px_rgba(24,45,84,0.06)]">
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-rose-50"><AlertCircle size={28} className="text-rose-500" /></div>
           <h1 className="text-lg font-bold text-slate-950">{errorMessage}</h1>
+          <button
+            type="button"
+            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-700 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
+          >
+            다시 불러오기
+          </button>
         </div>
       </div>
     );
@@ -499,7 +514,7 @@ export function Cart() {
     const cartItemIds = selectedItems.map((item) => item.cartItemId);
     if (cartItemIds.length === 0) return;
 
-    if (isSellerDemo) {
+    if (isPreview) {
       return;
     }
 
@@ -535,18 +550,6 @@ export function Cart() {
           </div>
         </div>
 
-        {tab === "BULK" && sampleItems.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setTab("SAMPLE")}
-            className="mb-5 flex w-full items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3.5 text-left text-sm text-slate-800 transition hover:border-blue-200"
-          >
-            <FlaskConical size={16} className="shrink-0 text-blue-600" />
-            <span className="font-semibold">샘플 주문 상품 {sampleItems.length}개가 담겨 있습니다.</span>
-            <span className="ml-auto text-xs font-semibold text-blue-600">확인하기</span>
-          </button>
-        )}
-
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
           <main className="space-y-4">
             {tab === "BULK" ? (
@@ -567,7 +570,6 @@ export function Cart() {
                   const freeShippingThreshold = group.items[0]?.freeShippingThreshold ?? 0;
                   const qualifiesForFreeShipping =
                     freeShippingThreshold > 0 && sellerSubtotal >= freeShippingThreshold;
-                  const amountUntilFreeShipping = Math.max(0, freeShippingThreshold - sellerSubtotal);
                   const showSellerGroup = group.sellerId != null;
 
                   return (
@@ -597,19 +599,9 @@ export function Cart() {
                               선택 합계 <strong className="font-bold text-slate-800">{formatPrice(sellerSubtotal)}</strong>
                             </p>
                           </div>
-                          <div
-                            className={`inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-xs font-bold sm:self-auto ${
-                              qualifiesForFreeShipping
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-amber-50 text-amber-700"
-                            }`}
-                          >
-                            <Truck size={14} />
-                            {qualifiesForFreeShipping
-                              ? "무료배송 적용"
-                              : freeShippingThreshold > 0
-                                ? `${formatPrice(amountUntilFreeShipping)} 추가 시 무료배송`
-                                : `배송비 ${formatPrice(shippingFee)}`}
+                          <div className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-slate-500 sm:self-auto">
+                            <Truck size={14} className="text-slate-400" />
+                            {qualifiesForFreeShipping ? "무료배송" : `배송비 ${formatPrice(shippingFee)}`}
                           </div>
                           </div>
                         </div>
@@ -660,7 +652,7 @@ export function Cart() {
 
           <OrderSummary
             tab={tab}
-            isPreview={isSellerDemo}
+            isPreview={isPreview}
             count={currentCount}
             subtotal={currentSubtotal}
             shipping={currentShipping}
@@ -841,7 +833,7 @@ function CartProductCard({
                     type="button"
                     onClick={onAddSample}
                     disabled={sampleAdded || isAddingSample}
-                    className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 text-xs font-bold text-amber-700 transition hover:border-amber-400 hover:bg-amber-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+                    className="inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:border-blue-100 disabled:bg-blue-50 disabled:text-blue-600"
                   >
                     {isAddingSample ? (
                       <Loader2 size={11} className="animate-spin" />
@@ -850,7 +842,7 @@ function CartProductCard({
                     ) : (
                       <FlaskConical size={11} />
                     )}
-                    {isAddingSample ? "추가 중" : sampleAdded ? "샘플 담김" : "샘플 주문 담기"}
+                    {isAddingSample ? "추가 중" : sampleAdded ? "샘플 추가됨" : "샘플 요청"}
                   </button>
                 )}
               </div>
@@ -905,31 +897,25 @@ function CartProductCard({
           </div>
 
           {moqShortfall && (
-            <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
-              <AlertCircle size={12} />
-              최소 주문 수량 {item.moq.toLocaleString()}벌 이상부터 주문할 수 있습니다.
+            <div className="mt-3 rounded-lg bg-amber-50/70 px-3 py-2 text-xs font-medium leading-5 text-amber-800">
+              최소 주문 수량은 {item.moq.toLocaleString()}벌이에요. 이 수량 이상으로 올려 주세요.
             </div>
           )}
 
           {stockShortfall && (
-            <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
-              <AlertCircle size={12} />
-              현재 재고보다 {(item.quantity - item.stockQuantity).toLocaleString()}개 더 담았습니다.
-              재고는 {item.stockQuantity.toLocaleString()}개이며, 수량을 조정하기 전에는 주문할 수 없습니다.
+            <div className="mt-3 rounded-lg bg-rose-50/70 px-3 py-2 text-xs font-medium leading-5 text-rose-700">
+              현재 재고는 {item.stockQuantity.toLocaleString()}개예요. 수량을 줄이면 주문할 수 있어요.
             </div>
           )}
 
           {sampleLimitExceeded && (
-            <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
-              <AlertCircle size={12} />
-              샘플은 최대 {sampleMaxQuantity.toLocaleString()}개까지 주문할 수 있습니다.
+            <div className="mt-3 rounded-lg bg-amber-50/70 px-3 py-2 text-xs font-medium leading-5 text-amber-800">
+              샘플은 최대 {sampleMaxQuantity.toLocaleString()}개까지 요청할 수 있어요. 수량을 줄여 주세요.
             </div>
           )}
 
-          {isSample && (
-            <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-              샘플 옵션: {item.optionLabel}
-            </div>
+          {isSample && !sampleLimitExceeded && (
+            <p className="mt-2 text-xs text-slate-400">샘플은 {sampleMaxQuantity.toLocaleString()}개까지 요청할 수 있어요.</p>
           )}
         </div>
       </div>
@@ -1143,10 +1129,6 @@ function OrderSummary({
 }) {
   const isSample = tab === "SAMPLE";
   const shippingText = shipping === 0 ? "무료" : formatPrice(shipping);
-  const shippingDescription =
-    shipping === 0
-      ? "무료 배송 조건이 적용되었습니다."
-      : "판매사별 배송비가 합산되어 결제 예정 금액에 포함됩니다.";
 
   return (
     <aside className="lg:sticky lg:top-6 lg:self-start">
@@ -1162,20 +1144,7 @@ function OrderSummary({
 
         <div className="space-y-3 border-b border-slate-100 pb-4 text-sm">
           <SummaryRow label={isSample ? "샘플 상품 금액" : "상품 금액"} value={formatPrice(subtotal)} />
-          <SummaryRow label="국내 배송비" value={shippingText} />
-
-          <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-blue-800">
-                <Truck size={14} />
-                배송비
-              </div>
-              {shipping > 0 && (
-                <span className="text-sm font-black text-blue-900">{shippingText}</span>
-              )}
-            </div>
-            <p className="mt-1 text-xs leading-5 text-blue-700">{shippingDescription}</p>
-          </div>
+          <SummaryRow label="판매처별 배송비" value={shippingText} />
         </div>
 
         <div className="flex items-end justify-between border-b border-slate-100 py-5">
@@ -1199,7 +1168,7 @@ function OrderSummary({
             disabled
             className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-3 text-sm font-bold text-slate-400"
           >
-            {isPreview ? "실제 상품 주문은 로그인 후 가능" : "주문하기"}
+            {isPreview ? "미리보기 전용" : "주문하기"}
             <ArrowRight size={16} />
           </button>
         ) : (
@@ -1211,6 +1180,12 @@ function OrderSummary({
             {isSample ? "샘플 주문하기" : "주문하기"}
             <ArrowRight size={16} />
           </button>
+        )}
+
+        {isPreview && (
+          <p className="mt-2 text-center text-xs leading-5 text-slate-400">
+            미리보기에서는 주문 단계로 이동하지 않습니다.
+          </p>
         )}
 
         <Link

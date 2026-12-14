@@ -1,6 +1,7 @@
 import {type ReactNode, useEffect, useMemo, useState} from "react";
 import {Link, useNavigate, useSearchParams} from "react-router";
 import api from "@/api/axios";
+import { orderThemeStyle } from "./orderTheme";
 import {
   AlertCircle,
   CheckCircle,
@@ -234,25 +235,25 @@ const statusConfig: Record<
   },
   PREPARING: {
     label: "출고 준비",
-    tone: "border-sky-200 bg-sky-50 text-sky-700",
+    tone: "border-blue-200 bg-blue-50 text-blue-700",
     icon: <Package size={13} />,
     group: "progress",
   },
   SHIPPED: {
     label: "배송 중",
-    tone: "border-sky-200 bg-sky-50 text-sky-700",
+    tone: "border-indigo-200 bg-indigo-50 text-indigo-700",
     icon: <Truck size={13} />,
     group: "progress",
   },
   DELIVERED: {
     label: "배송 완료",
-    tone: "border-green-200 bg-green-50 text-green-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={13} />,
     group: "done",
   },
   COMPLETED: {
     label: "거래 완료",
-    tone: "border-green-200 bg-green-50 text-green-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={13} />,
     group: "done",
   },
@@ -264,7 +265,7 @@ const statusConfig: Record<
   },
   DISPUTE: {
     label: "이의 제기",
-    tone: "border-rose-200 bg-rose-50 text-rose-700",
+    tone: "border-red-200 bg-red-50 text-red-700",
     icon: <AlertCircle size={13} />,
     group: "issue",
   },
@@ -1050,14 +1051,14 @@ const handleOpenDispute = async (order: Order) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50" style={orderThemeStyle}>
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-sm font-bold text-blue-700">
+            <p className="text-xs font-extrabold tracking-[0.12em] text-blue-700">
               {role === "SELLER" ? "셀러 주문 관리" : "구매 관리"}
             </p>
-            <h1 className="mt-1 text-2xl font-black text-slate-950">주문 관리</h1>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">주문 관리</h1>
             <p className="mt-1 text-sm text-slate-500">
               일반 주문, 샘플 주문, 소싱 주문의 진행 상태와 필요한 처리 항목을 함께 관리합니다.
             </p>
@@ -1065,7 +1066,7 @@ const handleOpenDispute = async (order: Order) => {
           <div className="flex items-center gap-3">
             <Link
               to="/cart"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.18)] transition hover:bg-blue-700"
             >
               <Package size={15} />
               주문 하기
@@ -1098,7 +1099,7 @@ const handleOpenDispute = async (order: Order) => {
               key={stat.label}
               type="button"
               onClick={() => setActiveFilter(stat.filter)}
-              className={`rounded-lg border-y border-slate-200 bg-white px-4 py-4 text-left transition sm:border sm:shadow-sm ${
+              className={`rounded-2xl border border-slate-200/80 bg-white px-4 py-4 text-left shadow-[0_8px_24px_rgba(24,45,84,0.035)] transition ${
                 activeFilter === stat.filter
                   ? "border-b-2 border-b-blue-600"
                   : "hover:border-blue-200"
@@ -1115,7 +1116,7 @@ const handleOpenDispute = async (order: Order) => {
           ))}
         </section>
 
-        <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_8px_24px_rgba(24,45,84,0.035)]">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <select
               value={searchType}
@@ -1534,7 +1535,7 @@ function OrderCard({
             </div>
 
             <div className="flex flex-col gap-3 md:flex-row md:items-start">
-              <div className={`inline-flex w-fit items-center gap-1.5 border px-2 py-1 text-xs font-bold ${status.tone}`}>
+              <div className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.tone}`}>
                 {status.icon}
                 {status.label}
               </div>
@@ -1601,8 +1602,14 @@ function OrderCard({
             </div>
           )}
           {overviewError && (
-            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
-              {overviewError}
+            <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-red-200/80 bg-red-50/70 p-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-sm">
+                <AlertTriangle size={18} />
+              </span>
+              <div className="pt-0.5">
+                <p className="text-sm font-bold text-slate-900">{overviewError}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">잠시 후 주문을 다시 열어 확인해 주세요.</p>
+              </div>
             </div>
           )}
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -1757,7 +1764,7 @@ function OrderActions({
       )}
 
       {order.status === "CONTRACT_SIGNING" && (
-        <LinkButton to={`/buyer/orders/${order.id}/contract-sign`} icon={<PenLine size={13} />}>계약서 서명</LinkButton>
+        <LinkButton to="/buyer/contracts" icon={<PenLine size={13} />}>계약서 서명</LinkButton>
       )}
 
       {order.status === "CONTRACT_CONFIRMED" && (

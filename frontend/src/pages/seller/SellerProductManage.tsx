@@ -117,20 +117,32 @@ export function SellerProductManage() {
   });
 
   return (
-      <div className="max-w-[1100px] mx-auto px-4 py-8">
+      <div
+        className="min-h-screen bg-[#f4f7fb] px-4 py-8"
+        style={{
+          "--primary": "#2868ff",
+          "--color-primary": "#2868ff",
+          "--secondary": "#eff6ff",
+          "--color-secondary": "#eff6ff",
+          "--border": "#e2e8f0",
+          "--color-border": "#e2e8f0",
+          "--ring": "#2868ff",
+        } as React.CSSProperties}
+      >
+        <div className="mx-auto max-w-[1100px]">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#1a1a2e] via-[#16213e] to-[#0f3460] text-white rounded-lg p-6 mb-6">
+        <div className="mb-6 rounded-2xl bg-gradient-to-r from-[#14243b] to-[#2868ff] p-6 text-white shadow-sm sm:p-7">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Package size={24} />
               <div>
                 <h1 className="text-2xl font-bold">상품 관리</h1>
-                <p className="text-white/70 text-sm mt-0.5">등록된 상품을 관리하세요</p>
+                <p className="text-sm text-white/75 mt-0.5">상품 정보와 재고, 판매 상태를 관리하세요</p>
               </div>
             </div>
             <Link
                 to="/seller/products/new"
-                className="bg-white text-[#1a1a2e] hover:bg-white/90 px-4 py-2 rounded text-sm font-semibold transition-colors flex items-center gap-2"
+                className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-blue-800 transition-colors hover:bg-blue-50"
             >
               <Plus size={15} />
               새 상품 등록
@@ -139,7 +151,7 @@ export function SellerProductManage() {
         </div>
 
         {/* 검색 & 필터 */}
-        <div className="bg-white border border-border rounded-lg p-4 mb-5 flex items-center gap-4">
+        <div className="mb-5 flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex-1 relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -150,7 +162,7 @@ export function SellerProductManage() {
                 className="w-full pl-9 pr-4 py-2.5 border border-border rounded text-sm outline-none focus:border-primary transition-colors"
             />
           </div>
-          <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 overflow-x-auto">
             {(["전체", "판매중", "품절", "판매중지"] as const).map((s) => (
                 <button
                     key={s}
@@ -190,8 +202,8 @@ export function SellerProductManage() {
 
         {/* 상품 목록 */}
         {!loading && !error && (
-            <div className="bg-white border border-border rounded-lg overflow-hidden">
-              <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr] gap-4 px-5 py-3 bg-muted/50 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="grid min-w-[1120px] grid-cols-[2fr_1fr_1fr_1fr_1fr_1.5fr] gap-4 border-b border-slate-200 bg-slate-50 px-5 py-3 text-xs font-bold tracking-wide text-slate-500">
                 <span>상품</span>
                 <span>단가 / MOQ</span>
                 <span>재고</span>
@@ -206,7 +218,7 @@ export function SellerProductManage() {
                   const certSoon = isCertExpiringSoon(p.certExpiryYear, p.certExpiryMonth);
 
                   return (
-                      <div key={p.productId} className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr] gap-4 px-5 py-4 items-center hover:bg-muted/20 transition-colors">
+                      <div key={p.productId} className="grid min-w-[1120px] grid-cols-[2fr_1fr_1fr_1fr_1fr_1.5fr] items-center gap-4 px-5 py-4 transition-colors hover:bg-slate-50/80">
                         {/* 상품명 */}
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted flex-shrink-0">
@@ -267,7 +279,7 @@ export function SellerProductManage() {
                         <div className="flex items-center gap-2">
                           <Link
                               to={`/seller/products/edit/${p.productId}`}
-                              className="flex items-center gap-1 text-xs border border-border text-foreground hover:border-primary hover:text-primary px-3 py-1.5 rounded transition-colors"
+                            className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 px-2 text-[11px] text-slate-700 transition-colors hover:border-blue-600 hover:text-blue-700"
                           >
                             <Edit2 size={11} />
                             수정
@@ -275,7 +287,7 @@ export function SellerProductManage() {
                           <button
                               onClick={() => handleToggleActive(p.productId, p.isActive)}
                               disabled={togglingId === p.productId}
-                              className="flex items-center gap-1 text-xs border border-border text-foreground hover:border-yellow-500 hover:text-yellow-600 px-3 py-1.5 rounded transition-colors disabled:opacity-50"
+                              className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 px-2 text-[11px] text-slate-700 transition-colors hover:border-amber-500 hover:text-amber-700 disabled:opacity-50"
                           >
                             {p.isActive ? <PauseCircle size={11} /> : <PlayCircle size={11} />}
                             {togglingId === p.productId ? "처리 중" : p.isActive ? "판매중지" : "판매재개"}
@@ -283,7 +295,7 @@ export function SellerProductManage() {
                           <button
                               onClick={() => handleDelete(p.productId, p.productName)}
                               disabled={deletingId === p.productId}
-                              className="flex items-center gap-1 text-xs border border-border text-foreground hover:border-red-400 hover:text-red-400 px-3 py-1.5 rounded transition-colors disabled:opacity-50"
+                              className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 px-2 text-[11px] text-slate-700 transition-colors hover:border-red-400 hover:text-red-600 disabled:opacity-50"
                           >
                             <Trash2 size={11} />
                             {deletingId === p.productId ? "삭제 중" : "삭제"}
@@ -302,6 +314,7 @@ export function SellerProductManage() {
               )}
             </div>
         )}
+        </div>
       </div>
   );
 }

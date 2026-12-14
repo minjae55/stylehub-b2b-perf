@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
+import { orderThemeStyle } from "./orderTheme";
 import {
   AlertCircle,
   ArrowLeft,
@@ -423,9 +424,6 @@ export function Checkout() {
     ?? 0;
   const total = checkoutPreview?.totalAmount ?? subtotal + shipping;
   const shippingText = shipping === 0 ? "무료" : formatPrice(shipping);
-  const shippingDescription = shipping === 0
-    ? "무료 배송 조건이 적용되었습니다."
-    : "판매사별 배송비가 합산되어 결제 예정 금액에 포함됩니다.";
 
   if (isPreviewLoading) {
     return (
@@ -441,7 +439,7 @@ export function Checkout() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-xl rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-          <AlertCircle size={36} className="mx-auto mb-4 text-rose-500" />
+          <AlertCircle size={36} className="mx-auto mb-4 text-red-500" />
           <p className="text-center text-base font-black text-slate-950">
             {hasInvalidItems ? "주문할 수 없는 상품이 있습니다." : previewError}
           </p>
@@ -454,18 +452,18 @@ export function Checkout() {
                 {checkoutInvalidItems.map((item) => (
                   <div
                     key={`${item.cartItemId}-${item.reasonCode}`}
-                    className="rounded-lg border border-rose-100 bg-rose-50/60 p-4 text-left"
+                    className="rounded-lg border border-red-100 bg-red-50/60 p-4 text-left"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-slate-950">{item.productName}</p>
                         <p className="mt-1 text-xs font-semibold text-slate-500">{item.optionLabel}</p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-rose-600">
+                      <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-red-600">
                         {item.reasonCode}
                       </span>
                     </div>
-                    <p className="mt-3 text-sm font-semibold text-rose-700">{item.message}</p>
+                    <p className="mt-3 text-sm font-semibold text-red-700">{item.message}</p>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
                       <span>요청 수량 {item.requestedQuantity.toLocaleString()}개</span>
                       <span>·</span>
@@ -650,7 +648,7 @@ export function Checkout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb] px-4 py-8 sm:px-6 lg:px-10">
+    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8" style={orderThemeStyle}>
       <div className="mx-auto max-w-[1280px]">
         <Link
           to={
@@ -670,7 +668,7 @@ export function Checkout() {
               : "장바구니로 돌아가기"}
         </Link>
 
-        <header className="mb-8 border-b border-slate-200 pb-6">
+        <header className="mb-8 border-b border-slate-200/80 pb-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div>
               <div className="mb-3 inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-blue-700">
@@ -685,7 +683,7 @@ export function Checkout() {
 
         <div className="grid gap-8 lg:grid-cols-12">
           <main className="space-y-6 lg:col-span-8">
-            <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:p-6">
               <SectionTitle icon={<MapPin size={16} />} title="배송지 정보" />
               <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-4">
                 {isAddressLoading ? (
@@ -742,7 +740,7 @@ export function Checkout() {
               </div>
             </section>
 
-            <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:p-6">
               <SectionTitle icon={<CreditCard size={16} />} title="결제 방법" />
               <div className="grid gap-3 md:grid-cols-2">
                 <PaymentMethodCard
@@ -760,7 +758,7 @@ export function Checkout() {
               </div>
             </section>
 
-            <section className="rounded-lg border border-sky-200 bg-sky-50 p-5 shadow-sm sm:p-6">
+            <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-5 shadow-[0_12px_36px_rgba(24,45,84,0.04)] sm:p-6">
               <div className="mb-5 flex items-center gap-2">
                 <Truck size={17} className="text-sky-700" />
                 <h2 className="text-sm font-black uppercase tracking-[0.08em] text-sky-900">
@@ -775,7 +773,7 @@ export function Checkout() {
               </div>
             </section>
 
-            <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
               <label className="flex cursor-pointer items-start gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
                 <input
                   type="checkbox"
@@ -830,7 +828,7 @@ export function Checkout() {
           </main>
 
           <aside className="lg:col-span-4 lg:sticky lg:top-6 lg:self-start">
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_18px_48px_rgba(24,45,84,0.12)]">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
                 <h2 className="text-base font-black text-slate-950">주문 요약</h2>
                 <span className="rounded-md bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700">
@@ -868,19 +866,7 @@ export function Checkout() {
 
               <div className="space-y-3 border-t border-slate-200 bg-slate-50/70 p-5 text-sm">
                 <SummaryRow label="상품 금액" value={formatPrice(subtotal)} />
-                <SummaryRow label="국내 배송비" value={shippingText} />
-                <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-blue-700">
-                      <Truck size={14} />
-                      배송비
-                    </div>
-                    {shipping > 0 && (
-                      <span className="text-sm font-black text-blue-900">{shippingText}</span>
-                    )}
-                  </div>
-                  <p className="mt-1 text-xs leading-5 text-blue-700">{shippingDescription}</p>
-                </div>
+                <SummaryRow label="판매처별 배송비" value={shippingText} />
               </div>
 
               <div className="flex items-end justify-between border-t border-slate-200 px-5 pt-5">
@@ -1000,7 +986,7 @@ export function Checkout() {
                     />
                   </div>
                   {addressSaveError && (
-                    <p className="text-sm font-semibold text-rose-600">{addressSaveError}</p>
+                    <p className="text-sm font-semibold text-red-600">{addressSaveError}</p>
                   )}
                   <button
                     type="submit"

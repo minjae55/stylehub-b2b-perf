@@ -111,7 +111,7 @@ export function SourcingStatusStepper({ status, needSample = "N", className = ""
                                 <div className="relative mt-4 flex-1">
                                     <div className={`h-0.5 w-full transition-colors ${isDone ? "bg-primary" : "bg-border"}`} />
                                     {connectorAfterThis && isNegotiating && (
-                                        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 whitespace-nowrap rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-600">
+                                        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
                                             <MessageSquareText size={10} /> 협의 중
                                         </div>
                                     )}

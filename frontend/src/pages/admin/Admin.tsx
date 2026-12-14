@@ -47,7 +47,7 @@ export function AdminLayout() {
         <AdminHeader
             logo={
               <div className="text-xl font-bold tracking-tight flex items-center gap-1">
-                <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Style</span>
+                <span className="bg-gradient-to-r from-blue-600 to-blue-600 bg-clip-text text-transparent">Style</span>
                 <span className="text-slate-900">Hub</span>
               </div>
             }
@@ -121,8 +121,8 @@ export function Admin() {
   const quickLinks = [
     { to: "/admin/sourcing-requests", title: "소싱 요청서 관리", desc: "바이어 소싱 요청 처리", icon: FileText, color: "text-emerald-600", bg: "bg-emerald-50 group-hover:bg-emerald-100" },
     { to: "/admin/settlements", title: "결제 및 정산 관리", desc: "대금 및 수수료 처리", icon: CreditCard, color: "text-amber-600", bg: "bg-amber-50 group-hover:bg-amber-100" },
-    { to: "/admin/users", title: "회원 / 업체 관리", desc: "전체 회원 조회 및 관리", icon: Users, color: "text-indigo-600", bg: "bg-indigo-50 group-hover:bg-indigo-100" },
-    { to: "/admin/adminsupport", title: "고객 지원", desc: "고객 지원 센터 및 문의 접수", icon: MessageCircleQuestion, color: "text-rose-600", bg: "bg-rose-50 group-hover:bg-rose-100" },
+    { to: "/admin/users", title: "회원 / 업체 관리", desc: "전체 회원 조회 및 관리", icon: Users, color: "text-blue-600", bg: "bg-blue-50 group-hover:bg-blue-100" },
+    { to: "/admin/adminsupport", title: "고객 지원", desc: "고객 지원 센터 및 문의 접수", icon: MessageCircleQuestion, color: "text-blue-600", bg: "bg-blue-50 group-hover:bg-blue-100" },
     { to: "/admin/analytics", title: "통계 관리", desc: "월별 고객사 통계 분석", icon: Calendar, color: "text-blue-600", bg: "bg-blue-50 group-hover:bg-blue-100" },
   ];
 
@@ -135,7 +135,7 @@ export function Admin() {
   }
 
   return (
-      <div className="max-w-[1280px] mx-auto px-6 py-10 space-y-10 font-sans antialiased selection:bg-indigo-100">
+      <div className="max-w-[1280px] mx-auto px-6 py-10 space-y-10 font-sans antialiased selection:bg-blue-100">
 
         <div className="flex flex-col gap-1"></div>
 
@@ -169,12 +169,12 @@ export function Admin() {
           {[
             { title: "총 결제액 (GMV)", value: `₩${summary.totalGMV.toLocaleString()}`, trend: "실시간 연동 데이터", up: true, icon: DollarSign, color: "text-emerald-600", bg: "bg-emerald-50" },
             { title: "총 주문 건수", value: `${totalOrders}건`, trend: "주문 테이블 기준", up: true, icon: ShoppingBag, color: "text-blue-600", bg: "bg-blue-50" },
-            { title: "총 바이어", value: `${userStats.buyers.total}명`, trend: `+${userStats.buyers.thisMonth}명 (이번 달)`, up: true, icon: Users, color: "text-indigo-600", bg: "bg-indigo-50" },
+            { title: "총 바이어", value: `${userStats.buyers.total}명`, trend: `+${userStats.buyers.thisMonth}명 (이번 달)`, up: true, icon: Users, color: "text-blue-600", bg: "bg-blue-50" },
             { title: "평균 주문액", value: `₩${avgOrderValue ? Math.floor(avgOrderValue).toLocaleString('ko-KR') : 0}`, trend: "총액 / 총건수", up: true, icon: TrendingUp, color: "text-amber-600", bg: "bg-amber-50" },
           ].map((metric, i) => {
             const Icon = metric.icon;
             return (
-                <div key={i} className="bg-white border border-slate-200/60 rounded-xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow duration-200">
+                <div key={i} className="bg-white border border-slate-200/60 rounded-xl p-5 shadow-sm flex flex-col justify-between hover:shadow-sm transition-shadow duration-200">
                   <div className="flex items-start justify-between">
                     <div className="space-y-1">
                       <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">{metric.title}</span>
@@ -230,7 +230,7 @@ export function Admin() {
                         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md inline-block ${
                             p.status === "COMPLETED" || p.status === "완료" ? "bg-emerald-50 text-emerald-700 border border-emerald-100" :
                                 p.status === "PENDING" || p.status === "대기" ? "bg-amber-50 text-amber-700 border border-amber-100" :
-                                    "bg-teal-50 text-teal-700 border border-teal-100"
+                                    "bg-blue-50 text-blue-700 border border-blue-100"
                         }`}>
                           정산 완료
                         </span>
@@ -260,7 +260,7 @@ export function Admin() {
                     </div>
                     <div className="w-full bg-slate-100 rounded-full h-2">
                       <div
-                          className="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full transition-all duration-500 shadow-sm"
+                          className="bg-gradient-to-r from-blue-500 to-blue-500 h-full rounded-full transition-all duration-500 shadow-sm"
                           style={{ width: `${Math.min((stat.total / (summary.totalGMV || 1)) * 100 * 2, 100)}%` }}
                       />
                     </div>
@@ -278,12 +278,12 @@ export function Admin() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* 바이어 현황 */}
           <div className="bg-white border border-slate-200/70 rounded-xl shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-50/10">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-blue-50/10">
               <h2 className="font-bold text-slate-800 flex items-center gap-2 tracking-tight">
-                <Users size={18} className="text-indigo-600" />
+                <Users size={18} className="text-blue-600" />
                 바이어 현황
               </h2>
-              <div className="text-xs font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-100 shadow-sm">
+              <div className="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg border border-blue-100 shadow-sm">
                 총 {userStats.buyers.total}명 누적
               </div>
             </div>
@@ -291,7 +291,7 @@ export function Admin() {
               <div className="grid grid-cols-3 gap-2 bg-slate-50/60 p-3.5 rounded-xl border border-slate-100 text-center">
                 <div>
                   <div className="text-[11px] font-medium text-slate-400 mb-1">이번 달 신규</div>
-                  <div className="text-xl font-bold text-indigo-600 font-mono">+{userStats.buyers.thisMonth}</div>
+                  <div className="text-xl font-bold text-blue-600 font-mono">+{userStats.buyers.thisMonth}</div>
                 </div>
                 <div className="border-x border-slate-200/60">
                   <div className="text-[11px] font-medium text-slate-400 mb-1">활성 바이어</div>
@@ -330,7 +330,7 @@ export function Admin() {
                 </div>
                 <div>
                   <div className="text-[11px] font-medium text-slate-400 mb-1">전월비 증감</div>
-                  <div className="text-xl font-bold text-rose-600 font-mono flex items-center justify-center gap-0.5">
+                  <div className="text-xl font-bold text-blue-600 font-mono flex items-center justify-center gap-0.5">
                     <ArrowDown size={14} />{userStats.sellers.growth}%
                   </div>
                 </div>

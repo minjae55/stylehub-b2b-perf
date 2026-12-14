@@ -3,9 +3,9 @@ import {ArrowRight, CheckCircle} from "lucide-react";
 
 export function RegisterSuccess() {
     return (
-        <div className="text-center py-4 px-4">
-            <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle size={32} className="text-primary" />
+        <div className="mx-auto max-w-xl rounded-3xl border border-border bg-white px-6 py-10 text-center shadow-sm sm:px-10 sm:py-14">
+            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50">
+                <CheckCircle size={32} className="text-blue-600" />
             </div>
             <h2 className="text-2xl font-bold text-foreground mb-2">가입 신청이 완료되었습니다</h2>
             <p className="text-muted-foreground mb-2 max-w-md mx-auto">
@@ -17,7 +17,7 @@ export function RegisterSuccess() {
             </p>
             <Link
                 to="/"
-                className="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded font-semibold text-sm transition-colors inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-sm text-white transition-colors hover:bg-blue-700"
             >
                 홈으로 돌아가기 <ArrowRight size={16} />
             </Link>

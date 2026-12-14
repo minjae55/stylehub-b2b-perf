@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import api from "@/api/axios";
+import { orderThemeStyle } from "@/pages/order/orderTheme";
 
 type SellerOrderStatus =
   | "PENDING"
@@ -176,11 +177,11 @@ const statusConfig: Record<
   },
   PREPARING: {
     label: "출고 준비",
-    className: "border-amber-200 bg-amber-50 text-amber-700",
+    className: "border-blue-200 bg-blue-50 text-blue-700",
   },
   SHIPPED: {
     label: "배송 중",
-    className: "border-sky-200 bg-sky-50 text-sky-700",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700",
   },
   DELIVERED: {
     label: "배송 완료",
@@ -192,7 +193,7 @@ const statusConfig: Record<
   },
   DISPUTE: {
     label: "이의제기",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
+    className: "border-red-200 bg-red-50 text-red-700",
   },
   REFUNDED: {
     label: "환불 완료",
@@ -234,7 +235,7 @@ const statusGuide: Record<
   },
   DISPUTE: {
     label: "이의제기 확인 필요",
-    className: "text-rose-600",
+    className: "text-red-600",
   },
   REFUNDED: {
     label: "환불 처리 완료",
@@ -385,11 +386,11 @@ export function SellerOrders() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50" style={orderThemeStyle}>
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-sm font-bold text-primary">판매 관리</p>
+            <p className="text-sm font-bold text-blue-700">판매 관리</p>
             <h1 className="mt-1 text-2xl font-black text-slate-950">
               주문 관리
             </h1>
@@ -433,12 +434,12 @@ export function SellerOrders() {
               label: "기한 경과",
               value: counts.overdue,
               icon: <AlertTriangle size={17} />,
-              tone: "text-rose-700 bg-rose-50",
+              tone: "text-red-700 bg-red-50",
             },
           ].map((item) => (
             <div
               key={item.label}
-              className="border-y border-slate-200 bg-white px-4 py-4 sm:border sm:shadow-sm"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <p className="text-sm font-bold text-slate-500">{item.label}</p>
@@ -456,7 +457,7 @@ export function SellerOrders() {
           ))}
         </section>
 
-        <section className="border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-200 px-4 pt-4 sm:px-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex gap-1 overflow-x-auto">
@@ -467,7 +468,7 @@ export function SellerOrders() {
                     onClick={() => handleStatusFilter(filter.value)}
                     className={`h-9 shrink-0 border-b-2 px-3 text-sm font-bold transition-colors ${
                       activeStatus === filter.value
-                        ? "border-primary text-primary"
+                        ? "border-blue-600 text-blue-700"
                         : "border-transparent text-slate-500 hover:text-slate-900"
                     }`}
                   >
@@ -485,7 +486,7 @@ export function SellerOrders() {
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="주문번호 또는 상품명 검색"
-                  className="h-10 w-full border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:bg-white"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100"
                 />
               </label>
             </div>
@@ -514,7 +515,7 @@ export function SellerOrders() {
                 )}
                 {!isLoading && loadError && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-16 text-center text-sm font-semibold text-rose-600">
+                    <td colSpan={7} className="px-6 py-16 text-center text-sm font-semibold text-red-600">
                       {loadError}
                     </td>
                   </tr>
@@ -545,7 +546,7 @@ export function SellerOrders() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/seller/orders/${order.orderId}`}
-                            className="font-mono text-sm font-black text-slate-950 hover:text-primary"
+                            className="font-mono text-sm font-black text-slate-950 hover:text-blue-700"
                           >
                             {order.orderNo}
                           </Link>
@@ -580,8 +581,9 @@ export function SellerOrders() {
                       </td>
                       <td className="px-4 py-4">
                         <span
-                          className={`inline-flex border px-2 py-1 text-xs font-bold ${status.className}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.className}`}
                         >
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
                           {status.label}
                         </span>
                       </td>
@@ -591,13 +593,13 @@ export function SellerOrders() {
                       <td className="px-4 py-4">
                         <p
                           className={`text-sm font-bold ${
-                            order.isOverdue ? "text-rose-600" : "text-slate-700"
+                            order.isOverdue ? "text-red-600" : "text-slate-700"
                           }`}
                         >
                           {order.shipBy}
                         </p>
                         {order.isOverdue && (
-                          <p className="mt-1 text-xs font-bold text-rose-500">
+                          <p className="mt-1 text-xs font-bold text-red-500">
                             기한 경과
                           </p>
                         )}

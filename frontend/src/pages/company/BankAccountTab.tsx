@@ -333,10 +333,10 @@ export function BankAccountTab() {
     const verifiedCount = accounts.filter((a) => a.isVerified).length;
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
 
             {/* ── Header ── */}
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-start sm:gap-4">
                 <div>
                     <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                         <span className="text-primary"><CreditCard size={16} /></span>
@@ -360,13 +360,13 @@ export function BankAccountTab() {
 
             {/* ── Summary bar ── */}
             {accounts.length > 0 && (
-                <div className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-muted/20 overflow-hidden">
+                <div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     {[
                         { label: "등록 계좌", value: `${accounts.length}개` },
                         { label: "인증 완료", value: `${verifiedCount}개` },
                         { label: "기본 계좌", value: accounts.find((a) => a.isDefault)?.bankName ?? "-" },
                     ].map(({ label, value }) => (
-                        <div key={label} className="px-4 py-3 text-center">
+                        <div key={label} className="px-4 py-3 text-left sm:text-center">
                             <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
                             <p className="text-sm font-bold text-foreground mt-0.5">{value}</p>
                         </div>

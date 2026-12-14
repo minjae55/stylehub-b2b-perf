@@ -230,12 +230,13 @@ export function StepIndicator({
     current: number; steps: typeof SELLER_PRESIDENT_STEPS;
 }) {
     return (
-        <div className="flex items-center mb-6">
+        <div className="mb-6 overflow-x-auto pb-1">
+          <div className="flex min-w-max items-center px-1">
             {steps.map((step, idx) => (
                 <div key={step.num} className="flex items-center flex-1 last:flex-none">
                     <div className="flex flex-col items-center gap-1">
                         <div
-                            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                            className={`grid size-9 place-items-center rounded-xl text-xs font-bold transition-colors ${
                                 current === step.num
                                     ? "bg-primary text-white"
                                     : current > step.num
@@ -257,6 +258,7 @@ export function StepIndicator({
                     )}
                 </div>
             ))}
+          </div>
         </div>
     );
 }

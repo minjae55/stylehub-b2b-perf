@@ -226,7 +226,8 @@ export function SellerSourcingDetail() {
     const totalQty = (request.items ?? []).reduce((sum, o) => sum + o.quantity, 0);
 
     return (
-        <div className="max-w-[860px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+        <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6">
+        <main className="mx-auto max-w-[980px]">
             <button
                 onClick={() => navigate(-1)}
                 className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
@@ -235,7 +236,7 @@ export function SellerSourcingDetail() {
             </button>
 
             {/* ── 요청 정보 카드 ── */}
-            <div className="bg-white border border-border rounded-xl overflow-hidden mb-6">
+            <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
                 <div className="px-6 py-5 border-b border-border">
                     <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
@@ -253,7 +254,7 @@ export function SellerSourcingDetail() {
                     </span>
                                 )}
                             </div>
-                            <h1 className="text-xl font-bold text-foreground mb-1">{request.product_name}</h1>
+                            <h1 className="mb-1 text-xl font-extrabold tracking-tight text-slate-950">{request.product_name}</h1>
                             <div className="text-xs text-muted-foreground">{request.created_at.slice(0, 10)} 등록</div>
                         </div>
                     </div>
@@ -428,6 +429,7 @@ export function SellerSourcingDetail() {
                     isLoading={declining}
                 />
             )}
+        </main>
         </div>
     );
 }

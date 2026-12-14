@@ -42,7 +42,7 @@ export function LiveDisputePanel({
       ? "/seller/orders/disputes"
       : "/buyer/orders/disputes";
   const pagePath =
-    role === "seller" ? "/seller/disputes" : "/buyer/disputes";
+      role === "seller" ? "/seller/disputes" : "/buyer/orders/disputes";
 
   useEffect(() => {
     const loadDisputes = async () => {

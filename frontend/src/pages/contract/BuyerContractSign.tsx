@@ -184,7 +184,7 @@ function SignatureCanvas({
           <button
             type="button"
             onClick={clear}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-600"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-blue-600"
           >
             <RotateCcw size={12} />
             다시 서명
@@ -456,7 +456,7 @@ export function BuyerContractSign() {
   if (!contract || loadError) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <AlertCircle size={42} className="mx-auto mb-4 text-rose-500" />
+        <AlertCircle size={42} className="mx-auto mb-4 text-blue-500" />
         <h1 className="text-xl font-bold text-slate-950">계약서를 확인할 수 없습니다</h1>
         <p className="mt-2 text-sm text-slate-500">{loadError}</p>
         <Link
@@ -631,7 +631,7 @@ export function BuyerContractSign() {
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-4">
-          <section className="overflow-hidden rounded-lg bg-slate-950 text-white shadow-lg">
+          <section className="overflow-hidden rounded-lg bg-slate-950 text-white shadow-sm">
             <div className="border-b border-white/10 px-5 py-5">
               <p className="text-xs font-bold text-slate-400">총 계약 금액</p>
               <p className="mt-2 text-3xl font-black">
@@ -764,7 +764,7 @@ export function BuyerContractSign() {
                 </button>
 
                 {submitError && (
-                  <p className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700">
+                  <p className="mt-4 rounded-md border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-semibold text-blue-700">
                     {submitError}
                   </p>
                 )}
@@ -888,7 +888,7 @@ export function BuyerContractSign() {
           aria-modal="true"
           aria-label="바이어 전자서명"
         >
-          <div className="w-full max-w-3xl rounded-lg bg-white shadow-2xl">
+          <div className="w-full max-w-3xl rounded-lg bg-white shadow-md">
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
                 <h2 className="text-base font-black text-slate-950">
@@ -943,7 +943,7 @@ export function BuyerContractSign() {
           aria-modal="true"
           aria-label="계약 조건 변경 요청"
         >
-          <div className="w-full max-w-lg rounded-lg bg-white shadow-2xl">
+          <div className="w-full max-w-lg rounded-lg bg-white shadow-md">
             <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
                 <h2 className="text-base font-black text-slate-950">
@@ -973,7 +973,7 @@ export function BuyerContractSign() {
                 className="w-full rounded-md border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
               {renegotiateError && (
-                <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700">
+                <p className="mt-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-semibold text-blue-700">
                   {renegotiateError}
                 </p>
               )}

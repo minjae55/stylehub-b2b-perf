@@ -25,19 +25,20 @@ export default function SupportManagement() {
 
   return (
     // 💡 핵심: h-screen과 flex flex-col을 주어 전체 화면 높이를 완벽히 제어합니다.
-    <div className="w-full h-screen bg-slate-50 text-foreground flex flex-col overflow-hidden">
+    <div className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-slate-50 text-foreground">
       
       {/* 고정된 헤더 영역 (p-6 유지) */}
-      <div className="p-6 pb-2 shrink-0">
-        <h1 className="text-2xl font-bold tracking-tight">고객지원 및 운영 관리</h1>
-        <p className="text-sm text-muted-foreground mt-1">사용자 문의 응대 및 서비스 공지사항을 관리합니다.</p>
+      <div className="shrink-0 px-4 pb-3 pt-7 sm:px-6 lg:px-8">
+        <p className="text-xs font-bold tracking-[0.16em] text-blue-700">SUPPORT OPERATIONS</p>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">고객지원 및 운영 관리</h1>
+        <p className="mt-2 text-sm text-slate-500">사용자 문의 응대 및 서비스 공지사항을 관리합니다.</p>
       </div>
 
       {/* 💡 메인 본문 영역: 수직으로 남은 화면을 꽉 채우고 내부 스크롤을 지원합니다. */}
-      <div className="flex-1 p-6 pt-2 grid grid-cols-4 gap-6 min-h-0">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-4 pb-6 pt-2 sm:px-6 lg:grid-cols-4 lg:gap-6 lg:px-8">
         
         {/* 좌측 사이드 메뉴 (하단까지 늘어나도록 h-full 및 flex 구조 적용) */}
-        <div className="col-span-1 bg-white rounded-xl border border-border shadow-sm p-2 h-full flex flex-col gap-1">
+        <div className="flex flex-row gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 lg:col-span-1 lg:h-full lg:flex-col">
           <button 
             onClick={() => setActiveMenu('inquiry')}
             className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors ${activeMenu === 'inquiry' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
@@ -62,10 +63,10 @@ export default function SupportManagement() {
         </div>
 
         {/* 우측 컨텐츠 박스 (내용이 없어도 하단 바닥까지 하얗게 꽉 찹니다) */}
-        <div className="col-span-3 bg-white rounded-xl border border-border shadow-sm flex flex-col h-full overflow-hidden">
+        <div className="flex min-h-[60vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:col-span-3 lg:h-full">
           {/* 리스트 헤더 */}
-          <div className="p-4 border-b border-border flex justify-between items-center bg-slate-50/50 shrink-0">
-            <div className="relative w-64">
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50/70 p-3 sm:p-4">
+            <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-2.5 text-muted-foreground" size={16} />
               <input 
                 type="text" 
@@ -78,7 +79,7 @@ export default function SupportManagement() {
           </div>
 
           {/* 리스트 본문 (flex-1과 overflow-y-auto를 주어 리스트가 많아져도 이 안에서만 스크롤됩니다) */}
-          <div className="flex-1 overflow-y-auto divide-y divide-border">
+          <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-slate-100">
             {activeMenu === 'inquiry' && <Inquiry embedded />}
 
             {activeMenu === 'notice' && (

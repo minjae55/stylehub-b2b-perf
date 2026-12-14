@@ -119,9 +119,9 @@ export default function Settlements() {
   }
 
   return (
-      <div className="p-6 bg-slate-50 min-h-screen text-foreground">
+      <div className="min-h-screen bg-slate-50 px-4 py-5 text-foreground sm:px-6 sm:py-6">
         {/* 페이지 헤더 */}
-        <div className="flex justify-between items-center mb-6">
+        <div className="mb-6 flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">결제 및 정산 관리</h1>
             <p className="text-sm text-muted-foreground mt-1">플랫폼 내 대금 결제 현황 및 공급사 정산 내역을 관리합니다.</p>
@@ -133,7 +133,7 @@ export default function Settlements() {
         </div>
 
         {/* 4. 연산(Filter/Reduce) 없이 백엔드 summary 매핑으로 깔끔해진 메트릭 카드 */}
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="bg-white p-5 rounded-xl border border-border shadow-sm">
             <div className="flex justify-between items-start text-muted-foreground mb-2">
               <span className="text-sm font-medium">총 거래액 (GMV)</span>

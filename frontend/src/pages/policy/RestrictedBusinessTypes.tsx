@@ -74,7 +74,7 @@ const faqItems = [
 
 export function RestrictedBusinessTypes() {
   return (
-    <div className="max-w-[960px] mx-auto px-4 py-10">
+    <div className="mx-auto max-w-[960px] px-4 py-6 sm:py-10">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
@@ -109,14 +109,14 @@ export function RestrictedBusinessTypes() {
       {/* Restricted Categories */}
       <div className="space-y-6 mb-10">
         {restrictedCategories.map((section) => (
-          <div key={section.title} className={`border rounded-lg overflow-hidden ${section.color}`}>
-            <div className="px-5 py-3.5 border-b border-current/10">
+          <div key={section.title} className={`overflow-hidden rounded-2xl border ${section.color}`}>
+            <div className="border-b border-current/10 px-4 py-3.5 sm:px-5">
               <h2 className={`font-bold text-base ${section.titleColor}`}>{section.title}</h2>
             </div>
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {section.items.map((item) => (
-                  <div key={item.name} className="bg-white rounded-lg border border-white/80 p-3.5 flex items-start gap-3">
+                  <div key={item.name} className="flex items-start gap-3 rounded-xl border border-white/80 bg-white p-3.5">
                     <span className={`text-xs font-bold px-2 py-0.5 rounded flex-shrink-0 mt-0.5 ${section.badgeColor}`}>불가</span>
                     <div>
                       <div className="font-semibold text-sm text-foreground">{item.name}</div>
@@ -135,7 +135,7 @@ export function RestrictedBusinessTypes() {
         <h2 className="text-lg font-bold text-foreground mb-4">자주 묻는 질문</h2>
         <div className="space-y-3">
           {faqItems.map((item) => (
-            <div key={item.q} className="bg-white border border-border rounded-lg p-5">
+            <div key={item.q} className="rounded-2xl border border-border bg-white p-4 sm:p-5">
               <div className="font-semibold text-foreground mb-2 flex items-start gap-2">
                 <span className="text-primary font-bold flex-shrink-0">Q.</span>
                 {item.q}

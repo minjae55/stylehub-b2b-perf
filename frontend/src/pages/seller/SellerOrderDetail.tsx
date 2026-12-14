@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import api from "@/api/axios";
+import { orderThemeStyle } from "@/pages/order/orderTheme";
 import { useAuthStore } from "@/store/useAuthStore";
 
 type OrderStatus =
@@ -127,22 +128,22 @@ const statusConfig: Record<
   },
   PREPARING: {
     label: "출고 준비",
-    className: "border-purple-200 bg-purple-50 text-purple-700",
+    className: "border-blue-200 bg-blue-50 text-blue-700",
     icon: <Package size={14} />,
   },
   SHIPPED: {
     label: "배송 중",
-    className: "border-sky-200 bg-sky-50 text-sky-700",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700",
     icon: <Truck size={14} />,
   },
   DELIVERED: {
     label: "배송 완료",
-    className: "border-green-200 bg-green-50 text-green-700",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={14} />,
   },
   COMPLETED: {
     label: "거래 완료",
-    className: "border-green-200 bg-green-50 text-green-700",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={14} />,
   },
   DISPUTE: {
@@ -528,8 +529,8 @@ export function SellerOrderDetail() {
     withDeliveredEvent(tracking?.events ?? [], order.delivery.deliveredAt)
   )].reverse();
   return (
-    <div className="min-h-screen bg-[#f7f9fb]">
-      <header className="bg-[#24352d] text-white">
+    <div className="min-h-screen bg-slate-50" style={orderThemeStyle}>
+      <header className="bg-gradient-to-r from-[#14243b] to-[#203f70] text-white">
         <div className="mx-auto max-w-[1280px] px-4 py-7 sm:px-6 lg:px-10">
           <Link
             to="/seller/orders"
@@ -562,13 +563,13 @@ export function SellerOrderDetail() {
             </div>
 
             <div className="min-w-[240px] rounded-lg border border-white/10 bg-white/5 p-5 md:text-right">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-300">
-                Total amount
+              <p className="text-xs font-bold tracking-[0.08em] text-slate-300">
+                결제 금액
               </p>
               <p className="mt-2 text-3xl font-black text-white">
                 {order.amountSummary.totalAmount.toLocaleString()}원
               </p>
-              <p className="mt-2 text-xs font-semibold text-emerald-300">
+              <p className="mt-2 text-xs font-semibold text-blue-200">
                 {order.amountSummary.paymentMethod
                   ? `${paymentMethodLabel[order.amountSummary.paymentMethod]} 결제`
                   : "결제 수단 미등록"} · 총 {totalQuantity.toLocaleString()}개
@@ -878,7 +879,7 @@ export function SellerOrderDetail() {
                   배송 이력을 불러오는 중입니다.
                 </p>
               ) : trackingError ? (
-                <div className="m-5 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                <div className="m-5 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                   <AlertCircle size={16} className="shrink-0" />
                   {trackingError}
                 </div>

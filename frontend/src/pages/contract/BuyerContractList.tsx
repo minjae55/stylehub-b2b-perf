@@ -56,7 +56,7 @@ const statusDisplay: Record<
   },
   CANCELED: {
     label: "계약 취소",
-    className: "border-rose-200 bg-rose-50 text-rose-700",
+    className: "border-blue-200 bg-blue-50 text-blue-700",
   },
   EXPIRED: {
     label: "기간 만료",
@@ -148,7 +148,7 @@ export function BuyerContractList() {
           </div>
         ) : loadError ? (
           <div className="py-20 text-center">
-            <AlertCircle size={36} className="mx-auto text-rose-500" />
+            <AlertCircle size={36} className="mx-auto text-blue-500" />
             <p className="mt-3 text-sm font-bold text-slate-700">{loadError}</p>
           </div>
         ) : visibleContracts.length === 0 ? (

@@ -7,6 +7,20 @@ import {
   CheckCircle, CloudUpload, Upload, Plus, Trash2, Star, RotateCcw
 } from "lucide-react";
 
+const styleHubTheme = {
+  "--primary": "#2868ff",
+  "--color-primary": "#2868ff",
+  "--primary-foreground": "#ffffff",
+  "--color-primary-foreground": "#ffffff",
+  "--secondary": "#eff6ff",
+  "--color-secondary": "#eff6ff",
+  "--muted": "#f1f5f9",
+  "--color-muted": "#f1f5f9",
+  "--border": "#e2e8f0",
+  "--color-border": "#e2e8f0",
+  "--ring": "#2868ff",
+} as React.CSSProperties;
+
 // 중분류 id 매핑 (DB categories 테이블 기준)
 const subCategoryMap: Record<string, { name: string; id: number }[]> = {
   "상의":           [{ name: "티셔츠/탑", id: 9 }, { name: "블라우스/셔츠", id: 10 }, { name: "니트/스웨터", id: 11 }, { name: "후드/맨투맨", id: 12 }, { name: "재킷/블레이저", id: 13 }],
@@ -903,21 +917,23 @@ export function SellerProductRegister() {
 
   if (loadingDetail) {
     return (
-        <div className="max-w-[900px] mx-auto px-4 py-16 text-center">
+        <div className="min-h-screen bg-[#f4f7fb] px-4 py-16 text-center" style={styleHubTheme}>
+          <div className="mx-auto max-w-[900px]">
           <p className="text-sm text-muted-foreground">상품 정보를 불러오는 중...</p>
+          </div>
         </div>
     );
   }
 
   if (submitted) {
     return (
-        <div className="max-w-[580px] mx-auto px-4 py-16 text-center">
-          <div className="bg-white border border-border rounded-lg p-10">
+        <div className="min-h-screen bg-[#f4f7fb] px-4 py-16 text-center" style={styleHubTheme}>
+          <div className="mx-auto max-w-[580px] rounded-2xl border border-slate-200 bg-white p-10 shadow-sm">
             <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
               <CheckCircle size={36} className="text-green-500" />
             </div>
             <h2 className="text-2xl font-bold text-foreground mb-3">
-              {isEdit ? "제품이 수정되었습니다" : "제품이 등록되었습니다"}
+              {isEdit ? "상품이 수정되었습니다" : "상품이 등록되었습니다"}
             </h2>
             <p className="text-sm text-muted-foreground mb-8 leading-relaxed">
               {isEdit ? (
@@ -927,7 +943,7 @@ export function SellerProductRegister() {
               )}
             </p>
             <div className="flex justify-center gap-3">
-              <Link to="/seller/products" className="bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded font-semibold text-sm transition-colors">상품 관리로</Link>
+              <Link to="/seller/products" className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700">상품 관리로</Link>
               {!isEdit && (
                   <button onClick={() => { resetAll(); setSubmitted(false); }} className="border border-border text-foreground hover:border-primary hover:text-primary px-6 py-2.5 rounded text-sm font-medium transition-colors">추가 등록</button>
               )}
@@ -938,7 +954,8 @@ export function SellerProductRegister() {
   }
 
   return (
-      <div className="max-w-[900px] mx-auto px-4 py-8">
+      <div className="min-h-screen bg-[#f4f7fb] px-4 py-8" style={styleHubTheme}>
+        <div className="mx-auto max-w-[1040px]">
         {certModalTarget && (
             <CertUploadModal
                 certName={certModalTarget}
@@ -962,16 +979,16 @@ export function SellerProductRegister() {
             />
         )}
 
-        <div className="bg-gradient-to-r from-[#1a1a2e] via-[#16213e] to-[#0f3460] text-white rounded-lg p-6 mb-6">
+        <div className="mb-6 rounded-2xl bg-gradient-to-r from-[#14243b] to-[#2868ff] p-6 text-white shadow-sm sm:p-7">
           <div className="flex items-center gap-3 mb-2">
             <Shirt size={26} />
-            <h1 className="text-2xl font-bold">{isEdit ? "제품 수정" : "제품 등록"}</h1>
+            <h1 className="text-2xl font-bold">{isEdit ? "상품 수정" : "상품 등록"}</h1>
           </div>
-          <p className="text-white/75 text-sm">TradeKR 플랫폼에 K-Fashion 제품을 {isEdit ? "수정하세요." : "등록하세요. 전 세계 바이어에게 노출됩니다."}</p>
+          <p className="text-sm text-white/75">StyleHub에서 도매 상품 정보와 거래 조건을 {isEdit ? "수정하세요." : "등록하고 바이어에게 소개하세요."}</p>
         </div>
 
-        <Link to="/seller" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors mb-5">
-          <ChevronLeft size={14} /> 셀러 페이지로
+        <Link to="/seller/products" className="mb-5 inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-blue-700">
+          <ChevronLeft size={14} /> 상품 관리로
         </Link>
 
         <div className="space-y-5">
@@ -1495,7 +1512,7 @@ export function SellerProductRegister() {
 
           {/* 하단 버튼 */}
           <div className="flex items-center justify-between pb-4">
-            <Link to="/seller" className="border border-border text-foreground hover:border-primary hover:text-primary px-8 py-3 rounded text-sm font-medium transition-colors">취소</Link>
+            <Link to="/seller/products" className="rounded-lg border border-slate-200 px-8 py-3 text-sm font-medium text-slate-700 transition-colors hover:border-blue-600 hover:text-blue-700">취소</Link>
             <div className="flex gap-3">
               <button type="button" className="border border-primary text-primary hover:bg-secondary px-6 py-3 rounded text-sm font-semibold transition-colors">임시저장
               </button>
@@ -1504,6 +1521,7 @@ export function SellerProductRegister() {
               </button>
             </div>
           </div>
+        </div>
         </div>
       </div>
   );

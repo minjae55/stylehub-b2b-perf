@@ -594,35 +594,36 @@ export function SellerRequestList() {
 
   return (
       <div className="font-[Inter,sans-serif]">
-        <div className="bg-gradient-to-r from-[#1a1a2e] to-[#0f3460] text-white py-12">
-          <div className="max-w-[1280px] mx-auto px-4">
+        <div className="bg-[#f7f8fc] px-4 pt-8 sm:px-6">
+          <div className="mx-auto max-w-[1280px] rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 px-6 py-7 text-slate-900 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:px-9 sm:py-8">
             <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="inline-block bg-primary text-xs font-mono px-2 py-1 rounded tracking-wider uppercase">소싱 요청 게시판</div>
+              <div className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-extrabold tracking-[0.14em] text-blue-700">SELLER SOURCING</div>
               {isPresident && (
                   <button
                       onClick={() => setShowSettings(true)}
-                      className="flex items-center gap-1.5 border border-white/20 hover:border-white/40 bg-white/5 hover:bg-white/10 text-white/90 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex-shrink-0"
+                      className="flex flex-shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                   >
                     <Settings size={13} /> 소싱 수신 설정
                   </button>
               )}
             </div>
-            <h1 className="text-4xl font-bold mb-3">
-              배정된 소싱 요청 <span className="text-accent">{requests.length}</span>건
+            <h1 className="mb-3 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
+              배정된 소싱 요청 <span className="text-blue-700">{requests.length}</span>건
             </h1>
-            <p className="text-white/70 mb-6">
+            <p className="mb-6 text-sm leading-6 text-slate-600">
               {activeTab === "READY" ? "바이어가 올린 소싱 요청서에 단가를 제시하고 거래를 성사시키세요." : "바이어의 주문제작 요청서를 확인하고 제작 견적을 제출하세요."}
             </p>
             {urgentCount > 0 && (
-                <div className="inline-flex items-center gap-2 bg-red-500/20 border border-red-400/40 text-red-300 px-4 py-2 rounded-full text-sm font-medium">
+                <div className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700">
                   <Zap size={14} /> 오늘 마감 요청 {urgentCount}건
                 </div>
             )}
           </div>
         </div>
 
-        <div className="max-w-[1280px] mx-auto px-4 py-8">
-          <div className="flex gap-1 bg-secondary border border-border rounded-lg p-1 mb-5 w-fit">
+        <div className="min-h-screen bg-[#f7f8fc]">
+        <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+          <div className="mb-5 flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {(["READY", "CUSTOM"] as const).map((tab) => (
                 <button key={tab} onClick={() => handleTabChange(tab)}
                         className={`px-5 py-2 rounded text-sm font-semibold transition-colors ${activeTab === tab ? "bg-white text-foreground shadow-sm border border-border" : "text-muted-foreground hover:text-foreground"}`}
@@ -733,6 +734,7 @@ export function SellerRequestList() {
                 )}
               </>
           )}
+        </div>
         </div>
 
         {declineReq && <DeclineModal req={declineReq} onClose={() => setDeclineReq(null)} onConfirm={handleDeclineConfirm} />}

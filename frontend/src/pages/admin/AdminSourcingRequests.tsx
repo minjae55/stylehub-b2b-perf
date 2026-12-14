@@ -33,8 +33,8 @@ const STATUS_LABEL: Record<SourcingStatus, string> = {
 
 const STATUS_STYLE: Record<SourcingStatus, string> = {
   PENDING:     "bg-blue-50 border-blue-200 text-blue-700",
-  QUOTED:      "bg-cyan-50 border-cyan-200 text-cyan-700",
-  NEGOTIATING: "bg-purple-50 border-purple-200 text-purple-700",
+  QUOTED:      "bg-blue-50 border-blue-200 text-blue-700",
+  NEGOTIATING: "bg-blue-50 border-blue-200 text-blue-700",
   TRADING:     "bg-green-50 border-green-200 text-green-700",
   COMPLETED:   "bg-muted border-border text-muted-foreground",
   CANCELLED:   "bg-red-50 border-red-200 text-red-600",
@@ -52,7 +52,7 @@ const STAT_CARDS: Array<{ value: SourcingGroupFilter; label: string; color: stri
   { value: "ALL",       label: "전체",     color: "bg-muted",                              countKey: "all" },
   { value: "ACTIVE",    label: "진행중",   color: "bg-blue-50 border border-blue-200",     countKey: "active" },
   { value: "TRADING",   label: "거래중",   color: "bg-green-50 border border-green-200",   countKey: "trading" },
-  { value: "COMPLETED", label: "거래완료", color: "bg-purple-50 border border-purple-200", countKey: "completed" },
+  { value: "COMPLETED", label: "거래완료", color: "bg-blue-50 border border-blue-200", countKey: "completed" },
   { value: "CLOSED",    label: "거래중단", color: "bg-muted border border-border",         countKey: "closed" },
 ];
 
@@ -272,7 +272,7 @@ function SupplierReviewPanel({
 // ── 성공 토스트 ───────────────────────────────────────────────────────────
 function SuccessToast({ message, detail }: { message: string; detail: string }) {
   return (
-      <div className="fixed bottom-6 right-6 bg-green-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center gap-3 animate-in slide-in-from-bottom z-50">
+      <div className="fixed bottom-6 right-6 bg-green-600 text-white px-6 py-4 rounded-lg shadow-sm flex items-center gap-3 animate-in slide-in-from-bottom z-50">
         <CheckCircle2 size={24} />
         <div>
           <div className="font-semibold">{message}</div>
@@ -335,7 +335,7 @@ function ManualAssignModal({
           onClick={onClose}
       >
         <div
-            className="w-full max-w-md rounded-lg bg-white p-5 shadow-lg"
+            className="w-full max-w-md rounded-lg bg-white p-5 shadow-sm"
             onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-4">
@@ -527,7 +527,7 @@ export function AdminSourcingRequests() {
   };
 
   return (
-      <div className="max-w-[1280px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+      <div className="mx-auto max-w-[1280px] px-4 py-6 font-[Inter,sans-serif] sm:px-6 sm:py-8">
         <div className="flex items-center gap-2 mb-1">
           <FileText size={22} className="text-primary" />
           <h1 className="text-2xl font-bold text-foreground">소싱 요청 관리</h1>
@@ -537,7 +537,7 @@ export function AdminSourcingRequests() {
         </p>
 
         {/* Stats */}
-        <div className="grid grid-cols-5 gap-4 mb-6">
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           {STAT_CARDS.map((stat) => (
               <button
                   key={stat.value}

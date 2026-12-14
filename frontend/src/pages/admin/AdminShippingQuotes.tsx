@@ -80,7 +80,7 @@ const quotes: ShippingQuote[] = [
 
 const statusConfig = {
   신규: { bg: "bg-blue-50 border-blue-200", color: "text-blue-700" },
-  견적작성중: { bg: "bg-purple-50 border-purple-200", color: "text-purple-700" },
+  견적작성중: { bg: "bg-blue-50 border-blue-200", color: "text-blue-700" },
   견적발송: { bg: "bg-green-50 border-green-200", color: "text-green-700" },
   완료: { bg: "bg-muted border-border", color: "text-muted-foreground" },
   취소: { bg: "bg-red-50 border-red-200", color: "text-red-700" },
@@ -99,16 +99,16 @@ export function AdminShippingQuotes() {
   const filtered = quotes.filter((q) => filterStatus === "전체" || q.status === filterStatus);
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+    <div className="mx-auto max-w-[1280px] px-4 py-6 font-[Inter,sans-serif] sm:px-6 sm:py-8">
       {/* Admin Header */}
       
 
       {/* Stats */}
-      <div className="grid grid-cols-5 gap-4 mb-6">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {[
           { label: "전체", count: quotes.length, color: "bg-muted" },
           { label: "신규", count: quotes.filter(q => q.status === "신규").length, color: "bg-blue-50 border border-blue-200" },
-          { label: "견적작성중", count: quotes.filter(q => q.status === "견적작성중").length, color: "bg-purple-50 border border-purple-200" },
+          { label: "견적작성중", count: quotes.filter(q => q.status === "견적작성중").length, color: "bg-blue-50 border border-blue-200" },
           { label: "견적발송", count: quotes.filter(q => q.status === "견적발송").length, color: "bg-green-50 border border-green-200" },
           { label: "완료/취소", count: quotes.filter(q => q.status === "완료" || q.status === "취소").length, color: "bg-muted border border-border" },
         ].map((stat) => (

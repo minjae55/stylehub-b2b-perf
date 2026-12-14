@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import api from "@/api/axios";
+import { quoteThemeStyle } from "./quoteTheme";
 
 const CATEGORIES = ["상의", "하의", "원피스/세트", "아우터", "이너웨어", "액세서리"];
 const SHIPPING_COMPANIES = ["CJ대한통운", "롯데택배", "한진택배", "로젠택배", "자체 배송"];
@@ -644,7 +645,7 @@ export function SellerQuoteWrite() {
 
   // ── 메인 렌더 ─────────────────────────────────────────────────────────────
   return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-slate-50 text-slate-900" style={quoteThemeStyle}>
         <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
           <div className="mb-5 flex items-center justify-between gap-4">
             <Link
@@ -659,7 +660,8 @@ export function SellerQuoteWrite() {
           <header className="mb-6">
             <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h1 className="mt-1 text-2xl font-black text-slate-950">
+                <p className="mb-1 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">SELLER QUOTE</p>
+                <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950">
                   견적서 작성
                 </h1>
                 <p className="mt-2 text-sm text-slate-500">
@@ -674,12 +676,12 @@ export function SellerQuoteWrite() {
               </div>
             </div>
 
-            <section className="overflow-hidden rounded-lg border border-blue-200 bg-blue-50 text-slate-900 shadow-sm">
+            <section className="overflow-hidden rounded-2xl border border-blue-100 bg-blue-50/70 text-slate-900 shadow-[0_10px_28px_rgba(24,45,84,0.04)]">
               <div className="bg-blue-50 px-5 py-6 sm:px-7">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-blue-100 px-2 py-1 text-[11px] font-black text-blue-700">
+                      <span className="rounded-lg bg-blue-100 px-2 py-1 text-[11px] font-black text-blue-700">
                         BUYER REQUEST
                       </span>
                       {initData?.needSample === "Y" && (
@@ -738,7 +740,7 @@ export function SellerQuoteWrite() {
               <div className="border-t border-blue-200 bg-slate-50/70 px-5 py-5 text-slate-900 sm:px-7">
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
                       <Package size={17} />
                     </span>
                     <div>
@@ -748,7 +750,7 @@ export function SellerQuoteWrite() {
                     </p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-md bg-white px-2.5 py-1.5 text-xs font-bold text-blue-700 shadow-sm">
+                  <span className="shrink-0 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-blue-700 shadow-sm">
                     총 {initData?.items.length ?? 0}개 조합
                   </span>
                 </div>
@@ -759,7 +761,7 @@ export function SellerQuoteWrite() {
                       key={`${item.optionSummary}-${index}`}
                       className="grid gap-3 px-4 py-3.5 transition hover:bg-blue-50/60 sm:grid-cols-[40px_minmax(0,1fr)_120px_120px] sm:items-center"
                     >
-                      <span className="flex size-7 items-center justify-center rounded-md bg-blue-100 text-xs font-black text-blue-700">
+                      <span className="flex size-7 items-center justify-center rounded-lg bg-blue-100 text-xs font-black text-blue-700">
                         {index + 1}
                       </span>
                       <div className="min-w-0">
@@ -796,7 +798,7 @@ export function SellerQuoteWrite() {
           <div className="grid items-start gap-6 lg:grid-cols-12">
             <main className="space-y-6 lg:col-span-8">
               {/* 상품 기본 정보 */}
-              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-6">
                 <SectionTitle icon={<Package size={16} />} title="상품 기본 정보" />
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
@@ -848,7 +850,7 @@ export function SellerQuoteWrite() {
               </section>
 
               {/* 견적 품목 */}
-              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <SectionTitle icon={<FileText size={16} />} title="견적 품목" compact />
                   <button
@@ -981,7 +983,7 @@ export function SellerQuoteWrite() {
                           </div>
 
                           {optionSummary && (
-                              <div className="mx-4 mb-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
+                              <div className="mx-4 mb-4 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
                                 <span className="font-bold text-blue-700">옵션 요약</span>{" "}
                                 <span className="ml-2 font-semibold text-slate-800">{optionSummary}</span>
                               </div>
@@ -993,7 +995,7 @@ export function SellerQuoteWrite() {
               </section>
 
               {/* 납품 및 견적 조건 */}
-              <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-6">
                 <SectionTitle icon={<Truck size={16} />} title="납품 및 견적 조건" />
                 <p className="-mt-2 mb-5 text-xs text-slate-500">
                   견적 유효기간과 출고·배송 조건을 한 곳에서 설정합니다.
@@ -1308,9 +1310,9 @@ export function SellerQuoteWrite() {
                 {submitErrors.length > 0 && (
                   <div
                     role="alert"
-                    className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-4"
+                    className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4"
                   >
-                    <div className="flex gap-3 text-sm leading-5 text-rose-700">
+                    <div className="flex gap-3 text-sm leading-5 text-red-700">
                       <AlertCircle size={17} className="mt-0.5 shrink-0" />
                       <div className="min-w-0">
                         <p className="font-black">제출할 수 없는 항목이 있습니다.</p>
@@ -1348,7 +1350,7 @@ export function SellerQuoteWrite() {
 
               <Link
                 to="/seller/sourcing-requests"
-                className="inline-flex h-11 w-full items-center justify-center rounded-md border border-slate-200 bg-white text-sm font-bold text-slate-600 hover:bg-slate-50"
+                className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600 hover:bg-slate-50"
               >
                 작성 취소
               </Link>

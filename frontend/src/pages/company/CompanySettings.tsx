@@ -36,10 +36,10 @@ function CompanyCard() {
 
     return (
         <div
-            className="bg-white border border-border rounded-xl p-5 mb-5 flex flex-col items-center text-center shadow-sm">
+            className="mb-4 flex flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left sm:p-5 lg:mb-5 lg:flex-col lg:items-center lg:p-6 lg:text-center">
             {/* 회사 로고 영역 */}
             <div
-                className="w-38 h-38 rounded-2xl bg-primary/10 text-primary font-black text-2xl flex items-center justify-center overflow-hidden mb-4 shadow-sm border border-border/40 flex-shrink-0 select-none">
+                className="grid size-14 shrink-0 select-none place-items-center overflow-hidden rounded-2xl border border-blue-100 bg-blue-50 text-xl font-black text-blue-700 sm:size-16 lg:mb-4 lg:size-20 lg:text-2xl">
                 {user?.logoUrl ? (
                     <img src={user.logoUrl || ""} alt={companyName} className="w-full h-full object-cover"/>
                 ) : (
@@ -48,9 +48,9 @@ function CompanyCard() {
             </div>
 
             {/* 회사 이름 및 상태 배지 */}
-            <div className="w-full min-w-0 flex flex-col items-center">
-                <div className="flex flex-col items-center gap-1.5 w-full px-1">
-                    <p className="w-full text-base font-bold text-foreground break-all tracking-tight leading-tight [word-break:break-word] text-center">
+            <div className="flex min-w-0 flex-1 flex-col items-start lg:w-full lg:items-center">
+                <div className="flex w-full flex-col items-start gap-1.5 px-1 lg:items-center">
+                    <p className="w-full break-words text-base font-bold leading-tight tracking-tight text-slate-900 lg:text-center">
                         {companyName}
                     </p>
 
@@ -72,29 +72,29 @@ export function CompanySettings() {
     const currentNav = SIDEBAR_NAV.find((n) => n.key === activeTab) || SIDEBAR_NAV[0];
 
     return (
-        <div className="max-w-[1280px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
-            <div className="flex gap-6 items-start">
+        <div className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-7 sm:px-6 lg:py-9">
+            <div className="mx-auto flex max-w-7xl flex-col items-stretch gap-5 lg:flex-row lg:items-start lg:gap-7">
 
                 {/* ── 사이드바 영역 ── */}
-                <aside className="w-56 shrink-0">
+                <aside className="w-full shrink-0 lg:w-64">
                     {/* 단순 시각 노출용 회사 프로필 카드 */}
                     <CompanyCard/>
 
-                    <nav className="bg-white border border-border rounded-xl overflow-hidden shadow-sm">
-                        <div className="px-4 py-3 border-b border-border bg-muted/[0.03]">
+                    <nav className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                        <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
                             <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                                 회사 설정 메뉴
                             </p>
                         </div>
 
-                        <div className="p-2">
+                        <div className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3 lg:grid-cols-1">
                             {SIDEBAR_NAV.map((item) => {
                                 const active = activeTab === item.key;
                                 return (
                                     <button
                                         key={item.key}
                                         onClick={() => setActiveTab(item.key)}
-                                        className={`w-full flex items-start gap-3 px-3 py-3 rounded-lg text-left transition-all mb-0.5 last:mb-0 group ${
+                                        className={`group mb-0.5 flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors last:mb-0 ${
                                             active
                                                 ? "bg-primary text-white shadow-sm"
                                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -123,14 +123,14 @@ export function CompanySettings() {
                 {/* ── 우측 콘텐츠 영역 ── */}
                 <main className="flex-1 min-w-0">
                     {/* Breadcrumb */}
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-4 px-1">
+                    <div className="mb-3 flex items-center gap-1.5 px-1 text-xs text-slate-500">
                         <span>회사 관리</span>
                         <ChevronRight size={11}/>
                         <span className="text-foreground font-medium">{currentNav.label}</span>
                     </div>
 
                     {/* 메인 탭 컴포넌트 출력 패널 */}
-                    <div className="bg-white border border-border rounded-xl p-6 shadow-sm">
+                    <div className="min-h-[600px] rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7">
                         {activeTab === "company" && <CompanyTab/>}
                         {activeTab === "members" && <MembersTab/>}
                         {activeTab === "brands" && <BrandsTab/>}

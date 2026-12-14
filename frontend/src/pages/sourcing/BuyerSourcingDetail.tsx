@@ -647,7 +647,19 @@ export function BuyerSourcingDetail() {
   );
 
   return (
-      <div className="max-w-[860px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
+      <div
+        className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6"
+        style={{
+          "--primary": "#2868ff",
+          "--color-primary": "#2868ff",
+          "--secondary": "#eff6ff",
+          "--color-secondary": "#eff6ff",
+          "--border": "#e2e8f0",
+          "--color-border": "#e2e8f0",
+          "--ring": "#2868ff",
+        } as React.CSSProperties}
+      >
+      <main className="mx-auto max-w-[980px]">
         <button
             onClick={() => navigate(SOURCING_LIST_PATH)}
             className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
@@ -656,7 +668,7 @@ export function BuyerSourcingDetail() {
         </button>
 
         {/* ── 요청 정보 카드 ── */}
-        <div className="bg-white border border-border rounded-xl overflow-hidden mb-6">
+        <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
           <div className="px-6 py-5 border-b border-border">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
@@ -669,7 +681,7 @@ export function BuyerSourcingDetail() {
                     {REQUEST_STATUS_LABEL[request.status]}
                   </span>
                 </div>
-                <h1 className="text-xl font-bold text-foreground mb-1">{request.productName}</h1>
+                <h1 className="mb-1 text-xl font-extrabold tracking-tight text-slate-950">{request.productName}</h1>
                 <div className="text-xs text-muted-foreground">{request.createdAt.slice(0, 10)} 등록</div>
               </div>
               {request.canWithdraw ? (
@@ -695,7 +707,11 @@ export function BuyerSourcingDetail() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border border-b border-border">
             {[
-              { label: "희망 수량", value: `${totalQty.toLocaleString()}벌`, icon: <Package size={13} /> },
+              {
+                label: "희망 수량",
+                value: totalQty > 0 ? `${totalQty.toLocaleString()}개` : "수량 미등록",
+                icon: <Package size={13} />,
+              },
               {
                 label: request.type === "CUSTOM" ? "전체 예산" : "희망 단가",
                 value: request.type === "CUSTOM"
@@ -879,6 +895,7 @@ export function BuyerSourcingDetail() {
                 isLoading={actionQuoteId === pendingAction.quoteId}
             />
         )}
+      </main>
       </div>
   );
 }

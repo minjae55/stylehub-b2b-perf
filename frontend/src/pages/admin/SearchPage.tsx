@@ -82,23 +82,27 @@ export function SearchPage() {
     user.companyName.toLowerCase().includes(query.toLowerCase())
   );
 
-  if (loading) return <div className="p-8 text-slate-500 text-sm">불러오는 중...</div>;
-  if (error)   return <div className="p-8 text-rose-500 text-sm">{error}</div>;
+  if (loading) return <div className="min-h-[50vh] bg-slate-50 p-8 text-sm text-slate-500">불러오는 중...</div>;
+  if (error)   return <div className="min-h-[50vh] bg-slate-50 p-8 text-sm text-blue-700">{error}</div>;
 
   return (
-    <div className="p-8 bg-slate-50 min-h-screen">
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">검색 결과</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        "<span className="text-indigo-600 font-medium">{query}</span>" 검색 결과 {results.length}건
+    <div className="min-h-screen bg-slate-50 px-4 py-7 sm:px-6 lg:py-9">
+      <div className="mx-auto max-w-7xl">
+      <header className="mb-6">
+      <p className="text-xs font-bold tracking-[0.16em] text-blue-700">USER DIRECTORY</p>
+      <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">검색 결과</h1>
+      <p className="mt-2 text-sm text-slate-500">
+        "<span className="text-blue-600 font-medium">{query}</span>" 검색 결과 {results.length}건
       </p>
+      </header>
 
       {results.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200/60 p-12 text-center text-slate-400">
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-400">
           검색 결과가 없습니다.
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200/60 overflow-hidden shadow-sm">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead>
               <tr className="bg-slate-50/70 border-b border-slate-200/80 text-slate-600 text-xs font-semibold uppercase tracking-wide">
                 <th className="p-4 pl-6">이름</th>
@@ -117,7 +121,7 @@ export function SearchPage() {
                   <td className="p-4">
                     <span className={`px-2.5 py-1 rounded-md text-xs font-medium ring-1 ${
                       user.role.startsWith('BUYER')  ? 'bg-blue-50 text-blue-700 ring-blue-700/10' :
-                      user.role.startsWith('SELLER') ? 'bg-purple-50 text-purple-700 ring-purple-700/10' :
+                      user.role.startsWith('SELLER') ? 'bg-blue-50 text-blue-700 ring-blue-700/10' :
                                                        'bg-slate-50 text-slate-700 ring-slate-600/10'
                     }`}>
                       {user.role}
@@ -126,7 +130,7 @@ export function SearchPage() {
                   <td className="p-4">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
                       user.status === 'ACTIVE'    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60' :
-                      user.status === 'SUSPENDED' ? 'bg-rose-50 text-rose-700 border-rose-200/60' :
+                      user.status === 'SUSPENDED' ? 'bg-blue-50 text-blue-700 border-blue-200/60' :
                                                     'bg-amber-50 text-amber-700 border-amber-200/60'
                     }`}>
                       {user.status === 'ACTIVE' ? '정상' : user.status === 'SUSPENDED' ? '계정정지' : '승인대기'}
@@ -138,6 +142,7 @@ export function SearchPage() {
           </table>
         </div>
       )}
+      </div>
     </div>
   );
 }
