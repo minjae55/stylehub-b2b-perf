@@ -94,7 +94,6 @@ export function Login() {
                     <span className="text-[22px] font-extrabold tracking-[-0.06em] text-slate-950">Style<span className="text-blue-600">Hub</span></span>
                     <span className="mt-1.5 text-[9px] font-bold tracking-[0.18em] text-slate-400">WHOLESALE FASHION</span>
                 </Link>
-                <span className="hidden rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 sm:inline-flex">사업자 회원 전용</span>
             </header>
 
             <main className="mx-auto flex max-w-7xl items-center px-4 pb-8 sm:px-8 sm:pb-12 lg:min-h-[calc(100vh-88px)]">
@@ -105,7 +104,7 @@ export function Login() {
                         <div className="relative z-10 max-w-xl px-6 pb-7 pt-24 text-white sm:px-9 sm:pb-9 lg:px-12 lg:py-14">
                             <p className="text-[10px] font-bold tracking-[0.2em] text-blue-100 sm:text-xs">STYLEHUB FOR FASHION BUSINESS</p>
                             <h1 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-[38px]">
-                                좋은 상품을 찾는 일부터<br className="hidden sm:block" /> 거래를 시작하는 순간까지
+                                <span className="text-[0.94em]">좋은 상품을 찾는 일부터 거래를 시작하는 순간까지</span>
                             </h1>
                             <p className="mt-3 max-w-md text-xs leading-6 text-white/85 sm:text-sm">
                                 브랜드와 바이어를 잇는 패션 도매 플랫폼, StyleHub에서 소싱부터 거래까지 이어가세요.
@@ -121,7 +120,6 @@ export function Login() {
                     <section className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10 lg:px-14">
                         <form onSubmit={handleLogin} className="mx-auto w-full max-w-[390px]">
                             <div className="mb-7">
-                                <p className="text-xs font-bold tracking-[0.12em] text-blue-600">WELCOME BACK</p>
                                 <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[28px]">로그인</h2>
                                 <p className="mt-2 text-sm text-slate-500">등록한 계정으로 StyleHub를 이용하세요.</p>
                             </div>
@@ -204,18 +202,18 @@ export function Login() {
                                 onLogin={(email, password) => submitLogin(email, password, false)}
                             />
 
-                            <div className="mt-6 flex items-center gap-3 text-[11px] text-slate-400">
+                            <div className="mt-6 flex items-center gap-3 text-xs text-slate-400">
                                 <span className="h-px flex-1 bg-slate-200"/><span>간편 로그인</span><span className="h-px flex-1 bg-slate-200"/>
                             </div>
                             <div className="mt-3 flex justify-center gap-4">
-                                <a href="https://nid.naver.com/nidlogin.login?mode=form&url=https://www.naver.com/" title="네이버 로그인" aria-label="네이버 로그인" className="grid h-14 w-14 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-                                    <img src={btn_naver} alt="" width="34" height="34" className="object-contain"/>
+                                <a href="https://nid.naver.com/nidlogin.login?mode=form&url=https://www.naver.com/" title="네이버 로그인" aria-label="네이버 로그인" className="grid h-16 w-16 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+                                    <img src={btn_naver} alt="" width="40" height="40" className="object-contain"/>
                                 </a>
-                                <a href="https://accounts.kakao.com/login/simple/?continue=https%3A%2F%2Fcs.kakao.com%2F&talk_login=#simpleLogin" title="카카오 로그인" aria-label="카카오 로그인" className="grid h-14 w-14 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-                                    <img src={btn_kakao} alt="" width="34" height="34" className="object-contain"/>
+                                <a href="https://accounts.kakao.com/login/simple/?continue=https%3A%2F%2Fcs.kakao.com%2F&talk_login=#simpleLogin" title="카카오 로그인" aria-label="카카오 로그인" className="grid h-16 w-16 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+                                    <img src={btn_kakao} alt="" width="40" height="40" className="object-contain"/>
                                 </a>
-                                <a href="https://account.apple.com/sign-in" title="애플 로그인" aria-label="애플 로그인" className="grid h-14 w-14 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-                                    <img src={btn_apple} alt="" width="40" height="40" className="object-contain"/>
+                                <a href="https://account.apple.com/sign-in" title="애플 로그인" aria-label="애플 로그인" className="grid h-16 w-16 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+                                    <img src={btn_apple} alt="" width="44" height="44" className="object-contain"/>
                                 </a>
                             </div>
 
