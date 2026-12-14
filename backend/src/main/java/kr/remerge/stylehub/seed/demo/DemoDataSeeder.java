@@ -62,9 +62,11 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 @Slf4j
 @Component
@@ -217,46 +219,78 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .build());
     }
 
-    private List<SeededProduct> createProducts(Map<String, Category> categories, Map<String, Seller> sellers) {
-        List<SeededProduct> result = new ArrayList<>();
-        for (CategoryDef def : DemoCatalog.CATEGORIES) {
-            Category category = categories.get(def.name());
+    record ProductSpec(CategoryDef def, int categoryIndex, int itemIndex, ItemDef item, String variant, int variantIndex) {
+        int round() {
+            int variantCount = item.variants() != null ? item.variants().size() : def.colors().size();
+            return (variantIndex + itemIndex) % variantCount;
+        }
+    }
+
+    static List<ProductSpec> productSpecs() {
+        List<ProductSpec> specs = new ArrayList<>();
+        for (int c = 0; c < DemoCatalog.CATEGORIES.size(); c++) {
+            CategoryDef def = DemoCatalog.CATEGORIES.get(c);
             for (int itemIndex = 0; itemIndex < def.items().size(); itemIndex++) {
                 ItemDef item = def.items().get(itemIndex);
-                String imageUrl = imageBaseUrl + "/" + def.imageKey() + "-" + (itemIndex + 1) + ".jpg";
                 List<String> variants = item.variants() != null ? item.variants() : def.colors();
-
                 for (int v = 0; v < variants.size(); v++) {
-                    Seller seller = sellers.get(def.brands().get((itemIndex + v) % def.brands().size()));
-                    Product product = productRepository.save(Product.builder()
-                            .seller(seller.user())
-                            .company(seller.company())
-                            .category(category)
-                            .brand(seller.brand())
-                            .productName(variants.get(v) + " " + item.name())
-                            .season("2026 FW")
-                            .viewCount(40 + (itemIndex * 37 + v * 53) % 400)
-                            .moq(item.moq())
-                            .unitPrice(item.price() + v * 500L)
-                            .leadTimeDays(1 + (itemIndex + v) % 6)
-                            .mainMaterial(item.material())
-                            .description(item.description())
-                            .sampleAvailable(true)
-                            .isActive(true)
-                            .build());
-
-                    ProductOption firstOption = createOptions(product, def, variants.get(v), itemIndex + v);
-                    productImageRepository.save(ProductImage.builder()
-                            .productOption(firstOption)
-                            .imageUrl(imageUrl)
-                            .sortOrder(0)
-                            .isMain(true)
-                            .build());
-                    result.add(new SeededProduct(product, firstOption, imageUrl, def.unit()));
+                    specs.add(new ProductSpec(def, c, itemIndex, item, variants.get(v), v));
                 }
             }
         }
-        return result;
+        return specs;
+    }
+
+    // 신규 상품(최근 등록순)에 같은 상품의 색상만 다른 변형이 몰리지 않도록 카테고리·상품을 번갈아 저장한다
+    static List<Integer> saveOrder(List<ProductSpec> specs) {
+        return IntStream.range(0, specs.size()).boxed()
+                .sorted(Comparator.<Integer>comparingInt(i -> specs.get(i).round())
+                        .thenComparingInt(i -> specs.get(i).itemIndex())
+                        .thenComparingInt(i -> specs.get(i).categoryIndex()))
+                .toList();
+    }
+
+    private List<SeededProduct> createProducts(Map<String, Category> categories, Map<String, Seller> sellers) {
+        List<ProductSpec> specs = productSpecs();
+        SeededProduct[] seeded = new SeededProduct[specs.size()];
+        for (int index : saveOrder(specs)) {
+            seeded[index] = createProduct(specs.get(index), categories, sellers);
+        }
+        return List.of(seeded);
+    }
+
+    private SeededProduct createProduct(ProductSpec spec, Map<String, Category> categories, Map<String, Seller> sellers) {
+        CategoryDef def = spec.def();
+        ItemDef item = spec.item();
+        int itemIndex = spec.itemIndex();
+        int v = spec.variantIndex();
+        String imageUrl = imageBaseUrl + "/" + def.imageKey() + "-" + (itemIndex + 1) + ".jpg";
+        Seller seller = sellers.get(def.brands().get((itemIndex + v) % def.brands().size()));
+        Product product = productRepository.save(Product.builder()
+                .seller(seller.user())
+                .company(seller.company())
+                .category(categories.get(def.name()))
+                .brand(seller.brand())
+                .productName(spec.variant() + " " + item.name())
+                .season("2026 FW")
+                .viewCount(40 + (itemIndex * 37 + v * 53) % 400)
+                .moq(item.moq())
+                .unitPrice(item.price() + v * 500L)
+                .leadTimeDays(1 + (itemIndex + v) % 6)
+                .mainMaterial(item.material())
+                .description(item.description())
+                .sampleAvailable(true)
+                .isActive(true)
+                .build());
+
+        ProductOption firstOption = createOptions(product, def, spec.variant(), itemIndex + v);
+        productImageRepository.save(ProductImage.builder()
+                .productOption(firstOption)
+                .imageUrl(imageUrl)
+                .sortOrder(0)
+                .isMain(true)
+                .build());
+        return new SeededProduct(product, firstOption, imageUrl, def.unit());
     }
 
     private ProductOption createOptions(Product product, CategoryDef def, String variant, int seed) {
