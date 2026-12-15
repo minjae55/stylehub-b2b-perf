@@ -435,11 +435,11 @@ export function ProductDetail() {
         <div className="mb-12 grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(400px,0.95fr)] lg:gap-12 xl:gap-16">
           {/* Left: Images */}
           <div className="min-w-0">
-            <div className="group relative mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <div className="group relative mb-3 aspect-[4/5] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
               {mainImages.length > 0 ? (
-                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} className="aspect-square w-full object-contain p-4 transition-opacity duration-300 sm:p-8" />
+                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300" />
               ) : (
-                  <div className="flex aspect-square w-full items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
+                  <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
               )}
               {mainImages.length > 1 && (
                   <>
@@ -479,7 +479,7 @@ export function ProductDetail() {
                           aria-label={`${i + 1}번째 상품 이미지 보기`}
                           className={`overflow-hidden rounded-xl border transition-colors ${selectedImage === i ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-400"}`}
                       >
-                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="aspect-square w-full bg-slate-50 object-contain p-1.5" />
+                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="block aspect-square w-full bg-slate-50 object-cover object-center" />
                       </button>
                   ))}
                 </div>
