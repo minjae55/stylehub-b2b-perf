@@ -76,6 +76,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private static final long BASE_SHIPPING_FEE = 3000L;
     private static final long FREE_SHIPPING_THRESHOLD = 300_000L;
+    private static final int SAMPLE_MAX_QUANTITY = 5;
 
     private final CategoryRepository categoryRepository;
     private final CompanyRepository companyRepository;
@@ -297,19 +298,25 @@ public class DemoDataSeeder implements CommandLineRunner {
         ProductOption first = null;
         for (int s = 0; s < def.sizes().size(); s++) {
             String size = def.sizes().get(s);
-            ProductOption option = productOptionRepository.save(ProductOption.builder()
-                    .product(product)
-                    .optionLabel(variant + " / " + size)
-                    .sku("DEMO-" + product.getProductId() + "-" + (s + 1))
-                    .stockQuantity(300 + (seed * 71 + s * 97) % 500)
-                    .additionalPrice(0L)
-                    .isActive(true)
-                    .build());
+            ProductOption option = productOptionRepository.save(newOption(product, variant, size, s, seed));
             productOptionValueRepository.save(optionValue(option, "색상", variant, 0));
             productOptionValueRepository.save(optionValue(option, "사이즈", size, 1));
             if (first == null) first = option;
         }
         return first;
+    }
+
+    static ProductOption newOption(Product product, String variant, String size, int sizeIndex, int seed) {
+        return ProductOption.builder()
+                .product(product)
+                .optionLabel(variant + " / " + size)
+                .sku("DEMO-" + product.getProductId() + "-" + (sizeIndex + 1))
+                .stockQuantity(300 + (seed * 71 + sizeIndex * 97) % 500)
+                .additionalPrice(0L)
+                .samplePrice(product.getUnitPrice())
+                .sampleMaxQuantity(SAMPLE_MAX_QUANTITY)
+                .isActive(true)
+                .build();
     }
 
     private ProductOptionValue optionValue(ProductOption option, String name, String value, int sortOrder) {
@@ -421,7 +428,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         return (spec.item().price() + spec.variantIndex() * 500L) * spec.item().moq();
     }
 
-    // 같은 판매사 상품 2개(각각은 무료배송 기준 미만, 합치면 기준 이상)와 다른 판매사 상품 1개(기준 미만)를 담는다
+    // 같은 판매사 상품 2개(각각은 무료배송 기준 미만, 합치면 기준 이상)와 다른 카테고리·다른 판매사 상품 1개(기준 미만)를 담는다
     static List<Integer> cartSpecIndices(List<ProductSpec> specs) {
         List<Integer> belowThreshold = IntStream.range(0, specs.size())
                 .filter(i -> cartLineAmount(specs.get(i)) < FREE_SHIPPING_THRESHOLD)
@@ -440,7 +447,9 @@ public class DemoDataSeeder implements CommandLineRunner {
                 }
                 String bundleSeller = sellerBrand(first);
                 for (int other : belowThreshold) {
-                    if (!sellerBrand(specs.get(other)).equals(bundleSeller)) {
+                    ProductSpec otherSpec = specs.get(other);
+                    if (!sellerBrand(otherSpec).equals(bundleSeller)
+                            && otherSpec.def() != first.def() && otherSpec.def() != second.def()) {
                         return List.of(belowThreshold.get(a), belowThreshold.get(b), other);
                     }
                 }
