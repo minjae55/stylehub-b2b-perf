@@ -76,6 +76,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./maintenance:/srv/maintenance:ro
+      - ./logs/caddy:/var/log/caddy
       - caddy-data:/data
 
 volumes:
