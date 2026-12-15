@@ -27,12 +27,7 @@ public class PaymentCancelService {
         TossPayments payment = paymentRepository.findById(paymentKey)
                 .orElseThrow(() -> new IllegalArgumentException("결제 정보를 찾을 수 없습니다."));
 
-        if (payment.isCanceled()) {
-            throw new IllegalStateException("이미 취소된 결제입니다.");
-        }
-        if (!payment.isDone()) {
-            throw new IllegalStateException("완료된 결제만 취소할 수 있습니다.");
-        }
+        payment.validateCancelable();
 
         PaymentResult result = paymentGateway.cancel(payment.getTossPaymentId(), new PaymentCancelRequest(cancelReason));
 
@@ -41,7 +36,7 @@ public class PaymentCancelService {
                     + (result != null ? result.status() : "응답 없음"));
         }
 
-        payment.markAsCanceled(cancelReason);
+        payment.cancel(cancelReason);
 
         return new TossPaymentDto.CancelResult(
                 payment.getTossPaymentId(),
