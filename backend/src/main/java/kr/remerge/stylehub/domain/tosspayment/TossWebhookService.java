@@ -20,7 +20,7 @@ import java.util.List;
 @Slf4j
 public class TossWebhookService {
 
-    private final TossPaymentsClient tossPaymentsClient;
+    private final PaymentGateway paymentGateway;
     private final TossPaymentRepository tossPaymentRepository;
     private final OrderRepository orderRepository;
     private final OrderStatusService orderStatusService;
@@ -28,7 +28,7 @@ public class TossWebhookService {
     @Transactional
     public void handle(TossWebhookPayload payload) {
         // 1. 토스 API로 재조회하여 검증
-        PaymentResult verified = tossPaymentsClient.retrievePayment(payload.data().paymentKey());
+        PaymentResult verified = paymentGateway.retrieve(payload.data().paymentKey());
 
         if (verified.status() != PaymentStatus.DONE) {
             log.info("입금 미완료 상태, 스킵: status={}", verified.status());

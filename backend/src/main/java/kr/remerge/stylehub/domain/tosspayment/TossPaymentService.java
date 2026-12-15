@@ -28,7 +28,7 @@ import java.util.Optional;
 public class TossPaymentService {
 
     private final TossPaymentRepository tosspaymentRepository;
-    private final TossPaymentsClient tossPaymentsClient;
+    private final PaymentGateway paymentGateway;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final OrderStatusService orderStatusService;
@@ -85,7 +85,7 @@ public class TossPaymentService {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
 
-        PaymentResult result = tossPaymentsClient.confirm(request);
+        PaymentResult result = paymentGateway.confirm(request);
         validateTossResult(result, request, dbAmount);
 
         TossPayments payment = TossPayments.builder()

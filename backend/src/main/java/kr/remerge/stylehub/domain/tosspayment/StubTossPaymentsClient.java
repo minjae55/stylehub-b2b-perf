@@ -1,7 +1,6 @@
 package kr.remerge.stylehub.domain.tosspayment;
 
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
-
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -11,27 +10,34 @@ import java.time.OffsetDateTime;
 @Component
 @Primary
 @Profile("loadtest")
-public class StubTossPaymentsClient extends TossPaymentsClient{
-
-    public StubTossPaymentsClient() {
-        super(null);
-    }
+public class StubTossPaymentsClient implements PaymentGateway {
 
     @Override
     public PaymentResult confirm(PaymentConfirmRequest request) {
+        return result(request.paymentKey(), request.orderId(), request.amount(), PaymentStatus.DONE);
+    }
 
+    @Override
+    public PaymentResult retrieve(String paymentKey) {
+        return result(paymentKey, null, null, PaymentStatus.DONE);
+    }
+
+    @Override
+    public PaymentResult cancel(String paymentKey, PaymentCancelRequest request) {
+        return result(paymentKey, null, null, PaymentStatus.CANCELED);
+    }
+
+    private PaymentResult result(String paymentKey, String orderId, Long amount, PaymentStatus status) {
         return new PaymentResult(
                 "test_mid",
                 "1_0",
-                request.paymentKey(),
-                request.orderId(),
+                paymentKey,
+                orderId,
                 "카드",
-                request.amount(),
+                amount,
                 OffsetDateTime.now().toString(),
-                PaymentStatus.DONE,
+                status,
                 null
         );
-
     }
-
 }

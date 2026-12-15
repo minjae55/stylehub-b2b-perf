@@ -39,7 +39,7 @@ class TossPaymentServiceTest {
     @Mock
     private TossPaymentRepository tossPaymentRepository;
     @Mock
-    private TossPaymentsClient tossPaymentsClient;
+    private PaymentGateway paymentGateway;
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -67,7 +67,7 @@ class TossPaymentServiceTest {
     @Test
     void confirmPayment_카드승인이_DONE이면_결제를_저장하고_주문을_확정한다() {
         givenOrders(order1, order2);
-        given(tossPaymentsClient.confirm(any())).willReturn(result(30_000L, PaymentStatus.DONE));
+        given(paymentGateway.confirm(any())).willReturn(result(30_000L, PaymentStatus.DONE));
 
         PaymentResponse response = tossPaymentService.confirmPayment(BUYER_ID, request(30_000L));
 
@@ -82,7 +82,7 @@ class TossPaymentServiceTest {
     @Test
     void confirmPayment_가상계좌_입금대기면_결제만_저장하고_주문은_확정하지_않는다() {
         givenOrders(order1, order2);
-        given(tossPaymentsClient.confirm(any())).willReturn(result(30_000L, PaymentStatus.WAITING_FOR_DEPOSIT));
+        given(paymentGateway.confirm(any())).willReturn(result(30_000L, PaymentStatus.WAITING_FOR_DEPOSIT));
 
         PaymentResponse response = tossPaymentService.confirmPayment(BUYER_ID, request(30_000L));
 
@@ -98,7 +98,7 @@ class TossPaymentServiceTest {
         assertThatThrownBy(() -> tossPaymentService.confirmPayment(BUYER_ID, request(1_000L)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
-        verify(tossPaymentsClient, never()).confirm(any());
+        verify(paymentGateway, never()).confirm(any());
     }
 
     @Test
@@ -108,7 +108,7 @@ class TossPaymentServiceTest {
         assertThatThrownBy(() -> tossPaymentService.confirmPayment(BUYER_ID, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_ORDER_MISMATCH);
-        verify(tossPaymentsClient, never()).confirm(any());
+        verify(paymentGateway, never()).confirm(any());
     }
 
     @Test
@@ -119,7 +119,7 @@ class TossPaymentServiceTest {
         assertThatThrownBy(() -> tossPaymentService.confirmPayment(BUYER_ID, request(30_000L)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.ORDER_NOT_FOUND);
-        verify(tossPaymentsClient, never()).confirm(any());
+        verify(paymentGateway, never()).confirm(any());
     }
 
     @Test
@@ -130,13 +130,13 @@ class TossPaymentServiceTest {
         assertThatThrownBy(() -> tossPaymentService.confirmPayment(BUYER_ID, request(30_000L)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.INVALID_ORDER_STATUS);
-        verify(tossPaymentsClient, never()).confirm(any());
+        verify(paymentGateway, never()).confirm(any());
     }
 
     @Test
     void confirmPayment_토스응답_금액이_다르면_PAYMENT_CONFIRM_RESULT_MISMATCH_예외와_결제를_저장하지_않는다() {
         givenOrders(order1, order2);
-        given(tossPaymentsClient.confirm(any())).willReturn(result(29_000L, PaymentStatus.DONE));
+        given(paymentGateway.confirm(any())).willReturn(result(29_000L, PaymentStatus.DONE));
 
         assertThatThrownBy(() -> tossPaymentService.confirmPayment(BUYER_ID, request(30_000L)))
                 .isInstanceOf(BusinessException.class)
@@ -151,7 +151,7 @@ class TossPaymentServiceTest {
 
         PaymentResponse response = tossPaymentService.confirmPayment(BUYER_ID, request(30_000L));
 
-        verify(tossPaymentsClient, never()).confirm(any());
+        verify(paymentGateway, never()).confirm(any());
         verify(orderStatusService).confirmPayments(List.of(order1, order2), buyer);
         assertThat(response.status()).isEqualTo(PaymentStatus.DONE);
     }
@@ -165,7 +165,7 @@ class TossPaymentServiceTest {
 
         PaymentResponse response = tossPaymentService.confirmPayment(BUYER_ID, request(30_000L));
 
-        verify(tossPaymentsClient, never()).confirm(any());
+        verify(paymentGateway, never()).confirm(any());
         verify(orderStatusService, never()).confirmPayments(any(), any());
         assertThat(response.status()).isEqualTo(PaymentStatus.DONE);
     }
