@@ -7,6 +7,7 @@ import {Home} from "@/pages/Home";
 
 import {AuthLayout} from "@/pages/auth/layout";
 import {Login} from "@/pages/auth/Login";
+import {NotFound} from "./NotFound";
 
 export const router = createBrowserRouter([{
     Component: RouteRecoveryLayout,
@@ -144,5 +145,6 @@ export const router = createBrowserRouter([{
             },
         ],
     },
+    {path: "*", Component: NotFound},
     ],
 }]);
