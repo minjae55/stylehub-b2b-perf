@@ -15,10 +15,10 @@ class DemoProductSaveOrderTest {
         List<Integer> order = DemoDataSeeder.saveOrder(specs);
 
         List<String> latest18Images = order.subList(order.size() - 18, order.size()).stream()
-                .map(i -> specs.get(i).def().imageKey() + "-" + specs.get(i).itemIndex())
+                .map(i -> specs.get(i).imageKey())
                 .toList();
 
-        assertThat(order).hasSize(200).doesNotHaveDuplicates();
+        assertThat(order).hasSize(40).doesNotHaveDuplicates();
         assertThat(latest18Images).doesNotHaveDuplicates();
     }
 }

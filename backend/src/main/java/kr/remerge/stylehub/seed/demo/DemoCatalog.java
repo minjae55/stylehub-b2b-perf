@@ -53,6 +53,26 @@ public final class DemoCatalog {
     private static final List<String> APPAREL_SIZES = List.of("S", "M", "L");
     private static final List<String> APPAREL_COLORS = List.of("블랙", "아이보리", "네이비", "베이지", "차콜");
 
+    // 상품 사진(이미지 파일 이름) 속 색상. 첫 번째 색상 옵션으로 쓴다
+    public static final Map<String, String> PHOTO_COLORS = Map.ofEntries(
+            Map.entry("top-1", "화이트"), Map.entry("top-2", "스카이블루"), Map.entry("top-3", "아이보리"),
+            Map.entry("top-4", "블랙"), Map.entry("top-5", "베이지"),
+            Map.entry("bottom-1", "차콜"), Map.entry("bottom-2", "베이지"), Map.entry("bottom-3", "아이보리"),
+            Map.entry("bottom-4", "연청"), Map.entry("bottom-5", "블랙"),
+            Map.entry("dress-1", "네이비"), Map.entry("dress-2", "블랙"), Map.entry("dress-3", "세이지그린"),
+            Map.entry("dress-4", "아이보리"), Map.entry("dress-5", "베이지 플라워"),
+            Map.entry("outer-1", "카멜"), Map.entry("outer-2", "블랙"), Map.entry("outer-3", "베이지"),
+            Map.entry("outer-4", "네이비"), Map.entry("outer-5", "라이트그레이"),
+            Map.entry("knit-1", "오트밀"), Map.entry("knit-2", "네이비"), Map.entry("knit-3", "아이보리"),
+            Map.entry("knit-4", "차콜"), Map.entry("knit-5", "핑크"),
+            Map.entry("bag-1", "블랙"), Map.entry("bag-2", "내추럴"), Map.entry("bag-3", "브라운"),
+            Map.entry("bag-4", "베이지"), Map.entry("bag-5", "다크브라운"),
+            Map.entry("shoes-1", "화이트"), Map.entry("shoes-2", "블랙"), Map.entry("shoes-3", "브라운"),
+            Map.entry("shoes-4", "베이지"), Map.entry("shoes-5", "블랙"),
+            Map.entry("acc-1", "차콜"), Map.entry("acc-2", "카멜"), Map.entry("acc-3", "블랙"),
+            Map.entry("acc-4", "골드"), Map.entry("acc-5", "브라운")
+    );
+
     public static final List<String> MAIN_CATEGORIES = List.of(
             "상의", "하의", "원피스/세트", "아우터", "이너/언더웨어", "스포츠/애슬레저", "액세서리", "신발"
     );
@@ -75,11 +95,11 @@ public final class DemoCatalog {
             new CategoryDef("하의", "bottom", "벌", APPAREL_SIZES, APPAREL_COLORS,
                     List.of("MONO DAILY", "NORD LAB", "LUMEN"),
                     List.of(
-                            new ItemDef("와이드 데님 팬츠", "면 98% 폴리우레탄 2%", 21800, 30, "허리부터 밑단까지 일자로 떨어지는 와이드 핏 데님입니다."),
                             new ItemDef("스트레이트 울 슬랙스", "울 50% 폴리에스터 50%", 19500, 30, "구김이 적은 울 혼방 원단의 정장용 슬랙스입니다."),
                             new ItemDef("코튼 치노 팬츠", "면 97% 폴리우레탄 3%", 17900, 30, "약간의 신축성이 있어 활동하기 편한 치노 팬츠입니다."),
-                            new ItemDef("플리츠 미디 스커트", "폴리에스터 100%", 18600, 30, "주름이 잘 유지되는 원단으로 만든 미디 길이 스커트입니다."),
-                            new ItemDef("와이드 코튼 트라우저", "면 100%", 20500, 30, "가볍고 부드러운 코튼으로 만든 와이드 트라우저입니다.")
+                            new ItemDef("와이드 코튼 트라우저", "면 100%", 20500, 30, "가볍고 부드러운 코튼으로 만든 와이드 트라우저입니다."),
+                            new ItemDef("와이드 데님 팬츠", "면 98% 폴리우레탄 2%", 21800, 30, "허리부터 밑단까지 일자로 떨어지는 와이드 핏 데님입니다."),
+                            new ItemDef("플리츠 미디 스커트", "폴리에스터 100%", 18600, 30, "주름이 잘 유지되는 원단으로 만든 미디 길이 스커트입니다.")
                     )),
             new CategoryDef("원피스/세트", "dress", "벌", APPAREL_SIZES, APPAREL_COLORS,
                     List.of("LUMEN", "ATELIER ROWEN"),

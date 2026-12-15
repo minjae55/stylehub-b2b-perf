@@ -413,7 +413,7 @@ export function Wishlist() {
                       </Link>
                       <div className="flex items-baseline gap-1 mb-3">
                         <span className="text-lg font-extrabold text-slate-950">₩{product.unitPrice.toLocaleString()}</span>
-                        <span className="text-xs text-slate-400">/벌</span>
+                        <span className="text-xs text-slate-400">/개</span>
                       </div>
                       <Link to={`/products/${product.productId}`} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2">
                         옵션·주문 조건 보기 <ChevronDown size={14} className="-rotate-90" />
@@ -444,7 +444,7 @@ export function Wishlist() {
                             </Link>
                             <div className="flex items-baseline gap-1 mb-2">
                               <span className="text-lg font-extrabold text-slate-950 sm:text-xl">₩{product.unitPrice.toLocaleString()}</span>
-                              <span className="text-xs text-slate-400">/벌</span>
+                              <span className="text-xs text-slate-400">/개</span>
                             </div>
                           </div>
                           <button

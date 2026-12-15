@@ -220,10 +220,21 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .build());
     }
 
-    record ProductSpec(CategoryDef def, int categoryIndex, int itemIndex, ItemDef item, String variant, int variantIndex) {
-        int round() {
-            int variantCount = item.variants() != null ? item.variants().size() : def.colors().size();
-            return (variantIndex + itemIndex) % variantCount;
+    record ProductSpec(CategoryDef def, int categoryIndex, int itemIndex, ItemDef item) {
+        String imageKey() {
+            return def.imageKey() + "-" + (itemIndex + 1);
+        }
+
+        // 사진 속 색상을 첫 번째 옵션으로 두어 처음 보이는 옵션과 사진이 일치하게 한다
+        List<String> colors() {
+            List<String> base = item.variants() != null ? item.variants() : def.colors();
+            String photoColor = DemoCatalog.PHOTO_COLORS.get(imageKey());
+            if (photoColor == null || base.indexOf(photoColor) == 0) {
+                return base;
+            }
+            List<String> colors = new ArrayList<>(List.of(photoColor));
+            base.stream().filter(c -> !c.equals(photoColor)).limit(base.size() - 1L).forEach(colors::add);
+            return colors;
         }
     }
 
@@ -232,21 +243,16 @@ public class DemoDataSeeder implements CommandLineRunner {
         for (int c = 0; c < DemoCatalog.CATEGORIES.size(); c++) {
             CategoryDef def = DemoCatalog.CATEGORIES.get(c);
             for (int itemIndex = 0; itemIndex < def.items().size(); itemIndex++) {
-                ItemDef item = def.items().get(itemIndex);
-                List<String> variants = item.variants() != null ? item.variants() : def.colors();
-                for (int v = 0; v < variants.size(); v++) {
-                    specs.add(new ProductSpec(def, c, itemIndex, item, variants.get(v), v));
-                }
+                specs.add(new ProductSpec(def, c, itemIndex, def.items().get(itemIndex)));
             }
         }
         return specs;
     }
 
-    // 신규 상품(최근 등록순)에 같은 상품의 색상만 다른 변형이 몰리지 않도록 카테고리·상품을 번갈아 저장한다
+    // 신규 상품(최근 등록순)이 한 카테고리에 몰리지 않도록 카테고리를 번갈아 저장한다
     static List<Integer> saveOrder(List<ProductSpec> specs) {
         return IntStream.range(0, specs.size()).boxed()
-                .sorted(Comparator.<Integer>comparingInt(i -> specs.get(i).round())
-                        .thenComparingInt(i -> specs.get(i).itemIndex())
+                .sorted(Comparator.<Integer>comparingInt(i -> specs.get(i).itemIndex())
                         .thenComparingInt(i -> specs.get(i).categoryIndex()))
                 .toList();
     }
@@ -264,27 +270,26 @@ public class DemoDataSeeder implements CommandLineRunner {
         CategoryDef def = spec.def();
         ItemDef item = spec.item();
         int itemIndex = spec.itemIndex();
-        int v = spec.variantIndex();
-        String imageUrl = imageBaseUrl + "/" + def.imageKey() + "-" + (itemIndex + 1) + ".jpg";
-        Seller seller = sellers.get(def.brands().get((itemIndex + v) % def.brands().size()));
+        String imageUrl = imageBaseUrl + "/" + spec.imageKey() + ".jpg";
+        Seller seller = sellers.get(sellerBrand(spec));
         Product product = productRepository.save(Product.builder()
                 .seller(seller.user())
                 .company(seller.company())
                 .category(categories.get(def.name()))
                 .brand(seller.brand())
-                .productName(spec.variant() + " " + item.name())
+                .productName(item.name())
                 .season("2026 FW")
-                .viewCount(40 + (itemIndex * 37 + v * 53) % 400)
+                .viewCount(40 + (itemIndex * 37 + spec.categoryIndex() * 53) % 400)
                 .moq(item.moq())
-                .unitPrice(item.price() + v * 500L)
-                .leadTimeDays(1 + (itemIndex + v) % 6)
+                .unitPrice(item.price())
+                .leadTimeDays(1 + (itemIndex + spec.categoryIndex()) % 6)
                 .mainMaterial(item.material())
                 .description(item.description())
                 .sampleAvailable(true)
                 .isActive(true)
                 .build());
 
-        ProductOption firstOption = createOptions(product, def, spec.variant(), itemIndex + v);
+        ProductOption firstOption = createOptions(product, def, spec.colors(), itemIndex + spec.categoryIndex());
         productImageRepository.save(ProductImage.builder()
                 .productOption(firstOption)
                 .imageUrl(imageUrl)
@@ -294,24 +299,26 @@ public class DemoDataSeeder implements CommandLineRunner {
         return new SeededProduct(product, firstOption, imageUrl, def.unit());
     }
 
-    private ProductOption createOptions(Product product, CategoryDef def, String variant, int seed) {
+    private ProductOption createOptions(Product product, CategoryDef def, List<String> colors, int seed) {
         ProductOption first = null;
-        for (int s = 0; s < def.sizes().size(); s++) {
-            String size = def.sizes().get(s);
-            ProductOption option = productOptionRepository.save(newOption(product, variant, size, s, seed));
-            productOptionValueRepository.save(optionValue(option, "색상", variant, 0));
-            productOptionValueRepository.save(optionValue(option, "사이즈", size, 1));
-            if (first == null) first = option;
+        int optionIndex = 0;
+        for (String color : colors) {
+            for (String size : def.sizes()) {
+                ProductOption option = productOptionRepository.save(newOption(product, color, size, optionIndex++, seed));
+                productOptionValueRepository.save(optionValue(option, "색상", color, 0));
+                productOptionValueRepository.save(optionValue(option, "사이즈", size, 1));
+                if (first == null) first = option;
+            }
         }
         return first;
     }
 
-    static ProductOption newOption(Product product, String variant, String size, int sizeIndex, int seed) {
+    static ProductOption newOption(Product product, String color, String size, int optionIndex, int seed) {
         return ProductOption.builder()
                 .product(product)
-                .optionLabel(variant + " / " + size)
-                .sku("DEMO-" + product.getProductId() + "-" + (sizeIndex + 1))
-                .stockQuantity(300 + (seed * 71 + sizeIndex * 97) % 500)
+                .optionLabel(color + " / " + size)
+                .sku("DEMO-" + product.getProductId() + "-" + (optionIndex + 1))
+                .stockQuantity(300 + (seed * 71 + optionIndex * 97) % 500)
                 .additionalPrice(0L)
                 .samplePrice(product.getUnitPrice())
                 .sampleMaxQuantity(SAMPLE_MAX_QUANTITY)
@@ -421,11 +428,11 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     static String sellerBrand(ProductSpec spec) {
         List<String> brands = spec.def().brands();
-        return brands.get((spec.itemIndex() + spec.variantIndex()) % brands.size());
+        return brands.get(spec.itemIndex() % brands.size());
     }
 
     static long cartLineAmount(ProductSpec spec) {
-        return (spec.item().price() + spec.variantIndex() * 500L) * spec.item().moq();
+        return spec.item().price() * spec.item().moq();
     }
 
     // 같은 판매사 상품 2개(각각은 무료배송 기준 미만, 합치면 기준 이상)와 다른 카테고리·다른 판매사 상품 1개(기준 미만)를 담는다
@@ -440,8 +447,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 ProductSpec first = specs.get(belowThreshold.get(a));
                 ProductSpec second = specs.get(belowThreshold.get(b));
                 boolean sameSeller = sellerBrand(first).equals(sellerBrand(second));
-                boolean differentItem = first.def() != second.def() || first.itemIndex() != second.itemIndex();
-                if (!sameSeller || !differentItem
+                if (!sameSeller
                         || cartLineAmount(first) + cartLineAmount(second) < FREE_SHIPPING_THRESHOLD) {
                     continue;
                 }

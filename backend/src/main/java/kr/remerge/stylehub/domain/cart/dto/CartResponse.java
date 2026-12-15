@@ -16,6 +16,7 @@ public record CartResponse(
         Integer productId,
         Integer productOptionId,
         Integer companyId,
+        String sellerName,
 
         String imageUrl,
         String productName,
@@ -61,6 +62,7 @@ public record CartResponse(
                 product.getProductId(),
                 productOption.getProductOptionId(),
                 company.getCompanyId(),
+                company.getName(),
 
                 imageUrl,
                 product.getProductName(),
