@@ -28,5 +28,6 @@ class DemoCartSeedTest {
 
         assertThat(DemoDataSeeder.sellerBrand(other)).isNotEqualTo(DemoDataSeeder.sellerBrand(first));
         assertThat(DemoDataSeeder.cartLineAmount(other)).isLessThan(FREE_SHIPPING_THRESHOLD);
+        assertThat(other.def()).isNotSameAs(first.def()).isNotSameAs(second.def());
     }
 }
