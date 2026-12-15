@@ -405,11 +405,48 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private void createCart(Buyer buyer, List<SeededProduct> products) {
         List<CartItem> items = new ArrayList<>();
-        for (int index : List.of(5, 52, 131)) {
-            SeededProduct p = products.get(index % products.size());
+        for (int index : cartSpecIndices(productSpecs())) {
+            SeededProduct p = products.get(index);
             items.add(new CartItem(buyer.user(), p.firstOption(), p.product().getMoq(), CartType.NORMAL));
         }
         cartRepository.saveAll(items);
+    }
+
+    static String sellerBrand(ProductSpec spec) {
+        List<String> brands = spec.def().brands();
+        return brands.get((spec.itemIndex() + spec.variantIndex()) % brands.size());
+    }
+
+    static long cartLineAmount(ProductSpec spec) {
+        return (spec.item().price() + spec.variantIndex() * 500L) * spec.item().moq();
+    }
+
+    // 같은 판매사 상품 2개(각각은 무료배송 기준 미만, 합치면 기준 이상)와 다른 판매사 상품 1개(기준 미만)를 담는다
+    static List<Integer> cartSpecIndices(List<ProductSpec> specs) {
+        List<Integer> belowThreshold = IntStream.range(0, specs.size())
+                .filter(i -> cartLineAmount(specs.get(i)) < FREE_SHIPPING_THRESHOLD)
+                .boxed()
+                .toList();
+
+        for (int a = 0; a < belowThreshold.size(); a++) {
+            for (int b = a + 1; b < belowThreshold.size(); b++) {
+                ProductSpec first = specs.get(belowThreshold.get(a));
+                ProductSpec second = specs.get(belowThreshold.get(b));
+                boolean sameSeller = sellerBrand(first).equals(sellerBrand(second));
+                boolean differentItem = first.def() != second.def() || first.itemIndex() != second.itemIndex();
+                if (!sameSeller || !differentItem
+                        || cartLineAmount(first) + cartLineAmount(second) < FREE_SHIPPING_THRESHOLD) {
+                    continue;
+                }
+                String bundleSeller = sellerBrand(first);
+                for (int other : belowThreshold) {
+                    if (!sellerBrand(specs.get(other)).equals(bundleSeller)) {
+                        return List.of(belowThreshold.get(a), belowThreshold.get(b), other);
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("묶음 무료배송을 보여 줄 장바구니 상품 조합이 없습니다.");
     }
 
     // 데모 구매자의 소싱 요청 4건, 받은 견적 4건, 그중 2건은 가격 협의 중
