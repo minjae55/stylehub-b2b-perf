@@ -400,20 +400,17 @@ export function Root() {
                     </Link>
                 </div>
             )}
-            <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200/80 bg-white/95 py-3 shadow-[0_8px_30px_rgba(15,23,42,0.035)] backdrop-blur-xl">
-                <div className="mx-auto grid max-w-[1440px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
+            <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200 bg-white/95 py-3 backdrop-blur-xl lg:py-3.5">
+                <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:grid-cols-[minmax(220px,1fr)_minmax(0,2.4fr)_minmax(220px,1fr)] lg:gap-x-5">
                     <Link to="/" className="group col-start-1 row-start-1 flex shrink-0 items-center" aria-label="StyleHub 홈">
-                        <span className="flex flex-col leading-none">
-                            <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950 sm:text-[22px]">Style<span className="text-blue-600">Hub</span></span>
-                            <span className="mt-1.5 hidden text-[9px] font-bold tracking-[0.18em] text-slate-400 sm:block">WHOLESALE FASHION</span>
-                        </span>
+                        <span className="text-[22px] font-extrabold leading-none tracking-[-0.065em] text-slate-950 sm:text-[26px]">Style<span className="text-blue-600">Hub</span></span>
                     </Link>
-                    <div className="col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:max-w-[680px]">
-                        <div className="flex min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-1 transition focus-within:border-blue-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-50">
+                    <div className="relative col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+                        <div className="flex min-w-0 items-center rounded-full border border-slate-200 bg-[#f0f4fa] p-1.5 pl-3 transition focus-within:border-blue-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
                             <div className="relative" ref={tabDropRef}>
                                 <button
                                     onClick={() => setTabDropOpen((v) => !v)}
-                                    className="flex h-10 w-[92px] items-center justify-between gap-1 rounded-xl px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+                                    className="flex h-9 w-[92px] items-center justify-between gap-1 rounded-full px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/70"
                                 >
                                     {searchTab === "product" ? "상품명" : searchTab === "category" ? "카테고리" : "브랜드"}
                                     <ChevronDown size={14}/>
@@ -438,6 +435,8 @@ export function Root() {
                                     </div>
                                 )}
                             </div>
+                            <span className="mx-1 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
+                            <Search size={17} className="ml-2 shrink-0 text-slate-400" aria-hidden="true"/>
                             <input
                                 type="text"
                                 value={searchQuery}
@@ -453,17 +452,18 @@ export function Root() {
                                     searchTab === "product" ? "상품명으로 검색" :
                                         searchTab === "category" ? "카테고리명으로 검색" : "브랜드명으로 검색"
                                 }
-                                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                                className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
                             />
                             <button
-                                className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
-                                <Search size={16}/><span className="hidden sm:inline">검색</span>
+                                onClick={() => setResultDropOpen(searchQuery.trim().length > 0)}
+                                className="flex h-9 items-center gap-2 rounded-full bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
+                                검색
                             </button>
                         </div>
 
                         {resultDropOpen && searchQuery.trim().length > 0 && (
                             <div ref={resultDropRef}
-                                 className="absolute z-[100] mt-2 max-h-72 w-[calc(100%-2rem)] max-w-[680px] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
+                                 className="absolute z-[100] mt-2 max-h-72 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
                                 {searchResults.length === 0 ? (
                                     <div className="px-4 py-3 text-sm text-muted-foreground">검색 결과가 없습니다.</div>
                                 ) : searchTab === "product" ? (
@@ -539,7 +539,7 @@ export function Root() {
 
                     </div>
 
-                    <div className="col-start-2 row-start-1 ml-auto flex flex-shrink-0 items-center gap-1.5 text-sm lg:col-start-3 lg:ml-0 sm:gap-2">
+                    <div className="col-start-2 row-start-1 ml-auto flex flex-shrink-0 items-center gap-1.5 text-sm lg:col-start-3 lg:ml-0 lg:justify-self-end sm:gap-2">
                         <div className="relative" ref={notifRef}>
                             <button
                                 onClick={handleBellClick}
@@ -653,10 +653,6 @@ export function Root() {
                               aria-label="장바구니" title="장바구니"
                               className="group relative grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:w-10">
                             <ShoppingCart size={18} strokeWidth={1.8}/>
-                            <span
-                                className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-bold text-white">
-                                3
-                            </span>
                         </Link>
 
                         <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true"/>
