@@ -2,81 +2,16 @@ import {createBrowserRouter} from "react-router";
 
 import {Root} from "./Root";
 import {ProtectedLayout} from "./ProtectedLayout";
+import {RouteErrorBoundary, RouteRecoveryLayout} from "./RouteErrorBoundary";
 import {Home} from "@/pages/Home";
-
-import {Admin, AdminLayout} from "@/pages/admin/Admin";
-import {AdminDashboard} from "@/pages/admin/AdminDashboard";
-import {AdminSourcingRequests} from "@/pages/admin/AdminSourcingRequests";
-import {AdminShippingQuotes} from "@/pages/admin/AdminShippingQuotes";
-import {AdminAnalytics} from "@/pages/admin/AdminAnalytics";
-import {AdminUsers} from "@/pages/admin/AdminUsers";
-import {SearchPage} from "@/pages/admin/SearchPage";
 
 import {AuthLayout} from "@/pages/auth/layout";
 import {Login} from "@/pages/auth/Login";
-import {Register} from "@/pages/auth/register/Register";
-import {RegisterTypeSelect} from "@/pages/auth/register/RegisterTypeSelect";
-import {RegisterSuccess} from "@/pages/auth/register/Success";
-import {FindId} from "@/pages/auth/FindId";
-import {FindPw} from "@/pages/auth/FindPw";
 
-import {BuyerSourcingList} from "@/pages/sourcing/BuyerSourcingList";
-import {BuyerDashboard} from "@/pages/buyer/BuyerDashboard";
-import {BuyerShippingQuotes} from "@/pages/buyer/BuyerShippingQuotes";
-
-import {CompanySettings} from "@/pages/company/CompanySettings";
-
-import {SellerContractSign} from "@/pages/contract/SellerContractSign";
-import {SellerContractCreate} from "@/pages/contract/SellerContractCreate";
-import {BuyerContractSign} from "@/pages/contract/BuyerContractSign";
-import {BuyerContractList} from "@/pages/contract/BuyerContractList";
-
-import {Inquiry} from "@/pages/support/Inquiry";
-import {Support} from "@/pages/support/Support";
-
-import {Cart} from "@/pages/order/Cart";
-import {Orders} from "@/pages/order/Orders";
-import {Checkout} from "@/pages/order/Checkout";
-import {OrderDetail} from "@/pages/order/OrderDetail";
-
-import {ProductDetail} from "@/pages/product/ProductDetail";
-import {AllProducts} from "@/pages/product/AllProducts";
-import {Wishlist} from "@/pages/product/Wishlist";
-import {SellerProductRegister} from "@/pages/product/SellerProductRegister";
-import {SupplierDirectory} from "@/pages/supplier/SupplierDirectory";
-
-import {SellerQuoteWrite} from "@/pages/quote/SellerQuoteWrite";
-import {SellerQuoteList} from "@/pages/quote/SellerQuoteList";
-import BuyerQuoteList from "@/pages/quote/BuyerQuoteList";
-import {QuoteDetailBuyer, QuoteDetailSeller} from "@/pages/quote/QuoteDetailWrappers";
-
-import {SellerDashboard} from "@/pages/seller/SellerDashboard";
-import {SellerProductManage} from "@/pages/seller/SellerProductManage";
-import {SellerOrders} from "@/pages/seller/SellerOrders";
-import {SellerOrderDetail} from "@/pages/seller/SellerOrderDetail";
-
-import {Negotiations} from "@/pages/trade/Negotiations";
-import {Disputes} from "@/pages/trade/Disputes";
-
-import {MyPage} from "@/pages/user/MyPage";
-
-import {PartnerPlan} from "@/pages/policy/PartnerPlan";
-import {RestrictedBusinessTypes} from "@/pages/policy/RestrictedBusinessTypes";
-
-import {SourcingRequest} from "@/pages/sourcing/SourcingRequest";
-import {SellerRequestList} from "@/pages/sourcing/SellerRequestList";
-import {SellerSourcingDetail} from "@/pages/sourcing/SellerSourcingDetail";
-import {BuyerSourcingDetail} from "@/pages/sourcing/BuyerSourcingDetail";
-
-import Settlements from "@/pages/admin/Settlements";
-import AdminSupport from "@/pages/admin/AdminSupport";
-
-import {SupplierRegister} from "@/pages/company/SupplierRegister";
-
-import PaymentSuccessPage from "@/pages/tosspayment/PaymentSuccessPage";
-import OrderCompletePage from "@/pages/tosspayment/OrderCompletePage";
-
-export const router = createBrowserRouter([
+export const router = createBrowserRouter([{
+    Component: RouteRecoveryLayout,
+    ErrorBoundary: RouteErrorBoundary,
+    children: [
     ...(import.meta.env.DEV
         ? [
             {
@@ -84,8 +19,8 @@ export const router = createBrowserRouter([
                 Component: Root,
                 children: [
                     {index: true, Component: Home},
-                    {path: "products", Component: AllProducts},
-                    {path: "cart", Component: Cart},
+                    {path: "products", lazy: async () => ({ Component: (await import("@/pages/product/AllProducts")).AllProducts })},
+                    {path: "cart", lazy: async () => ({ Component: (await import("@/pages/order/Cart")).Cart })},
                 ],
             },
             {path: "/preview/auth", Component: Login},
@@ -97,11 +32,11 @@ export const router = createBrowserRouter([
         Component: AuthLayout,
         children: [
             {index: true, Component: Login},
-            {path: "register", Component: RegisterTypeSelect},
-            {path: "register/:role/:memberType", Component: Register},
-            {path: "register/success", Component: RegisterSuccess},
-            {path: "find-id", Component: FindId},
-            {path: "find-pw", Component: FindPw},
+            {path: "register", lazy: async () => ({ Component: (await import("@/pages/auth/register/RegisterTypeSelect")).RegisterTypeSelect })},
+            {path: "register/:role/:memberType", lazy: async () => ({ Component: (await import("@/pages/auth/register/Register")).Register })},
+            {path: "register/success", lazy: async () => ({ Component: (await import("@/pages/auth/register/Success")).RegisterSuccess })},
+            {path: "find-id", lazy: async () => ({ Component: (await import("@/pages/auth/FindId")).FindId })},
+            {path: "find-pw", lazy: async () => ({ Component: (await import("@/pages/auth/FindPw")).FindPw })},
         ],
     },
     {
@@ -111,46 +46,46 @@ export const router = createBrowserRouter([
                 path: "/",
                 Component: Root,
                 children: [
-                    {index: true, Component: Home},
+                    {index: true, Component: Home, handle: {eagerHome: true}},
 
-                    {path: "support", Component: Support},
-                    {path: "support/inquiry", Component: Inquiry},
+                    {path: "support", lazy: async () => ({ Component: (await import("@/pages/support/Support")).Support })},
+                    {path: "support/inquiry", lazy: async () => ({ Component: (await import("@/pages/support/Inquiry")).Inquiry })},
 
-                    {path: "restricted-businesses", Component: RestrictedBusinessTypes},
-                    {path: "supplier-register", Component: SupplierRegister},
-                    {path: "suppliers", Component: SupplierDirectory},
-                    {path: "suppliers/:brandId", Component: SupplierDirectory},
-                    {path: "mypage", Component: MyPage},
-                    {path: "settings", Component: CompanySettings, handle: {role: "PRESIDENT"}},
-                    {path: "partner", Component: PartnerPlan},
+                    {path: "restricted-businesses", lazy: async () => ({ Component: (await import("@/pages/policy/RestrictedBusinessTypes")).RestrictedBusinessTypes })},
+                    {path: "supplier-register", lazy: async () => ({ Component: (await import("@/pages/company/SupplierRegister")).SupplierRegister })},
+                    {path: "suppliers", lazy: async () => ({ Component: (await import("@/pages/supplier/SupplierDirectory")).SupplierDirectory })},
+                    {path: "suppliers/:brandId", lazy: async () => ({ Component: (await import("@/pages/supplier/SupplierDirectory")).SupplierDirectory })},
+                    {path: "mypage", lazy: async () => ({ Component: (await import("@/pages/user/MyPage")).MyPage })},
+                    {path: "settings", lazy: async () => ({ Component: (await import("@/pages/company/CompanySettings")).CompanySettings }), handle: {role: "PRESIDENT"}},
+                    {path: "partner", lazy: async () => ({ Component: (await import("@/pages/policy/PartnerPlan")).PartnerPlan })},
 
                     // Order Flow
-                    {path: "cart", Component: Cart},
-                    {path: "checkout", Component: Checkout},
+                    {path: "cart", lazy: async () => ({ Component: (await import("@/pages/order/Cart")).Cart })},
+                    {path: "checkout", lazy: async () => ({ Component: (await import("@/pages/order/Checkout")).Checkout })},
 
                     // Trade Flow
-                    {path: "negotiations", Component: Negotiations},
-                    {path: "orders/:orderId/disputes", Component: Disputes},
+                    {path: "negotiations", lazy: async () => ({ Component: (await import("@/pages/trade/Negotiations")).Negotiations })},
+                    {path: "orders/:orderId/disputes", lazy: async () => ({ Component: (await import("@/pages/trade/Disputes")).Disputes })},
 
                     // Toss Payments
-                    {path: "payment/success", Component: PaymentSuccessPage},
-                    {path: "payment/ordersuccess", Component: OrderCompletePage},
+                    {path: "payment/success", lazy: async () => ({ Component: (await import("@/pages/tosspayment/PaymentSuccessPage")).default })},
+                    {path: "payment/ordersuccess", lazy: async () => ({ Component: (await import("@/pages/tosspayment/OrderCompletePage")).default })},
                 ],
             },
             {
                 path: "admin",
-                Component: AdminLayout,
+                lazy: async () => ({ Component: (await import("@/pages/admin/Admin")).AdminLayout }),
                 handle: {role: "ADMIN"},
                 children: [
-                    {index: true, Component: Admin},
-                    {path: "dashboard", Component: AdminDashboard},
-                    {path: "sourcing-requests", Component: AdminSourcingRequests},
-                    {path: "users", Component: AdminUsers},
-                    {path: "analytics", Component: AdminAnalytics},
-                    {path: "shipping-quotes", Component: AdminShippingQuotes},
-                    {path: "search", Component: SearchPage},
-                    {path: "settlements", Component: Settlements},
-                    {path: "adminsupport", Component: AdminSupport},
+                    {index: true, lazy: async () => ({ Component: (await import("@/pages/admin/Admin")).Admin })},
+                    {path: "dashboard", lazy: async () => ({ Component: (await import("@/pages/admin/AdminDashboard")).AdminDashboard })},
+                    {path: "sourcing-requests", lazy: async () => ({ Component: (await import("@/pages/admin/AdminSourcingRequests")).AdminSourcingRequests })},
+                    {path: "users", lazy: async () => ({ Component: (await import("@/pages/admin/AdminUsers")).AdminUsers })},
+                    {path: "analytics", lazy: async () => ({ Component: (await import("@/pages/admin/AdminAnalytics")).AdminAnalytics })},
+                    {path: "shipping-quotes", lazy: async () => ({ Component: (await import("@/pages/admin/AdminShippingQuotes")).AdminShippingQuotes })},
+                    {path: "search", lazy: async () => ({ Component: (await import("@/pages/admin/SearchPage")).SearchPage })},
+                    {path: "settlements", lazy: async () => ({ Component: (await import("@/pages/admin/Settlements")).default })},
+                    {path: "adminsupport", lazy: async () => ({ Component: (await import("@/pages/admin/AdminSupport")).default })},
                 ],
             },
             {
@@ -158,21 +93,21 @@ export const router = createBrowserRouter([
                 Component: Root,
                 handle: {roles: ["BUYER", "BOTH"]},
                 children: [
-                    {index: true, Component: BuyerDashboard},
-                    {path: "orders", Component: Orders},
-                    {path: "orders/disputes", Component: Disputes},
-                    {path: "orders/disputes/:disputeId", Component: Disputes},
-                    {path: "orders/:id", Component: OrderDetail},
-                    {path: "quotes", Component: BuyerQuoteList},
-                    {path: "quotes/:quoteId", Component: QuoteDetailBuyer},
-                    {path: "sourcing-request", Component: SourcingRequest},
-                    {path: "contracts/:contractId/sign", Component: BuyerContractSign},
-                    {path: "contracts", Component: BuyerContractList},
-                    {path: "shipping-quotes", Component: BuyerShippingQuotes},
-                    {path: "my-sourcing", Component: BuyerSourcingList},
-                    {path: "sourcing-detail/:requestId", Component: BuyerSourcingDetail},
-//                     {path: "disputes", Component: Disputes},
-//                     {path: "disputes/:disputeId", Component: Disputes},
+                    {index: true, lazy: async () => ({ Component: (await import("@/pages/buyer/BuyerDashboard")).BuyerDashboard })},
+                    {path: "orders", lazy: async () => ({ Component: (await import("@/pages/order/Orders")).Orders })},
+                    {path: "orders/disputes", lazy: async () => ({ Component: (await import("@/pages/trade/Disputes")).Disputes })},
+                    {path: "orders/disputes/:disputeId", lazy: async () => ({ Component: (await import("@/pages/trade/Disputes")).Disputes })},
+                    {path: "orders/:id", lazy: async () => ({ Component: (await import("@/pages/order/OrderDetail")).OrderDetail })},
+                    {path: "quotes", lazy: async () => ({ Component: (await import("@/pages/quote/BuyerQuoteList")).default })},
+                    {path: "quotes/:quoteId", lazy: async () => ({ Component: (await import("@/pages/quote/QuoteDetailWrappers")).QuoteDetailBuyer })},
+                    {path: "sourcing-request", lazy: async () => ({ Component: (await import("@/pages/sourcing/SourcingRequest")).SourcingRequest })},
+                    {path: "contracts/:contractId/sign", lazy: async () => ({ Component: (await import("@/pages/contract/BuyerContractSign")).BuyerContractSign })},
+                    {path: "contracts", lazy: async () => ({ Component: (await import("@/pages/contract/BuyerContractList")).BuyerContractList })},
+                    {path: "shipping-quotes", lazy: async () => ({ Component: (await import("@/pages/buyer/BuyerShippingQuotes")).BuyerShippingQuotes })},
+                    {path: "my-sourcing", lazy: async () => ({ Component: (await import("@/pages/sourcing/BuyerSourcingList")).BuyerSourcingList })},
+                    {path: "sourcing-detail/:requestId", lazy: async () => ({ Component: (await import("@/pages/sourcing/BuyerSourcingDetail")).BuyerSourcingDetail })},
+//                     {path: "disputes", lazy: async () => ({ Component: (await import("@/pages/trade/Disputes")).Disputes })},
+//                     {path: "disputes/:disputeId", lazy: async () => ({ Component: (await import("@/pages/trade/Disputes")).Disputes })},
 
                 ],
             },
@@ -181,32 +116,33 @@ export const router = createBrowserRouter([
                 Component: Root,
                 handle: {roles: ["SELLER", "BOTH"]},
                 children: [
-                    {index: true, Component: SellerDashboard},
-                    {path: "products/new", Component: SellerProductRegister},
-                    {path: "products/edit/:id", Component: SellerProductRegister}, //수정페이지
-                    {path: "products", Component: SellerProductManage},
-                    {path: "sourcing-requests", Component: SellerRequestList},
-                    {path: "orders", Component: SellerOrders},
-                    {path: "orders/:id", Component: SellerOrderDetail},
-                    {path: "sourcing/:requestId/quote", Component: SellerQuoteWrite},
-                    {path: "contracts/new/:quoteId", Component: SellerContractCreate},
-                    {path: "contracts/quotes/:quoteId", Component: SellerContractSign},
-                    {path: "quotes", Component: SellerQuoteList},
-                    {path: "quotes/:quoteId", Component: QuoteDetailSeller},
-                    {path: "sourcing-detail/:requestId", Component: SellerSourcingDetail},
-                    {path: "disputes", Component: Disputes},
-                    {path: "disputes/:disputeId", Component: Disputes},
+                    {index: true, lazy: async () => ({ Component: (await import("@/pages/seller/SellerDashboard")).SellerDashboard })},
+                    {path: "products/new", lazy: async () => ({ Component: (await import("@/pages/product/SellerProductRegister")).SellerProductRegister })},
+                    {path: "products/edit/:id", lazy: async () => ({ Component: (await import("@/pages/product/SellerProductRegister")).SellerProductRegister })}, //수정페이지
+                    {path: "products", lazy: async () => ({ Component: (await import("@/pages/seller/SellerProductManage")).SellerProductManage })},
+                    {path: "sourcing-requests", lazy: async () => ({ Component: (await import("@/pages/sourcing/SellerRequestList")).SellerRequestList })},
+                    {path: "orders", lazy: async () => ({ Component: (await import("@/pages/seller/SellerOrders")).SellerOrders })},
+                    {path: "orders/:id", lazy: async () => ({ Component: (await import("@/pages/seller/SellerOrderDetail")).SellerOrderDetail })},
+                    {path: "sourcing/:requestId/quote", lazy: async () => ({ Component: (await import("@/pages/quote/SellerQuoteWrite")).SellerQuoteWrite })},
+                    {path: "contracts/new/:quoteId", lazy: async () => ({ Component: (await import("@/pages/contract/SellerContractCreate")).SellerContractCreate })},
+                    {path: "contracts/quotes/:quoteId", lazy: async () => ({ Component: (await import("@/pages/contract/SellerContractSign")).SellerContractSign })},
+                    {path: "quotes", lazy: async () => ({ Component: (await import("@/pages/quote/SellerQuoteList")).SellerQuoteList })},
+                    {path: "quotes/:quoteId", lazy: async () => ({ Component: (await import("@/pages/quote/QuoteDetailWrappers")).QuoteDetailSeller })},
+                    {path: "sourcing-detail/:requestId", lazy: async () => ({ Component: (await import("@/pages/sourcing/SellerSourcingDetail")).SellerSourcingDetail })},
+                    {path: "disputes", lazy: async () => ({ Component: (await import("@/pages/trade/Disputes")).Disputes })},
+                    {path: "disputes/:disputeId", lazy: async () => ({ Component: (await import("@/pages/trade/Disputes")).Disputes })},
                 ],
             },
             {
                 path: "products",
                 Component: Root,
                 children: [
-                    {index: true, Component: AllProducts},
-                    {path: "wishlist", Component: Wishlist},
-                    {path: ":id", Component: ProductDetail},
+                    {index: true, lazy: async () => ({ Component: (await import("@/pages/product/AllProducts")).AllProducts })},
+                    {path: "wishlist", lazy: async () => ({ Component: (await import("@/pages/product/Wishlist")).Wishlist })},
+                    {path: ":id", lazy: async () => ({ Component: (await import("@/pages/product/ProductDetail")).ProductDetail })},
                 ],
             },
         ],
     },
-]);
+    ],
+}]);

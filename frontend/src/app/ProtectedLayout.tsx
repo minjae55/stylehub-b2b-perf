@@ -77,6 +77,11 @@ export function ProtectedLayout() {
     // Step 3. 화면 흐름 제어
     // ───────────────────────────────────────────
 
+    // 로그인 흔적이 있는 홈은 인증 확인 중에도 상품 조회를 시작한다.
+    if (hasToken && isLoading && matches.some((match) => (match.handle as {eagerHome?: boolean} | undefined)?.eagerHome)) {
+        return <Outlet/>;
+    }
+
     // 서버 검증 완료 전까지 로딩 화면 유지
     if (isLoading) {
         return (
