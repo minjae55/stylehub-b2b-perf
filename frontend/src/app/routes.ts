@@ -2,12 +2,16 @@ import {createBrowserRouter} from "react-router";
 
 import {Root} from "./Root";
 import {ProtectedLayout} from "./ProtectedLayout";
+import {RouteErrorBoundary, RouteRecoveryLayout} from "./RouteErrorBoundary";
 import {Home} from "@/pages/Home";
 
 import {AuthLayout} from "@/pages/auth/layout";
 import {Login} from "@/pages/auth/Login";
 
-export const router = createBrowserRouter([
+export const router = createBrowserRouter([{
+    Component: RouteRecoveryLayout,
+    ErrorBoundary: RouteErrorBoundary,
+    children: [
     ...(import.meta.env.DEV
         ? [
             {
@@ -140,4 +144,5 @@ export const router = createBrowserRouter([
             },
         ],
     },
-]);
+    ],
+}]);
