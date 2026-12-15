@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment;
 
+import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
+
 import jakarta.transaction.Transactional;
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
@@ -26,7 +28,7 @@ import java.util.Optional;
 public class TossPaymentService {
 
     private final TossPaymentRepository tosspaymentRepository;
-    private final TossPaymentsClient tossPaymentsClient;
+    private final PaymentGateway paymentGateway;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final OrderStatusService orderStatusService;
@@ -83,7 +85,7 @@ public class TossPaymentService {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
 
-        PaymentResult result = tossPaymentsClient.confirm(request);
+        PaymentResult result = paymentGateway.confirm(request);
         validateTossResult(result, request, dbAmount);
 
         TossPayments payment = TossPayments.builder()
@@ -109,7 +111,7 @@ public class TossPaymentService {
 
         // 카드결제처럼 즉시 완료된 경우에만 Order 상태 전이.
         // 가상계좌 발급 직후(WAITING_FOR_DEPOSIT)는 아직 입금 전이므로 여기서 절대 confirm하지 않음 — 웹훅에서 처리.
-        if ("DONE".equals(result.status())) {
+        if (result.status() == PaymentStatus.DONE) {
             orderStatusService.confirmPayments(orders, buyer);
         }
 
@@ -166,7 +168,7 @@ public class TossPaymentService {
                 .allMatch(order -> order.getStatus() == OrderStatus.CONFIRMED);
 
         // 저장된 Toss 상태가 아직 DONE이 아니면(가상계좌 입금대기 중) confirm 처리하지 않음
-        boolean tossPaymentDone = "DONE".equals(payment.getStatus());
+        boolean tossPaymentDone = payment.isDone();
 
         if (allPending && tossPaymentDone) {
             orderStatusService.confirmPayments(orders, buyer);

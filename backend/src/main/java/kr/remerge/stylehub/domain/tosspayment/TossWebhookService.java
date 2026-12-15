@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment;
 
+import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
+
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.repository.OrderRepository;
 import kr.remerge.stylehub.domain.order.service.OrderStatusService;
@@ -18,7 +20,7 @@ import java.util.List;
 @Slf4j
 public class TossWebhookService {
 
-    private final TossPaymentsClient tossPaymentsClient;
+    private final PaymentGateway paymentGateway;
     private final TossPaymentRepository tossPaymentRepository;
     private final OrderRepository orderRepository;
     private final OrderStatusService orderStatusService;
@@ -26,9 +28,9 @@ public class TossWebhookService {
     @Transactional
     public void handle(TossWebhookPayload payload) {
         // 1. 토스 API로 재조회하여 검증
-        PaymentResult verified = tossPaymentsClient.retrievePayment(payload.data().paymentKey());
+        PaymentResult verified = paymentGateway.retrieve(payload.data().paymentKey());
 
-        if (!"DONE".equals(verified.status())) {
+        if (verified.status() != PaymentStatus.DONE) {
             log.info("입금 미완료 상태, 스킵: status={}", verified.status());
             return;
         }
@@ -37,7 +39,7 @@ public class TossWebhookService {
         TossPayments payment = tossPaymentRepository.findById(verified.paymentKey())
                 .orElseThrow(() -> new IllegalArgumentException("결제 정보를 찾을 수 없습니다."));
 
-        if ("DONE".equals(payment.getStatus())) {
+        if (payment.isDone()) {
             log.info("이미 처리된 결제, 스킵: paymentKey={}", verified.paymentKey());
             return; // 중복 웹훅 방어
         }
@@ -52,15 +54,15 @@ public class TossWebhookService {
             throw new IllegalArgumentException("해당 결제에 매핑된 주문을 찾을 수 없습니다.");
         }
 
-        // 5. 주문 상태 완료 처리 (주문 엔티티 내부의 buyer 객체를 활용)
-        orderStatusService.confirmPayments(orders, orders.get(0).getBuyer());
-
-        // 6. 엔티티 내부 도메인 메서드로 결제 상태 변경 (JPA 변경 감지로 자동 반영)
+        // 5. 결제 상태부터 바꾼다. 입금 대기가 아닌 결제(취소 등)면 여기서 막혀 주문은 확정되지 않는다
         LocalDateTime approvedAt = verified.approvedAt() != null
                 ? OffsetDateTime.parse(verified.approvedAt()).toLocalDateTime()
                 : LocalDateTime.now(); // 만약 토스 응답에 없으면 현재 시간 스냅샷
 
-        payment.markAsDone(approvedAt);
+        payment.completeDeposit(approvedAt);
+
+        // 6. 주문 상태 완료 처리 (주문 엔티티 내부의 buyer 객체를 활용)
+        orderStatusService.confirmPayments(orders, orders.get(0).getBuyer());
 
         log.info("가상계좌 웹훅 입금 및 주문 승인 완료: paymentKey={}, orderCount={}", verified.paymentKey(), orders.size());
     }

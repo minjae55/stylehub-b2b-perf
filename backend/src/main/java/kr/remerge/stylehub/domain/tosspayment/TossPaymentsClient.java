@@ -1,5 +1,6 @@
 package kr.remerge.stylehub.domain.tosspayment;
 
+import kr.remerge.stylehub.domain.tosspayment.exception.PaymentCancelException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -8,9 +9,10 @@ import reactor.core.publisher.Mono;
 
 @Component
 @RequiredArgsConstructor
-public class TossPaymentsClient {
+public class TossPaymentsClient implements PaymentGateway {
     private final WebClient tossWebClient;
 
+    @Override
     public PaymentResult confirm(PaymentConfirmRequest request) {
 
         TossConfirmRequest tossRequest = new TossConfirmRequest(
@@ -59,7 +61,8 @@ public class TossPaymentsClient {
     ) {
     }
 
-    public PaymentResult retrievePayment(String paymentKey) {
+    @Override
+    public PaymentResult retrieve(String paymentKey) {
         return tossWebClient.get()
                 .uri("/v1/payments/{paymentKey}", paymentKey)
                 .retrieve()
@@ -73,6 +76,7 @@ public class TossPaymentsClient {
                 .block();
     }
 
+    @Override
     public PaymentResult cancel(String paymentKey, PaymentCancelRequest request) {
         return tossWebClient.post()
                 .uri("/v1/payments/{paymentKey}/cancel", paymentKey)
@@ -80,7 +84,7 @@ public class TossPaymentsClient {
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, response ->
                         response.bodyToMono(String.class)
-                                .flatMap(errorBody -> Mono.error(new RuntimeException("결제 취소 실패: " + errorBody)))
+                                .flatMap(errorBody -> Mono.error(new PaymentCancelException("결제 취소 실패: " + errorBody)))
                 )
                 .bodyToMono(PaymentResult.class)
                 .block();
