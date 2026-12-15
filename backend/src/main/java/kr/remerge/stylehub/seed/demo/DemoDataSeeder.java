@@ -15,6 +15,8 @@ import kr.remerge.stylehub.domain.company.enumtype.SellerStatus;
 import kr.remerge.stylehub.domain.company.repository.BrandRepository;
 import kr.remerge.stylehub.domain.company.repository.CompanyRepository;
 import kr.remerge.stylehub.domain.negotiation.entity.Negotiation;
+import kr.remerge.stylehub.domain.negotiation.entity.NegotiationRequest;
+import kr.remerge.stylehub.domain.negotiation.repository.NegotiationRequestRepository;
 import kr.remerge.stylehub.domain.negotiation.repository.NegotiationRepository;
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.entity.OrderItem;
@@ -95,6 +97,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final QuoteRepository quoteRepository;
     private final QuoteItemRepository quoteItemRepository;
     private final NegotiationRepository negotiationRepository;
+    private final NegotiationRequestRepository negotiationRequestRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${demo.image-base-url:/demo/products}")
@@ -479,7 +482,9 @@ public class DemoDataSeeder implements CommandLineRunner {
 
         int sourcingSeq = 1;
         int quoteSeq = 1;
-        List<Quote> quotes = new ArrayList<>();
+        record DemoQuote(Quote quote, long unitPrice, int quantity, int leadTimeDays) {
+        }
+        List<DemoQuote> quotes = new ArrayList<>();
         for (Need need : needs) {
             SourcingRequest request = sourcingRequestRepository.save(SourcingRequest.builder()
                     .sourcingNo(String.format("DEMO-SRC-%03d", sourcingSeq++))
@@ -551,13 +556,15 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .approvedAt(now)
                         .respondedAt(now)
                         .build());
-                quotes.add(quote);
+                quotes.add(new DemoQuote(quote, unitPrice, need.quantity(), 7 + b * 3));
             }
         }
 
-        // 데모 판매자(ATELIER ROWEN)의 견적과 SEOUL FORM 견적에 협의를 연다
-        for (Quote quote : List.of(quotes.get(0), quotes.get(3))) {
-            negotiationRepository.save(new Negotiation(
+        // 데모 판매자(ATELIER ROWEN)의 견적과 SEOUL FORM 견적에 협의를 연다.
+        // 실제 협의 생성(NegotiationService.createQuoteNegotiation)처럼 바이어 요청을 함께 만들고 견적을 협의 중으로 바꾼다
+        for (DemoQuote demoQuote : List.of(quotes.get(0), quotes.get(3))) {
+            Quote quote = demoQuote.quote();
+            Negotiation negotiation = negotiationRepository.save(new Negotiation(
                     "QUOTE",
                     quote,
                     null,
@@ -565,6 +572,23 @@ public class DemoDataSeeder implements CommandLineRunner {
                     quote.getSeller().getUserId(),
                     quote.getProductName() + " 단가 협의"
             ));
+            long desiredUnitPrice = desiredUnitPrice(demoQuote.unitPrice());
+            negotiationRequestRepository.save(new NegotiationRequest(
+                    negotiation,
+                    quote,
+                    null,
+                    String.format("%d장 기준으로 단가를 %,d원까지 맞춰 주실 수 있을까요? 납기도 며칠 당겨 주시면 바로 발주하겠습니다.",
+                            demoQuote.quantity(), desiredUnitPrice),
+                    desiredUnitPrice,
+                    Math.max(demoQuote.leadTimeDays() - 2, 1)
+            ));
+            quote.changeStatus(QuoteStatusCode.NEGOTIATING);
+            quoteRepository.save(quote);
         }
+    }
+
+    // 견적 단가에서 8% 낮춘 금액을 500원 단위로 내린다
+    static long desiredUnitPrice(long quotedUnitPrice) {
+        return (quotedUnitPrice * 92 / 100) / 500 * 500;
     }
 }
