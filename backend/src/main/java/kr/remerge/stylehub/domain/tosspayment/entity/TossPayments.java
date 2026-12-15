@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment.entity;
 
+import kr.remerge.stylehub.global.exception.BusinessException;
+import kr.remerge.stylehub.global.exception.ErrorCode;
 import jakarta.persistence.*;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import lombok.*;
@@ -68,7 +70,7 @@ public class TossPayments {
     // 가상계좌 입금 완료. 입금 대기 상태에서만 바뀐다
     public void completeDeposit(LocalDateTime approvedAt) {
         if (this.status != PaymentStatus.WAITING_FOR_DEPOSIT) {
-            throw new IllegalStateException("입금 대기 중인 결제만 입금 완료로 바꿀 수 있습니다: " + this.status);
+            throw new BusinessException(ErrorCode.PAYMENT_NOT_WAITING_DEPOSIT);
         }
         this.status = PaymentStatus.DONE;
         this.approvedAt = approvedAt;
@@ -77,11 +79,15 @@ public class TossPayments {
     // 토스에 취소를 요청하기 전에 호출한다
     public void validateCancelable() {
         if (isCanceled()) {
-            throw new IllegalStateException("이미 취소된 결제입니다.");
+            throw new BusinessException(ErrorCode.PAYMENT_ALREADY_CANCELED);
         }
         if (!isDone()) {
-            throw new IllegalStateException("완료된 결제만 취소할 수 있습니다.");
+            throw new BusinessException(ErrorCode.PAYMENT_NOT_CANCELABLE);
         }
+    }
+
+    public boolean isWaitingForDeposit() {
+        return this.status == PaymentStatus.WAITING_FOR_DEPOSIT;
     }
 
     public void cancel(String cancelReason) {

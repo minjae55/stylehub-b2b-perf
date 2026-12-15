@@ -7,7 +7,8 @@ import kr.remerge.stylehub.domain.tosspayment.TossPaymentRepository;
 import kr.remerge.stylehub.domain.tosspayment.dto.TossPaymentDto;
 import kr.remerge.stylehub.domain.tosspayment.entity.TossPayments;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
-import kr.remerge.stylehub.domain.tosspayment.exception.PaymentCancelException;
+import kr.remerge.stylehub.global.exception.BusinessException;
+import kr.remerge.stylehub.global.exception.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -58,7 +59,8 @@ class PaymentCancelServiceTest {
                 .willReturn(Optional.of(payment(PaymentStatus.WAITING_FOR_DEPOSIT)));
 
         assertThatThrownBy(() -> paymentCancelService.cancelCardPayment(PAYMENT_KEY, "사유"))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_NOT_CANCELABLE);
         verify(paymentGateway, never()).cancel(any(), any());
     }
 
@@ -70,7 +72,8 @@ class PaymentCancelServiceTest {
                 .willReturn(result(PaymentStatus.DONE));
 
         assertThatThrownBy(() -> paymentCancelService.cancelCardPayment(PAYMENT_KEY, "사유"))
-                .isInstanceOf(PaymentCancelException.class);
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_CANCEL_FAILED);
         assertThat(payment.isDone()).isTrue();
     }
 

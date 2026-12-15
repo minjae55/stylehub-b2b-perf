@@ -39,9 +39,10 @@ public class TossWebhookService {
         TossPayments payment = tossPaymentRepository.findById(verified.paymentKey())
                 .orElseThrow(() -> new IllegalArgumentException("결제 정보를 찾을 수 없습니다."));
 
-        if (payment.isDone()) {
-            log.info("이미 처리된 결제, 스킵: paymentKey={}", verified.paymentKey());
-            return; // 중복 웹훅 방어
+        // 중복 웹훅(이미 완료)이나 취소된 결제는 할 일이 없다. 200으로 답해 토스가 재전송하지 않게 한다
+        if (!payment.isWaitingForDeposit()) {
+            log.info("입금 대기 결제가 아니라 스킵: paymentKey={}, status={}", verified.paymentKey(), payment.getStatus());
+            return;
         }
 
         // 3. 엔티티에 저장되어 있는 주문 번호(orderIds) 추출
@@ -54,7 +55,7 @@ public class TossWebhookService {
             throw new IllegalArgumentException("해당 결제에 매핑된 주문을 찾을 수 없습니다.");
         }
 
-        // 5. 결제 상태부터 바꾼다. 입금 대기가 아닌 결제(취소 등)면 여기서 막혀 주문은 확정되지 않는다
+        // 5. 결제 상태부터 바꾼 뒤 주문을 확정한다
         LocalDateTime approvedAt = verified.approvedAt() != null
                 ? OffsetDateTime.parse(verified.approvedAt()).toLocalDateTime()
                 : LocalDateTime.now(); // 만약 토스 응답에 없으면 현재 시간 스냅샷
