@@ -1,6 +1,6 @@
 const DEMO_ACCOUNTS = [
-    {label: "구매자로 둘러보기", email: "demo-buyer@stylehub-demo.com", password: "Demo1234!"},
-    {label: "판매자로 둘러보기", email: "demo-seller@stylehub-demo.com", password: "Demo1234!"},
+    {label: "구매자로 둘러보기", email: "buyer@demo.test", password: "demo1234"},
+    {label: "판매자로 둘러보기", email: "seller@demo.test", password: "demo1234"},
 ];
 
 const LOCAL_ACCOUNTS = [
