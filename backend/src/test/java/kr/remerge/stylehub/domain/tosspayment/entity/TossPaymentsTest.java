@@ -1,6 +1,8 @@
 package kr.remerge.stylehub.domain.tosspayment.entity;
 
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
+import kr.remerge.stylehub.global.exception.BusinessException;
+import kr.remerge.stylehub.global.exception.ErrorCode;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -26,7 +28,8 @@ class TossPaymentsTest {
         TossPayments payment = payment(PaymentStatus.CANCELED);
 
         assertThatThrownBy(() -> payment.completeDeposit(LocalDateTime.now()))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_NOT_WAITING_DEPOSIT);
         assertThat(payment.isCanceled()).isTrue();
     }
 
@@ -46,8 +49,8 @@ class TossPaymentsTest {
         TossPayments payment = payment(PaymentStatus.CANCELED);
 
         assertThatThrownBy(() -> payment.cancel("사유"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("이미 취소된 결제입니다.");
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_ALREADY_CANCELED);
     }
 
     @Test
@@ -55,8 +58,8 @@ class TossPaymentsTest {
         TossPayments payment = payment(PaymentStatus.WAITING_FOR_DEPOSIT);
 
         assertThatThrownBy(() -> payment.cancel("사유"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("완료된 결제만 취소할 수 있습니다.");
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_NOT_CANCELABLE);
     }
 
     private TossPayments payment(PaymentStatus status) {

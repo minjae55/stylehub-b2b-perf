@@ -74,14 +74,14 @@ class TossWebhookServiceTest {
     }
 
     @Test
-    void handle_취소된_결제에_입금_웹훅이_오면_예외와_주문을_확정하지_않는다() {
-        Order order = order();
+    void handle_취소된_결제에_입금_웹훅이_오면_예외_없이_건너뛰고_주문을_확정하지_않는다() {
+        TossPayments payment = payment(PaymentStatus.CANCELED);
         givenVerified(PaymentStatus.DONE);
-        given(tossPaymentRepository.findById(PAYMENT_KEY)).willReturn(Optional.of(payment(PaymentStatus.CANCELED)));
-        given(orderRepository.findByOrderNoIn(List.of("ORD-1"))).willReturn(List.of(order));
+        given(tossPaymentRepository.findById(PAYMENT_KEY)).willReturn(Optional.of(payment));
 
-        assertThatThrownBy(() -> tossWebhookService.handle(payload()))
-                .isInstanceOf(IllegalStateException.class);
+        tossWebhookService.handle(payload());
+
+        assertThat(payment.isCanceled()).isTrue();
         verify(orderStatusService, never()).confirmPayments(any(), any());
     }
 

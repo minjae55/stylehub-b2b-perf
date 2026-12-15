@@ -4,7 +4,8 @@ import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 
 import kr.remerge.stylehub.domain.tosspayment.dto.TossPaymentDto;
 import kr.remerge.stylehub.domain.tosspayment.entity.TossPayments;
-import kr.remerge.stylehub.domain.tosspayment.exception.PaymentCancelException;
+import kr.remerge.stylehub.global.exception.BusinessException;
+import kr.remerge.stylehub.global.exception.ErrorCode;
 import kr.remerge.stylehub.domain.tosspayment.PaymentCancelRequest;
 import kr.remerge.stylehub.domain.tosspayment.PaymentGateway;
 import kr.remerge.stylehub.domain.tosspayment.PaymentResult;
@@ -25,15 +26,16 @@ public class PaymentCancelService {
     @Transactional
     public TossPaymentDto.CancelResult cancelCardPayment(String paymentKey, String cancelReason) {
         TossPayments payment = paymentRepository.findById(paymentKey)
-                .orElseThrow(() -> new IllegalArgumentException("결제 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
 
         payment.validateCancelable();
 
         PaymentResult result = paymentGateway.cancel(payment.getTossPaymentId(), new PaymentCancelRequest(cancelReason));
 
         if (result == null || result.status() != PaymentStatus.CANCELED) {
-            throw new PaymentCancelException("토스 응답 상태가 CANCELED가 아닙니다: "
-                    + (result != null ? result.status() : "응답 없음"));
+            log.warn("토스 취소 응답 상태가 CANCELED가 아님: paymentKey={}, status={}",
+                    paymentKey, result != null ? result.status() : null);
+            throw new BusinessException(ErrorCode.PAYMENT_CANCEL_FAILED);
         }
 
         payment.cancel(cancelReason);

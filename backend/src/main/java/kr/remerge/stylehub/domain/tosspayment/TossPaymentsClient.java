@@ -1,12 +1,15 @@
 package kr.remerge.stylehub.domain.tosspayment;
 
-import kr.remerge.stylehub.domain.tosspayment.exception.PaymentCancelException;
+import kr.remerge.stylehub.global.exception.BusinessException;
+import kr.remerge.stylehub.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class TossPaymentsClient implements PaymentGateway {
@@ -28,26 +31,15 @@ public class TossPaymentsClient implements PaymentGateway {
                 .onStatus(HttpStatusCode::is4xxClientError, response ->
                         response.bodyToMono(String.class)
                                 .flatMap(errorBody -> {
-                                    if (errorBody.contains(
-                                            "ALREADY_PROCESSED_PAYMENT"
-                                    )) {
-                                        return Mono.error(
-                                                new AlreadyProcessedPaymentException()
-                                        );
-                                    }
-
-                                    return Mono.error(
-                                            new RuntimeException(
-                                                    "결제 승인에 실패했습니다: "
-                                                            + errorBody
-                                            )
-                                    );
+                                    log.warn("토스 결제 승인 거절: {}", errorBody);
+                                    ErrorCode code = errorBody.contains("ALREADY_PROCESSED_PAYMENT")
+                                            ? ErrorCode.PAYMENT_ALREADY_PROCESSED
+                                            : ErrorCode.PAYMENT_CONFIRM_FAILED;
+                                    return Mono.error(new BusinessException(code));
                                 })
                 )
                 .onStatus(HttpStatusCode::is5xxServerError, response ->
-                        Mono.error(new RuntimeException(
-                                "토스페이먼츠 서버 오류가 발생했습니다."
-                        ))
+                        Mono.error(new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR))
                 )
                 .bodyToMono(PaymentResult.class)
                 .block();
@@ -84,16 +76,12 @@ public class TossPaymentsClient implements PaymentGateway {
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, response ->
                         response.bodyToMono(String.class)
-                                .flatMap(errorBody -> Mono.error(new PaymentCancelException("결제 취소 실패: " + errorBody)))
+                                .flatMap(errorBody -> {
+                                    log.warn("토스 결제 취소 실패: {}", errorBody);
+                                    return Mono.error(new BusinessException(ErrorCode.PAYMENT_CANCEL_FAILED));
+                                })
                 )
                 .bodyToMono(PaymentResult.class)
                 .block();
-    }
-
-    // 커스텀 예외 클래스 하나 추가
-    public class AlreadyProcessedPaymentException extends RuntimeException {
-        public AlreadyProcessedPaymentException() {
-            super("ALREADY_PROCESSED_PAYMENT");
-        }
     }
 }
