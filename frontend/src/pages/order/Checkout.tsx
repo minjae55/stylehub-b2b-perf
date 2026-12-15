@@ -13,8 +13,7 @@ import {
   MapPin,
   Package,
   ReceiptText,
-  ShieldCheck,
-  Truck,
+  ChevronDown,
   X,
 } from "lucide-react";
 
@@ -22,7 +21,7 @@ import {
 type OrderItem = {
   id: number;
   name: string;
-  supplier: string;
+  optionLabel: string;
   price: number;
   quantity: number;
   image: string | null;
@@ -402,7 +401,7 @@ export function Checkout() {
     ? checkoutPreview.items.map((item) => ({
         id: item.cartItemId,
         name: item.productName,
-        supplier: item.optionLabel,
+        optionLabel: item.optionLabel,
         price: item.unitPrice,
         quantity: item.quantity,
         image: item.imageUrl,
@@ -668,7 +667,7 @@ export function Checkout() {
               : "장바구니로 돌아가기"}
         </Link>
 
-        <header className="mb-8 border-b border-slate-200/80 pb-6">
+        <header className="mb-6 border-b border-slate-200 pb-5">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div>
               <div className="mb-3 inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-blue-700">
@@ -681,8 +680,43 @@ export function Checkout() {
           </div>
         </header>
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          <main className="space-y-6 lg:col-span-8">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+          <main className="space-y-4">
+            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                  <h2 className="text-base font-bold text-slate-950">주문 상품 명세</h2>
+                </div>
+                <span className="shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{orderItems.length}종</span>
+              </div>
+              <div aria-hidden="true" className="hidden border-b border-slate-100 bg-slate-50 px-5 py-2 text-xs font-semibold text-slate-500 sm:grid sm:grid-cols-[minmax(0,1fr)_100px_64px_110px] sm:gap-3">
+                <span>상품 정보</span><span className="text-right">단가</span><span className="text-right">수량</span><span className="text-right">상품 금액</span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {orderItems.map((item) => (
+                  <article key={item.id} className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_100px_64px_110px] sm:items-center">
+                    <div className="flex min-w-0 gap-3">
+                      {item.image ? (
+                        <img src={item.image} alt="" className="h-20 w-16 shrink-0 rounded-lg border border-slate-100 object-cover" />
+                      ) : (
+                        <div className="grid h-20 w-16 shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                          <Package size={20} aria-hidden="true" />
+                        </div>
+                      )}
+                      <div className="min-w-0 self-center">
+                        <h3 className="break-words text-sm font-bold text-slate-950">{item.name}</h3>
+                        <p className="mt-1 break-words text-xs text-slate-500">{item.optionLabel}</p>
+                      </div>
+                    </div>
+                    <dl className="grid grid-cols-3 gap-x-3 text-right text-xs sm:contents">
+                      <div className="sm:text-right"><dt className="text-slate-500 sm:sr-only">단가</dt><dd className="mt-1 font-semibold text-slate-800 sm:mt-0">{formatPrice(item.price)}</dd></div>
+                      <div className="sm:text-right"><dt className="text-slate-500 sm:sr-only">수량</dt><dd className="mt-1 font-semibold text-slate-800 sm:mt-0">{item.quantity.toLocaleString()}벌</dd></div>
+                      <div className="sm:text-right"><dt className="text-slate-500 sm:sr-only">상품 금액</dt><dd className="mt-1 font-bold text-slate-950 sm:mt-0">{formatPrice(item.price * item.quantity)}</dd></div>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+            </section>
             <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:p-6">
               <SectionTitle icon={<MapPin size={16} />} title="배송지 정보" />
               <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-4">
@@ -691,14 +725,14 @@ export function Checkout() {
                 ) : selectedAddress ? (
                   <>
                     <div className="mb-3 flex items-center justify-between gap-3">
-                      <div className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-1.5 text-white shadow-sm">
-                        <span className="text-xs font-bold">{selectedAddress.addressName}</span>
-                        {selectedAddress.isDefault && <span className="text-[10px] font-semibold text-blue-100">기본 배송지</span>}
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="break-words text-sm font-bold text-slate-950">{selectedAddress.addressName}</span>
+                        {selectedAddress.isDefault && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">기본 배송지</span>}
                       </div>
                       <button
                         type="button"
                         onClick={() => setShowAddressModal(true)}
-                        className="rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-50"
+                        className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
                       >
                         변경
                       </button>
@@ -758,21 +792,6 @@ export function Checkout() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-blue-100 bg-blue-50/70 p-5 shadow-[0_12px_36px_rgba(24,45,84,0.04)] sm:p-6">
-              <div className="mb-5 flex items-center gap-2">
-                <Truck size={17} className="text-sky-700" />
-                <h2 className="text-sm font-black uppercase tracking-[0.08em] text-sky-900">
-                  결제 후 진행 흐름
-                </h2>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-                <StepCard label="1" title="결제 완료" desc="주문 확정" />
-                <StepCard label="2" title="출고 준비" desc="셀러 확인" />
-                <StepCard label="3" title="배송 시작" desc="송장 등록" />
-                <StepCard label="4" title="거래 확정" desc="수령 후 완료" />
-              </div>
-            </section>
-
             <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
               <label className="flex cursor-pointer items-start gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
                 <input
@@ -827,44 +846,40 @@ export function Checkout() {
             </section>
           </main>
 
-          <aside className="lg:col-span-4 lg:sticky lg:top-6 lg:self-start">
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_18px_48px_rgba(24,45,84,0.12)]">
+          <aside className="lg:sticky lg:top-6">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
                 <h2 className="text-base font-black text-slate-950">주문 요약</h2>
-                <span className="rounded-md bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700">
-                  {orderItems.length}개
-                </span>
               </div>
 
-              <div className="max-h-[320px] space-y-4 overflow-y-auto p-5">
-                {orderItems.map((item) => (
-                  <div key={item.id} className="flex gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0">
-                    {item.image ? (
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="h-16 w-14 shrink-0 rounded-md border border-slate-100 object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-16 w-14 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-400">
-                        <Package size={20} aria-hidden="true" />
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <h4 className="line-clamp-2 text-sm font-bold leading-snug text-slate-950">{item.name}</h4>
-                      <p className="mt-0.5 text-xs text-slate-500">{item.supplier}</p>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <span className="text-xs text-slate-500">{item.quantity.toLocaleString()}벌</span>
-                        <span className="text-sm font-black text-slate-950">
-                          {formatPrice(item.price * item.quantity)}
-                        </span>
-                      </div>
-                    </div>
+              <div className="space-y-3 px-5 py-4 text-sm">
+                {orderItems.length === 1 && (
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">주문 상품</p>
+                    <p className="mt-1 break-words font-bold text-slate-900">{orderItems[0].name}</p>
                   </div>
-                ))}
+                )}
+                {orderItems.length > 1 && (
+                  <details className="group">
+                    <summary className="cursor-pointer list-none">
+                      <span className="block text-xs font-semibold text-slate-500">주문 상품</span>
+                      <span className="mt-1 flex items-center gap-2 font-bold text-slate-900">
+                        <span className="min-w-0 truncate">{orderItems[0].name}</span>
+                        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-blue-700">
+                          외 {orderItems.length - 1}종 <ChevronDown size={14} className="transition group-open:rotate-180" aria-hidden="true" />
+                        </span>
+                      </span>
+                    </summary>
+                    <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto border-l-2 border-slate-200 pl-3 text-xs text-slate-600">
+                      {orderItems.map((item) => <li key={item.id} className="break-words">{item.name}</li>)}
+                    </ul>
+                  </details>
+                )}
+                <SummaryRow label="총 주문 수량" value={`${orderItems.reduce((sum, item) => sum + item.quantity, 0).toLocaleString()}벌`} />
               </div>
 
-              <div className="space-y-3 border-t border-slate-200 bg-slate-50/70 p-5 text-sm">
+              <div className="space-y-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4 text-sm">
+                <h3 className="text-xs font-bold text-slate-500">금액 내역</h3>
                 <SummaryRow label="상품 금액" value={formatPrice(subtotal)} />
                 <SummaryRow label="판매처별 배송비" value={shippingText} />
               </div>
@@ -872,16 +887,20 @@ export function Checkout() {
               <div className="flex items-end justify-between border-t border-slate-200 px-5 pt-5">
                 <div>
                   <p className="text-xs text-slate-500">최종 결제 금액</p>
-                  <p className="mt-1 text-xs text-slate-400">배송지와 결제 조건 확인 후 결제</p>
                 </div>
-                <p className="whitespace-nowrap text-2xl font-black text-blue-700">{formatPrice(total)}</p>
+                <p className="whitespace-nowrap text-2xl font-bold text-slate-950">{formatPrice(total)}</p>
+              </div>
+
+              <div className="mx-5 mt-4 space-y-2 rounded-lg bg-slate-50 p-3 text-xs">
+                <SummaryRow label="결제 방법" value={paymentMethod === "card" ? "법인카드" : "무통장 입금"} />
+                <SummaryRow label="배송지" value={selectedAddress?.addressName ?? "선택 전"} />
               </div>
 
               <button
                 type="button"
                 disabled={!agreeTerms || !selectedAddress || isPaymentLoading}
                 onClick={handlePayment}
-                className={`ml-5 mt-5 inline-flex w-[calc(100%_-_2.5rem)] items-center justify-center gap-2 rounded-md px-4 py-3.5 text-sm font-black transition ${
+                className={`mx-5 mb-5 mt-5 inline-flex w-[calc(100%_-_2.5rem)] items-center justify-center gap-2 rounded-md px-4 py-3.5 text-sm font-black transition ${
                   agreeTerms && selectedAddress && !isPaymentLoading
                     ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700"
                     : "cursor-not-allowed bg-slate-100 text-slate-400"
@@ -897,13 +916,6 @@ export function Checkout() {
                     : `${formatPrice(total)} 결제하기`}
               </button>
 
-              <div className="mx-5 mb-5 mt-4 rounded-md bg-blue-50 px-3 py-3 text-xs leading-5 text-slate-600">
-                <div className="mb-1 flex items-center gap-1.5 font-bold text-slate-700">
-                  <ShieldCheck size={13} className="text-blue-700" />
-                  안전결제 보장
-                </div>
-                결제 대금은 안전하게 보호되며, 거래 완료 확인 후 셀러에게 정산됩니다.
-              </div>
             </div>
           </aside>
         </div>
@@ -1153,18 +1165,6 @@ function PaymentMethodCard({
         </span>
       </div>
     </button>
-  );
-}
-
-function StepCard({ label, title, desc }: { label: string; title: string; desc: string }) {
-  return (
-    <div className="rounded-md border border-sky-200 bg-white p-3 shadow-sm">
-      <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
-        {label}
-      </div>
-      <p className="text-sm font-bold text-slate-900">{title}</p>
-      <p className="mt-0.5 text-xs text-slate-500">{desc}</p>
-    </div>
   );
 }
 
