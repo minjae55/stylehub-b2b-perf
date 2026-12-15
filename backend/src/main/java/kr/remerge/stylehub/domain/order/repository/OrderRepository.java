@@ -15,6 +15,21 @@ import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Integer> {
 
+    // 결제를 시작하지 않은 채 시간이 지난 일반(장바구니) 주문. 토스 결제나 계좌이체 기록이 있으면 제외한다
+    @Query("""
+            SELECT o FROM Order o
+            WHERE o.status = kr.remerge.stylehub.domain.order.enumtype.OrderStatus.PENDING
+              AND o.orderType = kr.remerge.stylehub.domain.order.enumtype.OrderType.NORMAL
+              AND o.createdAt < :cutoff
+              AND NOT EXISTS (SELECT 1 FROM TossPayments tp JOIN tp.orderIds tpo WHERE tpo = o.orderNo)
+              AND NOT EXISTS (SELECT 1 FROM BankTransferPayment bt JOIN bt.orderIds bto WHERE bto = o.orderId)
+            ORDER BY o.createdAt
+            """)
+    List<Order> findExpiredPendingOrders(
+            @org.springframework.data.repository.query.Param("cutoff") LocalDateTime cutoff,
+            Pageable pageable
+    );
+
     List<Order> findByBuyer_UserIdOrderByCreatedAtDesc(Integer userId);
 
     Optional<Order> findByOrderIdAndBuyer_UserId(Integer orderId, Integer userId);

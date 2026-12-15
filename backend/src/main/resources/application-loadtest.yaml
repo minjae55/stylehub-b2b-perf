@@ -9,3 +9,6 @@ logging:
   level:
     org.hibernate.SQL: WARN
     org.hibernate.type.descriptor.sql: WARN
+order:
+  pending-expiry:
+    enabled: false
