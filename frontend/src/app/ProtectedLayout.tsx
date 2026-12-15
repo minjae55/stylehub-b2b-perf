@@ -49,8 +49,7 @@ export function ProtectedLayout() {
                 const status = (error as {response?: {status?: number}})?.response?.status;
 
                 if (hasToken && status !== undefined && status < 500) {
-                    // 서버가 인증을 거부한 경우에만 만료 세션으로 처리
-                    alert("세션이 만료되었습니다. 다시 로그인해주세요.");
+                    // 지난 방문의 로그인 흔적만 남은 경우: 알림 없이 정리하고 로그인 화면으로 보낸다
                     clearUser();
                 } else if (hasToken) {
                     // 네트워크/서버 오류는 인증 만료와 구분하고, 다시 확인할 수 있게 유지
