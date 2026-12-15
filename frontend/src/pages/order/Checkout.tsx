@@ -854,7 +854,7 @@ export function Checkout() {
                       <h4 className="line-clamp-2 text-sm font-bold leading-snug text-slate-950">{item.name}</h4>
                       <p className="mt-0.5 text-xs text-slate-500">{item.supplier}</p>
                       <div className="mt-1 flex items-center justify-between gap-2">
-                        <span className="text-xs text-slate-500">{item.quantity.toLocaleString()}벌</span>
+                        <span className="text-xs text-slate-500">{item.quantity.toLocaleString()}개</span>
                         <span className="text-sm font-black text-slate-950">
                           {formatPrice(item.price * item.quantity)}
                         </span>
