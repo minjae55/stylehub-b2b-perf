@@ -12,4 +12,9 @@ public interface ProductOptionRepository extends JpaRepository<ProductOption, In
     @Query("UPDATE ProductOption po SET po.stockQuantity = po.stockQuantity - :quantity " +
             "WHERE po.productOptionId = :id AND po.stockQuantity >= :quantity")
     int decreaseStock(@Param("id") Integer productOptionId, @Param("quantity") Integer quantity);
+
+    @Modifying
+    @Query("UPDATE ProductOption po SET po.stockQuantity = po.stockQuantity + :quantity " +
+            "WHERE po.productOptionId = :id")
+    int increaseStock(@Param("id") Integer productOptionId, @Param("quantity") Integer quantity);
 }

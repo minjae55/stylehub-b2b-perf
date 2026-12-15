@@ -70,6 +70,7 @@ export const router = createBrowserRouter([{
 
                     // Toss Payments
                     {path: "payment/success", lazy: async () => ({ Component: (await import("@/pages/tosspayment/PaymentSuccessPage")).default })},
+                    {path: "payment/fail", lazy: async () => ({ Component: (await import("@/pages/tosspayment/PaymentFailPage")).default })},
                     {path: "payment/ordersuccess", lazy: async () => ({ Component: (await import("@/pages/tosspayment/OrderCompletePage")).default })},
                 ],
             },
