@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment.dto;
 
+import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
+
 public class TossPaymentDto {
 
     // 결제 승인 요청
@@ -26,7 +28,7 @@ public class TossPaymentDto {
     // 결제 취소 결과 응답
     public record CancelResult(
             String paymentKey,
-            String status,
+            PaymentStatus status,
             java.time.LocalDateTime canceledAt,
             String cancelReason
     ) {}

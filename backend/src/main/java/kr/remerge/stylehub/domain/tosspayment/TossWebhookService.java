@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment;
 
+import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
+
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.repository.OrderRepository;
 import kr.remerge.stylehub.domain.order.service.OrderStatusService;
@@ -28,7 +30,7 @@ public class TossWebhookService {
         // 1. 토스 API로 재조회하여 검증
         PaymentResult verified = tossPaymentsClient.retrievePayment(payload.data().paymentKey());
 
-        if (!"DONE".equals(verified.status())) {
+        if (verified.status() != PaymentStatus.DONE) {
             log.info("입금 미완료 상태, 스킵: status={}", verified.status());
             return;
         }
@@ -37,7 +39,7 @@ public class TossWebhookService {
         TossPayments payment = tossPaymentRepository.findById(verified.paymentKey())
                 .orElseThrow(() -> new IllegalArgumentException("결제 정보를 찾을 수 없습니다."));
 
-        if ("DONE".equals(payment.getStatus())) {
+        if (payment.isDone()) {
             log.info("이미 처리된 결제, 스킵: paymentKey={}", verified.paymentKey());
             return; // 중복 웹훅 방어
         }

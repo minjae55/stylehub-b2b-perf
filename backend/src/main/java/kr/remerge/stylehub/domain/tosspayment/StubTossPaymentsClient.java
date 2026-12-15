@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment;
 
+import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
+
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -26,7 +28,7 @@ public class StubTossPaymentsClient extends TossPaymentsClient{
                 "카드",
                 request.amount(),
                 OffsetDateTime.now().toString(),
-                "DONE",
+                PaymentStatus.DONE,
                 null
         );
 

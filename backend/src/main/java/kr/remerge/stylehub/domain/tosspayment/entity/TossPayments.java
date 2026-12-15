@@ -37,8 +37,9 @@ public class TossPayments {
     @Column(name = "requested_at", nullable = false)
     private LocalDateTime requestedAt;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status;
+    private PaymentStatus status;
 
     @Column(name = "toss_order_id", nullable = false, length = 64)
     private String tossOrderId; //
@@ -65,21 +66,21 @@ public class TossPayments {
     private String vaDueDate;
 
     public void markAsDone(LocalDateTime approvedAt) {
-        this.status = "DONE";
+        this.status = PaymentStatus.DONE;
         this.approvedAt = approvedAt;
     }
 
     public void markAsCanceled(String cancelReason) {
-        this.status = PaymentStatus.CANCELED.name();
+        this.status = PaymentStatus.CANCELED;
         this.canceledAt = LocalDateTime.now();
         this.cancelReason = cancelReason;
     }
 
     public boolean isDone() {
-        return PaymentStatus.DONE.name().equals(this.status);
+        return this.status == PaymentStatus.DONE;
     }
 
     public boolean isCanceled() {
-        return PaymentStatus.CANCELED.name().equals(this.status);
+        return this.status == PaymentStatus.CANCELED;
     }
 }

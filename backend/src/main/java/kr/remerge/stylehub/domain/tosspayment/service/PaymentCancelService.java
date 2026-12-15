@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment.service;
 
+import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
+
 import kr.remerge.stylehub.domain.tosspayment.dto.TossCancelResponseDto;
 import kr.remerge.stylehub.domain.tosspayment.dto.TossPaymentDto;
 import kr.remerge.stylehub.domain.tosspayment.entity.TossPayments;
@@ -57,7 +59,7 @@ public class PaymentCancelService {
 
             // 토스가 내려준 status 기준으로 최종 확정 (안전하게 확인)
             TossCancelResponseDto result = response.getBody();
-            if (result == null || !"CANCELED".equals(result.status())) {
+            if (result == null || result.status() != PaymentStatus.CANCELED) {
                 throw new PaymentCancelException("토스 응답 상태가 CANCELED가 아닙니다: "
                         + (result != null ? result.status() : "응답 없음"));
             }
