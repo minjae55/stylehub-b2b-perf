@@ -328,10 +328,33 @@ export function Home() {
           </div> : renderProductSectionState(false, false, "새로 등록된 상품이 없습니다.")}
         </section>
 
-        {/* B2B callout */}
-        <section className="mb-4 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[24px] bg-gradient-to-r from-blue-50 to-indigo-50 p-6 sm:flex-row sm:items-center sm:p-9">
-          <div><p className="text-xs font-bold tracking-[0.14em] text-blue-700">FOR FASHION BUSINESSES</p><h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">상품 소싱부터 거래 관리까지<br className="hidden sm:block" /> StyleHub에서 이어가세요.</h2><p className="mt-2 max-w-lg text-sm leading-6 text-slate-600">원하는 상품을 찾고, 판매자에게 견적을 요청해 거래 조건을 협의할 수 있어요.</p></div>
-          <div className="flex shrink-0 flex-wrap gap-3"><Link to="/buyer/sourcing-request" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700">소싱 요청 <ArrowRight size={15} /></Link><Link to="/negotiations" className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">거래 확인 <ChevronRight size={15} /></Link></div>
+        <section className="mb-5 flex flex-col items-start justify-between gap-5 rounded-2xl bg-[#eaf1ff] p-6 sm:flex-row sm:items-center sm:p-8">
+          <div>
+            <p className="text-xs font-bold tracking-[0.14em] text-blue-700">BUYER WORKSPACE</p>
+            <h2 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">찾는 상품이 없으신가요?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">원하는 스타일과 수량을 알려주고 공급업체의 견적을 받아보세요.</p>
+          </div>
+          <Link to="/buyer/sourcing-request" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-blue-400 bg-white px-5 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+            소싱 요청 작성 <ArrowRight size={16} />
+          </Link>
+        </section>
+
+        <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8" aria-labelledby="trade-guide-title">
+          <p className="text-xs font-bold tracking-[0.14em] text-blue-600">HOW IT WORKS</p>
+          <h2 id="trade-guide-title" className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">도매 거래는 이렇게 진행돼요</h2>
+          <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+            {[
+              { title: "상품 탐색·소싱", description: "상품을 비교하고 원하는 상품이 없으면 소싱을 요청해요." },
+              { title: "견적 협의", description: "공급업체와 납기와 거래 조건을 맞춰요." },
+              { title: "주문 관리", description: "확정한 주문과 배송 현황을 확인해요." },
+            ].map(({ title, description }, index) => (
+              <li key={title} className="rounded-xl bg-slate-50 p-4">
+                <span className="text-xs font-bold tracking-wider text-blue-600">0{index + 1}</span>
+                <h3 className="mt-1.5 font-bold text-slate-900">{title}</h3>
+                <p className="mt-1 text-sm leading-5 text-slate-600">{description}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
       </div>
