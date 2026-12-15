@@ -9,9 +9,9 @@ public final class DemoCatalog {
     private DemoCatalog() {
     }
 
-    public static final String PASSWORD = "Demo1234!";
-    public static final String DEMO_BUYER_EMAIL = "demo-buyer@stylehub-demo.com";
-    public static final String DEMO_SELLER_EMAIL = "demo-seller@stylehub-demo.com";
+    public static final String PASSWORD = "demo1234";
+    public static final String DEMO_BUYER_EMAIL = "buyer@demo.test";
+    public static final String DEMO_SELLER_EMAIL = "seller@demo.test";
 
     public record BrandDef(String brandName, String companyName, String slug, String representative) {
     }
