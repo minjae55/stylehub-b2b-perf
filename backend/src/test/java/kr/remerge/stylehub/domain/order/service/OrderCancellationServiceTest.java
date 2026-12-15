@@ -52,7 +52,7 @@ class OrderCancellationServiceTest {
         User buyer = mock(User.class);
         Order order = pendingOrder(1, OrderType.NORMAL);
         given(userReader.getUser(10)).willReturn(buyer);
-        given(orderRepository.findByOrderIdAndBuyer_UserId(1, 10)).willReturn(Optional.of(order));
+        given(orderRepository.findForCancel(1, 10)).willReturn(Optional.of(order));
         List<OrderItem> items = List.of(item(100, 20), item(200, 10));
         given(orderItemRepository.findByOrder_OrderId(1)).willReturn(items);
 
@@ -67,7 +67,7 @@ class OrderCancellationServiceTest {
     void cancelOrder_견적_계약_주문은_재고를_차감하지_않았으므로_돌려주지_않는다() {
         Order order = pendingOrder(1, OrderType.CUSTOM);
         given(userReader.getUser(10)).willReturn(mock(User.class));
-        given(orderRepository.findByOrderIdAndBuyer_UserId(1, 10)).willReturn(Optional.of(order));
+        given(orderRepository.findForCancel(1, 10)).willReturn(Optional.of(order));
 
         orderCancellationService.cancelOrder(10, 1, new OrderCancelRequest("사유"));
 
@@ -94,6 +94,19 @@ class OrderCancellationServiceTest {
         verify(orderLogRepository).save(log.capture());
         assertThat(log.getValue().getMemo()).isEqualTo("결제 시간이 지나 주문이 자동 취소되었습니다.");
         verify(orderRepository).findExpiredPendingOrders(org.mockito.ArgumentMatchers.eq(cutoff), any());
+    }
+
+    @Test
+    void cancelOrder_이미_취소된_주문이면_재고를_돌려주지_않는다() {
+        Order order = pendingOrder(1, OrderType.NORMAL);
+        order.cancel(mock(User.class), "먼저 취소");
+        given(userReader.getUser(10)).willReturn(mock(User.class));
+        given(orderRepository.findForCancel(1, 10)).willReturn(Optional.of(order));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> orderCancellationService.cancelOrder(10, 1, new OrderCancelRequest("사유"))
+        ).isInstanceOf(kr.remerge.stylehub.global.exception.BusinessException.class);
+        verify(productOptionRepository, never()).increaseStock(anyInt(), anyInt());
     }
 
     private Order pendingOrder(int orderId, OrderType type) {

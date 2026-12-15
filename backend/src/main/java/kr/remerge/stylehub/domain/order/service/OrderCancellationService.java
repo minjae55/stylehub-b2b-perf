@@ -45,7 +45,7 @@ public class OrderCancellationService {
         User buyer = userReader.getUser(userId);
 
         Order order = orderRepository
-                .findByOrderIdAndBuyer_UserId(orderId, userId)
+                .findForCancel(orderId, userId)
                 .orElseThrow(() ->
                         new BusinessException(ErrorCode.ORDER_NOT_FOUND)
                 );

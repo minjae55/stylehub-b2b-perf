@@ -6,8 +6,10 @@ import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -16,6 +18,8 @@ import java.util.Optional;
 public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     // 결제를 시작하지 않은 채 시간이 지난 일반(장바구니) 주문. 토스 결제나 계좌이체 기록이 있으면 제외한다
+    // 구매자 취소와 겹쳐 재고가 두 번 복구되지 않게 행을 잠근다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT o FROM Order o
             WHERE o.status = kr.remerge.stylehub.domain.order.enumtype.OrderStatus.PENDING
@@ -33,6 +37,14 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     List<Order> findByBuyer_UserIdOrderByCreatedAtDesc(Integer userId);
 
     Optional<Order> findByOrderIdAndBuyer_UserId(Integer orderId, Integer userId);
+
+    // 취소용: 동시에 취소돼 재고가 두 번 복구되지 않게 행을 잠근다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.orderId = :orderId AND o.buyer.userId = :userId")
+    Optional<Order> findForCancel(
+            @org.springframework.data.repository.query.Param("orderId") Integer orderId,
+            @org.springframework.data.repository.query.Param("userId") Integer userId
+    );
 
     Optional<Order>
     findFirstByContract_ContractIdAndBuyer_UserIdAndStatusOrderByCreatedAtDesc(
