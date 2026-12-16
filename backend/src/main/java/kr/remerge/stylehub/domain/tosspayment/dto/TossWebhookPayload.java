@@ -1,7 +1,7 @@
-package kr.remerge.stylehub.domain.tosspayment;
+package kr.remerge.stylehub.domain.tosspayment.dto;
 
 public record TossWebhookPayload(
-        String eventType,   // "PAYMENT_STATUS_CHANGED" 등
+        String eventType,
         Data data
 ) {
     public record Data(String paymentKey, String status, String orderId) {}

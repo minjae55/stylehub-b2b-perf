@@ -1,10 +1,10 @@
 package kr.remerge.stylehub.domain.tosspayment.service;
 
-import kr.remerge.stylehub.domain.tosspayment.PaymentCancelRequest;
-import kr.remerge.stylehub.domain.tosspayment.PaymentGateway;
-import kr.remerge.stylehub.domain.tosspayment.PaymentResult;
-import kr.remerge.stylehub.domain.tosspayment.TossPaymentRepository;
-import kr.remerge.stylehub.domain.tosspayment.dto.TossPaymentDto;
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentCancelResponse;
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentCancelRequest;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentGateway;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
+import kr.remerge.stylehub.domain.tosspayment.repository.TossPaymentRepository;
 import kr.remerge.stylehub.domain.tosspayment.entity.TossPayments;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import kr.remerge.stylehub.global.exception.BusinessException;
@@ -46,7 +46,7 @@ class PaymentCancelServiceTest {
         given(paymentGateway.cancel(eq(PAYMENT_KEY), any(PaymentCancelRequest.class)))
                 .willReturn(result(PaymentStatus.CANCELED));
 
-        TossPaymentDto.CancelResult response = paymentCancelService.cancelCardPayment(PAYMENT_KEY, "단순 변심");
+        PaymentCancelResponse response = paymentCancelService.cancelCardPayment(PAYMENT_KEY, "단순 변심");
 
         assertThat(payment.isCanceled()).isTrue();
         assertThat(payment.getCancelReason()).isEqualTo("단순 변심");

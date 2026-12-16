@@ -9,9 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-// 승인 요청 중으로 2분 넘게 남은 결제를 1분마다 정리한다.
-// 2분: 토스 응답 대기(연결 3초 + 응답 60초)가 끝난 뒤에만 건드리도록 여유를 둔다.
-// 부하 테스트(loadtest)에서는 측정에 섞이지 않게 꺼 둔다.
 @Slf4j
 @Component
 @RequiredArgsConstructor

@@ -1,6 +1,7 @@
-package kr.remerge.stylehub.domain.tosspayment;
+package kr.remerge.stylehub.domain.tosspayment.client;
 
-// 결제 대행사(PG)와의 통신만 맡는다. 결제 규칙과 DB 저장은 모른다.
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentCancelRequest;
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
 public interface PaymentGateway {
 
     PaymentResult confirm(PaymentConfirmRequest request);

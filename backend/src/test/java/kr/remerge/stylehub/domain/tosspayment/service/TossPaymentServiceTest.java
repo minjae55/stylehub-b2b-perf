@@ -1,7 +1,10 @@
-package kr.remerge.stylehub.domain.tosspayment;
+package kr.remerge.stylehub.domain.tosspayment.service;
 
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentGateway;
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentResponse;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
-import kr.remerge.stylehub.domain.tosspayment.service.PaymentRecorder;
 import kr.remerge.stylehub.global.exception.BusinessException;
 import kr.remerge.stylehub.global.exception.ErrorCode;
 import org.junit.jupiter.api.Test;

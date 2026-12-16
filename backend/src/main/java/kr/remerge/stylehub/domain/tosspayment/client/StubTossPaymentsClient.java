@@ -1,5 +1,7 @@
-package kr.remerge.stylehub.domain.tosspayment;
+package kr.remerge.stylehub.domain.tosspayment.client;
 
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentCancelRequest;
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
