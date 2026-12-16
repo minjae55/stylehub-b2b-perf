@@ -34,10 +34,12 @@ import kr.remerge.stylehub.domain.product.repository.ProductOptionRepository;
 import kr.remerge.stylehub.domain.product.repository.ProductOptionValueRepository;
 import kr.remerge.stylehub.domain.product.repository.ProductRepository;
 import kr.remerge.stylehub.domain.quote.constant.QuoteStatusCode;
+import kr.remerge.stylehub.domain.quote.dto.QuoteReviseItem;
 import kr.remerge.stylehub.domain.quote.entity.Quote;
 import kr.remerge.stylehub.domain.quote.entity.QuoteItem;
 import kr.remerge.stylehub.domain.quote.repository.QuoteItemRepository;
 import kr.remerge.stylehub.domain.quote.repository.QuoteRepository;
+import kr.remerge.stylehub.domain.quote.service.QuoteService;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingSupplier;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingStatus;
@@ -98,6 +100,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final QuoteItemRepository quoteItemRepository;
     private final NegotiationRepository negotiationRepository;
     private final NegotiationRequestRepository negotiationRequestRepository;
+    private final QuoteService quoteService;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${demo.image-base-url:/demo/products}")
@@ -144,14 +147,17 @@ public class DemoDataSeeder implements CommandLineRunner {
                     .isActive(true)
                     .build()));
         }
-        for (Map.Entry<String, String> sub : DemoCatalog.SUB_CATEGORY_PARENTS.entrySet()) {
-            result.put(sub.getKey(), categoryRepository.save(Category.builder()
-                    .categoryName(sub.getKey())
-                    .depth(2)
-                    .parent(result.get(sub.getValue()))
-                    .sortOrder(sortOrder++)
-                    .isActive(true)
-                    .build()));
+        for (DemoCatalog.SubCategoryDef group : DemoCatalog.SUB_CATEGORIES) {
+            Category parent = result.get(group.parent());
+            for (String name : group.names()) {
+                result.put(name, categoryRepository.save(Category.builder()
+                        .categoryName(name)
+                        .depth(2)
+                        .parent(parent)
+                        .sortOrder(sortOrder++)
+                        .isActive(true)
+                        .build()));
+            }
         }
         return result;
     }
@@ -278,7 +284,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         Product product = productRepository.save(Product.builder()
                 .seller(seller.user())
                 .company(seller.company())
-                .category(categories.get(def.name()))
+                .category(categories.get(item.subCategory()))
                 .brand(seller.brand())
                 .productName(item.name())
                 .season("2026 FW")
@@ -467,25 +473,45 @@ public class DemoDataSeeder implements CommandLineRunner {
         throw new IllegalStateException("묶음 무료배송을 보여 줄 장바구니 상품 조합이 없습니다.");
     }
 
-    // 데모 구매자의 소싱 요청 4건, 받은 견적 4건, 그중 2건은 가격 협의 중
-    // 마지막 요청은 견적 전이라 데모 판매자(ATELIER ROWEN)가 새 견적을 써 볼 수 있다
-    private void createTrades(Buyer buyer, Map<String, Seller> sellers, Map<String, Category> categories) {
-        record Need(String productName, String category, String material, long unitPrice, int quantity, List<String> brands) {
-        }
-        List<Need> needs = List.of(
-                new Need("울 혼방 하프 코트", "아우터", "울 60% 폴리에스터 40%", 52000, 150, List.of("ATELIER ROWEN", "NORD LAB")),
-                new Need("오버핏 기모 맨투맨", "상의", "면 80% 폴리에스터 20%", 12000, 300, List.of("PLAIN & CO")),
-                new Need("미니 레더 크로스백", "액세서리", "소가죽", 26000, 100, List.of("SEOUL FORM")),
-                new Need("린넨 블렌드 셔츠 자켓", "상의", "린넨 55% 면 45%", 24000, 200, List.of())
-        );
-        Seller demoSeller = sellers.get("ATELIER ROWEN");
+    enum NegotiationStage { REQUESTED, RESPONDED, AGREED, CLOSED }
 
+    record NegotiationPlan(int quoteIndex, NegotiationStage stage) {
+    }
+
+    // 데모 판매자(ATELIER ROWEN) 견적은 0, 9번. 0번은 판매자가 응답할 차례, 4번은 구매자가 수락·거절할 차례다
+    static final List<NegotiationPlan> NEGOTIATION_PLANS = List.of(
+            new NegotiationPlan(0, NegotiationStage.REQUESTED),
+            new NegotiationPlan(4, NegotiationStage.RESPONDED),
+            new NegotiationPlan(9, NegotiationStage.RESPONDED),
+            new NegotiationPlan(2, NegotiationStage.AGREED),
+            new NegotiationPlan(6, NegotiationStage.CLOSED),
+            new NegotiationPlan(11, NegotiationStage.REQUESTED)
+    );
+
+    record Need(String productName, String category, String material, long unitPrice, int quantity, List<String> brands) {
+    }
+
+    // 마지막 요청은 견적 전이라 데모 판매자가 새 견적을 써 볼 수 있다
+    static final List<Need> NEEDS = List.of(
+            new Need("울 혼방 하프 코트", "코트", "울 60% 폴리에스터 40%", 52000, 150, List.of("ATELIER ROWEN", "NORD LAB")),
+            new Need("오버핏 기모 맨투맨", "후드/맨투맨", "면 80% 폴리에스터 20%", 12000, 300, List.of("PLAIN & CO", "MONO DAILY")),
+            new Need("미니 레더 크로스백", "가방/백", "소가죽", 26000, 100, List.of("SEOUL FORM", "MARE STUDIO")),
+            new Need("하이웨이스트 요가 레깅스", "스포츠레깅스", "나일론 75% 폴리우레탄 25%", 14000, 400, List.of("LUMEN", "NORD LAB")),
+            new Need("캐시미어 블렌드 머플러", "스카프/머플러", "캐시미어 20% 울 80%", 18000, 200, List.of("OBJECT 9")),
+            new Need("세미 와이드 데님 팬츠", "진/데님", "면 98% 폴리우레탄 2%", 21000, 250, List.of("ATELIER ROWEN", "MONO DAILY")),
+            new Need("레더 첼시 부츠", "부츠/앵클부츠", "소가죽", 45000, 80, List.of("SOFT ARCHIVE")),
+            new Need("린넨 블렌드 셔츠 자켓", "재킷/블레이저", "린넨 55% 면 45%", 24000, 200, List.of())
+    );
+
+    private record DemoQuote(Quote quote, long unitPrice, int quantity, int leadTimeDays) {
+    }
+
+    private void createTrades(Buyer buyer, Map<String, Seller> sellers, Map<String, Category> categories) {
+        Seller demoSeller = sellers.get("ATELIER ROWEN");
         int sourcingSeq = 1;
         int quoteSeq = 1;
-        record DemoQuote(Quote quote, long unitPrice, int quantity, int leadTimeDays) {
-        }
         List<DemoQuote> quotes = new ArrayList<>();
-        for (Need need : needs) {
+        for (Need need : NEEDS) {
             SourcingRequest request = sourcingRequestRepository.save(SourcingRequest.builder()
                     .sourcingNo(String.format("DEMO-SRC-%03d", sourcingSeq++))
                     .buyer(buyer.user())
@@ -516,6 +542,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 Seller seller = sellers.get(need.brands().get(b));
                 long unitPrice = need.unitPrice() + (b * 1500L);
                 long subtotal = unitPrice * need.quantity();
+                int leadTimeDays = 7 + b * 3;
                 LocalDateTime now = LocalDateTime.now();
                 Quote quote = quoteRepository.save(Quote.builder()
                         .quoteNo(String.format("DEMO-QT-%03d", quoteSeq++))
@@ -529,7 +556,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .version(1)
                         .productName(need.productName())
                         .material(need.material())
-                        .leadTimeDays(7 + b * 3)
+                        .leadTimeDays(leadTimeDays)
                         .shippingFee(0L)
                         .validUntil(now.plusDays(14))
                         .sampleAvailable("AVAILABLE")
@@ -541,7 +568,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .build());
                 quoteItemRepository.save(QuoteItem.builder()
                         .quote(quote)
-                        .optionSummary("색상: 블랙 / 사이즈: 혼합")
+                        .optionSummary(QUOTE_OPTION_SUMMARY)
                         .quantity(need.quantity())
                         .unitPrice(unitPrice)
                         .totalPrice(subtotal)
@@ -556,35 +583,73 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .approvedAt(now)
                         .respondedAt(now)
                         .build());
-                quotes.add(new DemoQuote(quote, unitPrice, need.quantity(), 7 + b * 3));
+                quotes.add(new DemoQuote(quote, unitPrice, need.quantity(), leadTimeDays));
             }
         }
 
-        // 데모 판매자(ATELIER ROWEN)의 견적과 SEOUL FORM 견적에 협의를 연다.
-        // 실제 협의 생성(NegotiationService.createQuoteNegotiation)처럼 바이어 요청을 함께 만들고 견적을 협의 중으로 바꾼다
-        for (DemoQuote demoQuote : List.of(quotes.get(0), quotes.get(3))) {
-            Quote quote = demoQuote.quote();
-            Negotiation negotiation = negotiationRepository.save(new Negotiation(
-                    "QUOTE",
-                    quote,
-                    null,
-                    quote.getBuyer().getUserId(),
-                    quote.getSeller().getUserId(),
-                    quote.getProductName() + " 단가 협의"
-            ));
-            long desiredUnitPrice = desiredUnitPrice(demoQuote.unitPrice());
-            negotiationRequestRepository.save(new NegotiationRequest(
-                    negotiation,
-                    quote,
-                    null,
-                    String.format("%d장 기준으로 단가를 %,d원까지 맞춰 주실 수 있을까요? 납기도 며칠 당겨 주시면 바로 발주하겠습니다.",
-                            demoQuote.quantity(), desiredUnitPrice),
-                    desiredUnitPrice,
-                    Math.max(demoQuote.leadTimeDays() - 2, 1)
-            ));
-            quote.changeStatus(QuoteStatusCode.NEGOTIATING);
-            quoteRepository.save(quote);
+        NEGOTIATION_PLANS.forEach(plan -> createNegotiation(quotes.get(plan.quoteIndex()), plan.stage()));
+    }
+
+    private static final String QUOTE_OPTION_SUMMARY = "색상: 블랙 / 사이즈: 혼합";
+
+    // NegotiationService의 협의 생성·응답·수락·거절과 같은 순서로 상태를 바꾼다
+    private void createNegotiation(DemoQuote demoQuote, NegotiationStage stage) {
+        Quote quote = demoQuote.quote();
+        Negotiation negotiation = negotiationRepository.save(new Negotiation(
+                "QUOTE",
+                quote,
+                null,
+                quote.getBuyer().getUserId(),
+                quote.getSeller().getUserId(),
+                quote.getProductName() + " 단가 협의"
+        ));
+        long desiredUnitPrice = desiredUnitPrice(demoQuote.unitPrice());
+        int desiredLeadTimeDays = Math.max(demoQuote.leadTimeDays() - 2, 1);
+        NegotiationRequest request = negotiationRequestRepository.save(new NegotiationRequest(
+                negotiation,
+                quote,
+                null,
+                String.format("%d장 기준으로 단가를 %,d원까지 맞춰 주실 수 있을까요? 납기도 며칠 당겨 주시면 바로 발주하겠습니다.",
+                        demoQuote.quantity(), desiredUnitPrice),
+                desiredUnitPrice,
+                desiredLeadTimeDays
+        ));
+        quote.changeStatus(QuoteStatusCode.NEGOTIATING);
+        quoteRepository.save(quote);
+        if (stage == NegotiationStage.REQUESTED) {
+            return;
         }
+
+        long revisedUnitPrice = revisedUnitPrice(demoQuote.unitPrice(), desiredUnitPrice);
+        String sellerMemo = String.format("원단 수급 일정을 조정해 단가 %,d원, 납기 %d일로 맞춰 드릴 수 있습니다.",
+                revisedUnitPrice, desiredLeadTimeDays);
+        Quote revisedQuote = quoteService.createRevisedQuote(
+                quote,
+                desiredLeadTimeDays,
+                quote.getShippingFee(),
+                LocalDateTime.now().plusDays(14),
+                sellerMemo,
+                List.of(new QuoteReviseItem(QUOTE_OPTION_SUMMARY, demoQuote.quantity(), revisedUnitPrice, false))
+        );
+        quoteRepository.save(quote);
+        request.respondWithQuote(revisedQuote, sellerMemo);
+
+        if (stage == NegotiationStage.AGREED) {
+            request.accept();
+            negotiation.agree();
+            revisedQuote.changeStatus(QuoteStatusCode.APPROVED);
+            quoteRepository.save(revisedQuote);
+        } else if (stage == NegotiationStage.CLOSED) {
+            request.cancel();
+            negotiation.close();
+        }
+        negotiationRequestRepository.save(request);
+        negotiationRepository.save(negotiation);
+    }
+
+    // 견적 단가와 희망 단가의 중간을 500원 단위로 내린다
+    static long revisedUnitPrice(long quotedUnitPrice, long desiredUnitPrice) {
+        return (quotedUnitPrice + desiredUnitPrice) / 2 / 500 * 500;
     }
 
     // 견적 단가에서 8% 낮춘 금액을 500원 단위로 내린다

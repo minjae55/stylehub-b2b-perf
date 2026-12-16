@@ -18,7 +18,7 @@ class DemoProductSaveOrderTest {
                 .map(i -> specs.get(i).imageKey())
                 .toList();
 
-        assertThat(order).hasSize(40).doesNotHaveDuplicates();
+        assertThat(order).hasSize(53).doesNotHaveDuplicates();
         assertThat(latest18Images).doesNotHaveDuplicates();
     }
 }
