@@ -30,6 +30,8 @@ interface ProductSummary {
   brandName: string;
   categoryId: number;
   categoryName: string;
+  parentCategoryId: number | null;
+  parentCategoryName: string | null;
   unitPrice: number;
   moq: number;
   oemAvailable: boolean;
@@ -191,6 +193,24 @@ export function Wishlist() {
   const newFolderInputRef = useRef<HTMLInputElement>(null);
   const editingInputRef = useRef<HTMLInputElement>(null);
 
+  const availableCategoryNames = new Set(allProducts.map((product) => product.categoryName));
+  const availableParentCategoryNames = new Set(allProducts.map((product) => product.parentCategoryName).filter((name): name is string => Boolean(name)));
+  const hasCategoryData = !isLoadingProducts && !productsLoadError;
+  const visibleCategories = !hasCategoryData
+    ? categories.filter((category) => category.id !== "all")
+    : categories.filter((category) => category.id !== "all" && (availableCategoryNames.has(category.name) || availableParentCategoryNames.has(category.name)))
+        .map((category) => ({
+          ...category,
+          subCategories: category.subCategories.filter((subCategory) => availableCategoryNames.has(subCategory)),
+        }));
+  const visibleSearchCategories = !hasCategoryData
+    ? searchDummyCategories
+    : searchDummyCategories.filter((category) => availableCategoryNames.has(category.name) || availableParentCategoryNames.has(category.name))
+        .map((category) => ({
+          ...category,
+          subCategories: category.subCategories.filter((subCategory) => availableCategoryNames.has(subCategory)),
+        }));
+
   useEffect(() => {
     let cancelled = false;
     setIsLoadingProducts(true);
@@ -233,14 +253,15 @@ export function Wishlist() {
   const searchResults = searchQuery.trim().length < 1 ? [] : (() => {
     const q = searchQuery.trim().toLowerCase();
     if (searchTab === "product") return allProducts.filter(p => p.productName.toLowerCase().includes(q) || p.brandName.toLowerCase().includes(q)).slice(0, 6);
-    if (searchTab === "category") return searchDummyCategories.filter(c => c.name.toLowerCase().includes(q) || c.subCategories.some(s => s.toLowerCase().includes(q)) || (c.alias ?? []).some(a => a.toLowerCase().includes(q))).slice(0, 6);
+    if (searchTab === "category") return visibleSearchCategories.filter(c => c.name.toLowerCase().includes(q) || c.subCategories.some(s => s.toLowerCase().includes(q)) || (c.alias ?? []).some(a => a.toLowerCase().includes(q))).slice(0, 6);
     if (searchTab === "brand") return searchDummyBrands.filter(b => b.name.toLowerCase().includes(q)).slice(0, 6);
     return [];
   })();
 
   const wishlistProducts = allProducts.filter((p) => {
     const inFolder = currentFolderIds.includes(p.productId);
-    const matchCategory = selectedCategory === "all" || p.categoryName === categoryIdMap[selectedCategory];
+    const categoryName = categoryIdMap[selectedCategory];
+    const matchCategory = selectedCategory === "all" || p.categoryName === categoryName || p.parentCategoryName === categoryName;
     const matchBrand = !selectedBrand || p.brandName === selectedBrand;
     const matchSearch = !searchQuery || p.productName.toLowerCase().includes(searchQuery.toLowerCase()) || p.brandName.toLowerCase().includes(searchQuery.toLowerCase());
     return inFolder && matchCategory && matchBrand && matchSearch;
@@ -636,7 +657,7 @@ export function Wishlist() {
             <div>
               <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">카테고리</p>
               <div className="space-y-1">
-                {categories.map((cat) => (
+                {[...categories.filter((category) => category.id === "all"), ...visibleCategories].map((cat) => (
                     <div key={cat.id}>
                       <button
                           onClick={() => handleCategoryChange(cat.id)}
