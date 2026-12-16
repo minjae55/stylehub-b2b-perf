@@ -25,7 +25,9 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             WHERE o.status = kr.remerge.stylehub.domain.order.enumtype.OrderStatus.PENDING
               AND o.orderType = kr.remerge.stylehub.domain.order.enumtype.OrderType.NORMAL
               AND o.createdAt < :cutoff
-              AND NOT EXISTS (SELECT 1 FROM TossPayments tp JOIN tp.orderIds tpo WHERE tpo = o.orderNo)
+              AND NOT EXISTS (SELECT 1 FROM TossPayments tp JOIN tp.orderIds tpo WHERE tpo = o.orderNo
+                  AND tp.status NOT IN (kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus.ABORTED,
+                                        kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus.EXPIRED))
               AND NOT EXISTS (SELECT 1 FROM BankTransferPayment bt JOIN bt.orderIds bto WHERE bto = o.orderId)
             ORDER BY o.createdAt
             """)
@@ -85,7 +87,14 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             @Param("statuses") List<OrderStatus> statuses
     );
 
-    List<Order> findByOrderNoInAndBuyer_UserId(List<String> orderNos, Integer userId);
+    // 결제 승인 전후로 주문 행을 잠가 자동 취소와 겹치지 않게 한다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.orderNo IN :orderNos AND o.buyer.userId = :buyerId ORDER BY o.orderId")
+    List<Order> findForPayment(@Param("orderNos") List<String> orderNos, @Param("buyerId") Integer buyerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.orderNo IN :orderNos ORDER BY o.orderId")
+    List<Order> findForPayment(@Param("orderNos") List<String> orderNos);
 
     @EntityGraph(attributePaths = "quote")
     List<Order> findByQuote_QuoteIdInAndBuyer_UserIdAndIsSampleTrueOrderByCreatedAtDesc(

@@ -12,3 +12,6 @@ logging:
 order:
   pending-expiry:
     enabled: false
+payment:
+  recovery:
+    enabled: false

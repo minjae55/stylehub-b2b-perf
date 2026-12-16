@@ -58,6 +58,9 @@ public class TossPaymentsClient implements PaymentGateway {
         return tossWebClient.get()
                 .uri("/v1/payments/{paymentKey}", paymentKey)
                 .retrieve()
+                .onStatus(status -> status.value() == 404, response ->
+                        Mono.error(new BusinessException(ErrorCode.PAYMENT_NOT_FOUND))
+                )
                 .onStatus(HttpStatusCode::isError, response ->
                         response.bodyToMono(String.class)
                                 .flatMap(errorBody -> Mono.error(
