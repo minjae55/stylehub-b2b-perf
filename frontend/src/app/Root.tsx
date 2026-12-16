@@ -691,15 +691,15 @@ export function Root() {
                 <Outlet/>
             </main>
 
-            <footer className="mt-16 flex-shrink-0 bg-[#416fc6] text-white">
+            <footer className="mt-16 flex-shrink-0 bg-[#0b1220] text-slate-300">
                 <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8 sm:py-14">
-                    <div className="grid gap-10 border-b border-white/20 pb-10 md:grid-cols-[1.1fr_2fr] md:gap-16">
+                    <div className="grid gap-10 border-b border-white/10 pb-10 md:grid-cols-[1.1fr_2fr] md:gap-16">
                         <div className="max-w-sm">
                             <Link to="/" className="inline-flex items-center gap-2.5" aria-label="StyleHub 홈">
-                                <span className="text-2xl font-extrabold tracking-[-0.06em] text-white">Style<span className="text-white/75">Hub</span></span>
+                                <span className="text-2xl font-extrabold tracking-[-0.06em] text-white">Style<span className="text-blue-400">Hub</span></span>
                             </Link>
-                            <p className="mt-4 text-[10px] font-bold tracking-[0.2em] text-white/75">WHOLESALE FASHION PLATFORM</p>
-                            <p className="mt-3 text-sm leading-6 text-white/75">
+                            <p className="mt-4 text-[10px] font-bold tracking-[0.2em] text-blue-300">WHOLESALE FASHION PLATFORM</p>
+                            <p className="mt-3 text-sm leading-6 text-slate-400">
                                 패션 브랜드와 바이어를 연결해 상품 소싱부터 거래 협의까지 돕는 B2B 플랫폼입니다.
                             </p>
                         </div>
@@ -734,13 +734,13 @@ export function Root() {
                             },
                         ].map((col) => (
                             <div key={col.title}>
-                                <h4 className="mb-4 text-xs font-bold tracking-[0.12em] text-white">{col.title}</h4>
+                                <h4 className="mb-4 text-xs font-bold tracking-[0.12em] text-slate-200">{col.title}</h4>
                                 <ul className="space-y-3">
                                     {col.links.map((link) => (
                                         <li key={link.label}>
                                             <Link
                                                 to={link.path}
-                                                className="text-sm text-white/75 transition-colors hover:text-white"
+                                                className="text-sm text-slate-400 transition-colors hover:text-white"
                                             >
                                                 {link.label}
                                             </Link>
@@ -751,7 +751,7 @@ export function Root() {
                         ))}
                     </div>
                     </div>
-                    <div className="flex flex-col gap-3 pt-6 text-[11px] text-white/70 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 pt-6 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                         <span>© 2026 StyleHub. All rights reserved.</span>
                         <span className="flex items-center gap-2"><MapPin size={12}/> 서울특별시 중구 동대문로 123 스타일허브빌딩</span>
                         <span>사업자등록번호 123-45-67890</span>
