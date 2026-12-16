@@ -46,17 +46,11 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
             </div>
             {isDemoMode && (
                 <dl className="mt-3 space-y-1 text-xs text-muted-foreground">
-                    {accounts.map((account) => (
-                        <div key={account.email} className="flex flex-wrap gap-x-2">
-                            <dt className="font-medium text-foreground">{account.label.replace(/로 둘러보기| 로그인$/, "")}</dt>
-                            <dd className="select-all">{account.email}</dd>
-                        </div>
-                    ))}
                     <div className="flex gap-x-2">
                         <dt className="font-medium text-foreground">비밀번호</dt>
                         <dd className="select-all">{DEMO_ACCOUNTS[0].password}</dd>
                     </div>
-                    <p className="pt-1">비밀번호 재확인 화면에서도 이 비밀번호를 쓰면 돼요.</p>
+                    <p className="pt-1">비밀번호가 필요한 화면에서 이 비밀번호를 쓰면 됩니다.</p>
                 </dl>
             )}
         </div>
