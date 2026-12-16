@@ -16,6 +16,7 @@ import kr.remerge.stylehub.global.exception.BusinessException;
 import kr.remerge.stylehub.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,7 +34,7 @@ public class PaymentRecorder {
     private final OrderStatusService orderStatusService;
 
     @Transactional
-    public Optional<PaymentResponse> prepare(Integer userId, PaymentConfirmRequest request) {
+    public PaymentAttempt prepare(Integer userId, PaymentConfirmRequest request) {
         List<String> orderNos = request.orderIds().stream().distinct().toList();
         if (!orderNos.contains(request.orderId())) {
             throw new BusinessException(ErrorCode.PAYMENT_ORDER_MISMATCH);
@@ -54,16 +55,15 @@ public class PaymentRecorder {
 
         Optional<TossPayments> existing = tossPaymentRepository.findById(request.paymentKey());
         if (existing.isPresent()) {
-            return Optional.of(handleExisting(existing.get(), orders, buyer, request));
+            return PaymentAttempt.alreadyProcessed(handleExisting(existing.get(), orders, buyer, request));
         }
 
         if (orders.stream().anyMatch(order -> order.getStatus() != OrderStatus.PENDING)) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
         }
 
-        tossPaymentRepository.saveAndFlush(
-                TossPayments.inProgress(request.paymentKey(), request.orderId(), dbAmount, orderNos));
-        return Optional.empty();
+        saveNew(TossPayments.inProgress(request.paymentKey(), request.orderId(), dbAmount, orderNos));
+        return PaymentAttempt.newPayment();
     }
 
     @Transactional
@@ -86,9 +86,16 @@ public class PaymentRecorder {
         tossPaymentRepository.findForUpdate(paymentKey).ifPresent(TossPayments::abort);
     }
 
+    private void saveNew(TossPayments payment) {
+        try {
+            tossPaymentRepository.saveAndFlush(payment);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.PAYMENT_IN_PROGRESS);
+        }
+    }
+
     private PaymentResponse handleExisting(TossPayments payment, List<Order> orders, User buyer, PaymentConfirmRequest request) {
-        if (!payment.getTossOrderId().equals(request.orderId())
-                || !payment.getAmount().equals(request.amount())) {
+        if (!payment.isFor(request.orderId(), request.amount())) {
             throw new BusinessException(ErrorCode.PAYMENT_ORDER_MISMATCH);
         }
 

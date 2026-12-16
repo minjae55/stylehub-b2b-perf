@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
@@ -18,8 +19,7 @@ public class TossPaymentsClient implements PaymentGateway {
     private final WebClient tossWebClient;
 
     @Override
-    public PaymentResult confirm(PaymentConfirmRequest request) {
-
+    public ConfirmOutcome confirm(PaymentConfirmRequest request) {
         TossConfirmRequest tossRequest = new TossConfirmRequest(
                 request.paymentKey(),
                 request.orderId(),
@@ -29,22 +29,27 @@ public class TossPaymentsClient implements PaymentGateway {
         return tossWebClient.post()
                 .uri("/v1/payments/confirm")
                 .bodyValue(tossRequest)
-                .retrieve()
-                .onStatus(HttpStatusCode::is4xxClientError, response ->
-                        response.bodyToMono(String.class)
-                                .flatMap(errorBody -> {
-                                    log.warn("토스 결제 승인 거절: {}", errorBody);
-                                    ErrorCode code = errorBody.contains("ALREADY_PROCESSED_PAYMENT")
-                                            ? ErrorCode.PAYMENT_ALREADY_PROCESSED
-                                            : ErrorCode.PAYMENT_CONFIRM_FAILED;
-                                    return Mono.error(new BusinessException(code));
-                                })
-                )
-                .onStatus(HttpStatusCode::is5xxServerError, response ->
-                        Mono.error(new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR))
-                )
-                .bodyToMono(PaymentResult.class)
+                .exchangeToMono(this::toOutcome)
+                .onErrorResume(e -> Mono.just(ConfirmOutcome.unknown(e)))
                 .block();
+    }
+
+    private Mono<ConfirmOutcome> toOutcome(ClientResponse response) {
+        if (response.statusCode().is2xxSuccessful()) {
+            return response.bodyToMono(PaymentResult.class).map(ConfirmOutcome::approved);
+        }
+        if (response.statusCode().is4xxClientError()) {
+            return response.bodyToMono(String.class).defaultIfEmpty("").map(this::rejectedOrUnknown);
+        }
+        return Mono.just(ConfirmOutcome.unknown(new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR)));
+    }
+
+    private ConfirmOutcome rejectedOrUnknown(String errorBody) {
+        log.warn("토스 결제 승인 거절: {}", errorBody);
+        if (errorBody.contains("ALREADY_PROCESSED_PAYMENT")) {
+            return ConfirmOutcome.unknown(new BusinessException(ErrorCode.PAYMENT_ALREADY_PROCESSED));
+        }
+        return ConfirmOutcome.rejected();
     }
 
     private record TossConfirmRequest(

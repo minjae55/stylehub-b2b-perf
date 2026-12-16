@@ -88,7 +88,7 @@ public class TossPayments {
         if (!isInProgress()) {
             throw new BusinessException(ErrorCode.PAYMENT_ALREADY_PROCESSED);
         }
-        if (!this.tossOrderId.equals(result.orderId()) || !this.amount.equals(result.totalAmount())) {
+        if (!isFor(result.orderId(), result.totalAmount())) {
             throw new BusinessException(ErrorCode.PAYMENT_CONFIRM_RESULT_MISMATCH);
         }
         this.status = result.status();
@@ -102,6 +102,10 @@ public class TossPayments {
             this.vaCustomerName = result.virtualAccount().customerName();
             this.vaDueDate = result.virtualAccount().dueDate();
         }
+    }
+
+    public boolean isFor(String tossOrderId, Long amount) {
+        return this.tossOrderId.equals(tossOrderId) && this.amount.equals(amount);
     }
 
     public void abort() {
