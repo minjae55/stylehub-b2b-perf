@@ -5,9 +5,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class GlobalExceptionHandlerTest {
 
@@ -18,5 +26,24 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody().getCode()).isEqualTo(ErrorCode.NOT_FOUND.getCode());
+    }
+
+    @Test
+    void 클라이언트가_연결을_끊으면_500_오류로_처리하지_않는다() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new DisconnectingController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(get("/disconnect"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
+    }
+
+    @RestController
+    static class DisconnectingController {
+        @GetMapping("/disconnect")
+        void disconnect() throws AsyncRequestNotUsableException {
+            throw new AsyncRequestNotUsableException("ServletOutputStream failed to flush: Broken pipe");
+        }
     }
 }
