@@ -15,8 +15,8 @@ import java.time.OffsetDateTime;
 public class StubTossPaymentsClient implements PaymentGateway {
 
     @Override
-    public PaymentResult confirm(PaymentConfirmRequest request) {
-        return result(request.paymentKey(), request.orderId(), request.amount(), PaymentStatus.DONE);
+    public ConfirmOutcome confirm(PaymentConfirmRequest request) {
+        return ConfirmOutcome.approved(result(request.paymentKey(), request.orderId(), request.amount(), PaymentStatus.DONE));
     }
 
     @Override

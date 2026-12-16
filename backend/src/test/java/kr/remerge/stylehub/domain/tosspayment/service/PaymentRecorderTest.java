@@ -17,6 +17,7 @@ import kr.remerge.stylehub.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -66,18 +67,26 @@ class PaymentRecorderTest {
     }
 
     @Test
-    void prepare_새_결제면_승인요청중으로_저장하고_빈값을_돌려준다() {
+    void prepare_새_결제면_승인요청중으로_저장하고_새_결제로_돌려준다() {
         givenOrders(order1, order2);
 
-        Optional<PaymentResponse> processed = paymentRecorder.prepare(BUYER_ID, request(30_000L));
+        PaymentAttempt attempt = paymentRecorder.prepare(BUYER_ID, request(30_000L));
 
         ArgumentCaptor<TossPayments> saved = ArgumentCaptor.forClass(TossPayments.class);
         verify(tossPaymentRepository).saveAndFlush(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo(PaymentStatus.IN_PROGRESS);
         assertThat(saved.getValue().getAmount()).isEqualTo(30_000L);
         assertThat(saved.getValue().getOrderIds()).containsExactly(ORDER_NO_1, ORDER_NO_2);
-        assertThat(processed).isEmpty();
+        assertThat(attempt.isAlreadyProcessed()).isFalse();
         verify(orderStatusService, never()).confirmPayments(any(), any());
+    }
+
+    @Test
+    void prepare_같은_결제키가_동시에_저장되면_PAYMENT_IN_PROGRESS_예외() {
+        givenOrders(order1, order2);
+        given(tossPaymentRepository.saveAndFlush(any())).willThrow(new DataIntegrityViolationException("duplicate"));
+
+        assertError(() -> paymentRecorder.prepare(BUYER_ID, request(30_000L)), ErrorCode.PAYMENT_IN_PROGRESS);
     }
 
     @Test
@@ -115,10 +124,10 @@ class PaymentRecorderTest {
         givenOrders(order1, order2);
         givenSaved(payment(PaymentStatus.DONE, 30_000L));
 
-        Optional<PaymentResponse> processed = paymentRecorder.prepare(BUYER_ID, request(30_000L));
+        PaymentAttempt attempt = paymentRecorder.prepare(BUYER_ID, request(30_000L));
 
         verify(orderStatusService).confirmPayments(List.of(order1, order2), buyer);
-        assertThat(processed).get().extracting(PaymentResponse::status).isEqualTo(PaymentStatus.DONE);
+        assertThat(attempt.processedResponse().status()).isEqualTo(PaymentStatus.DONE);
         verify(tossPaymentRepository, never()).saveAndFlush(any());
     }
 
@@ -127,10 +136,10 @@ class PaymentRecorderTest {
         givenOrders(order(10_000L, OrderStatus.CONFIRMED), order(20_000L, OrderStatus.CONFIRMED));
         givenSaved(payment(PaymentStatus.DONE, 30_000L));
 
-        Optional<PaymentResponse> processed = paymentRecorder.prepare(BUYER_ID, request(30_000L));
+        PaymentAttempt attempt = paymentRecorder.prepare(BUYER_ID, request(30_000L));
 
         verify(orderStatusService, never()).confirmPayments(any(), any());
-        assertThat(processed).isPresent();
+        assertThat(attempt.isAlreadyProcessed()).isTrue();
     }
 
     @Test
