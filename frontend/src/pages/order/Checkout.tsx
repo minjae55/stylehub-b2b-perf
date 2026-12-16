@@ -846,30 +846,16 @@ export function Checkout() {
           <aside className="lg:sticky lg:top-6">
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
-                <h2 className="text-base font-black text-slate-950">주문 요약</h2>
+                <h2 className="text-base font-black text-slate-950">결제 금액</h2>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 px-5 py-4">
-                <div className="rounded-lg bg-slate-50 px-3.5 py-3">
-                  <p className="text-xs font-medium text-slate-500">주문 상품</p>
-                  <p className="mt-1 text-lg font-bold text-slate-950">{orderItems.length}종</p>
-                </div>
-                <div className="rounded-lg bg-slate-50 px-3.5 py-3">
-                  <p className="text-xs font-medium text-slate-500">총 수량</p>
-                  <p className="mt-1 text-lg font-bold text-slate-950">{totalQuantity.toLocaleString()}개</p>
-                </div>
-              </div>
-
-              <div className="space-y-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4 text-sm">
-                <h3 className="text-xs font-bold text-slate-500">금액 내역</h3>
+              <div className="space-y-3 px-5 py-4 text-sm">
                 <SummaryRow label="상품 금액" value={formatPrice(subtotal)} />
                 <SummaryRow label="판매처별 배송비" value={shippingText} />
               </div>
 
-              <div className="flex items-end justify-between border-t border-slate-200 px-5 pt-5">
-                <div>
-                  <p className="text-xs text-slate-500">최종 결제 금액</p>
-                </div>
+              <div className="flex items-end justify-between border-t border-slate-200 bg-slate-50/70 px-5 py-4">
+                <p className="text-sm font-semibold text-slate-700">최종 결제 금액</p>
                 <p className="whitespace-nowrap text-2xl font-bold text-slate-950">{formatPrice(total)}</p>
               </div>
 
