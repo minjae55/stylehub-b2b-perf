@@ -193,7 +193,7 @@ const statusConfig: Record<
   },
   CONFIRMED: {
     label: "주문 확정",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={13} />,
     group: "progress",
   },
@@ -223,19 +223,19 @@ const statusConfig: Record<
   },
   CONTRACT_SIGNING: {
     label: "계약 서명",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-amber-200 bg-amber-50 text-amber-700",
     icon: <PenLine size={13} />,
     group: "contract",
   },
   CONTRACT_CONFIRMED: {
     label: "계약 완료",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <ShieldCheck size={13} />,
     group: "contract",
   },
   PREPARING: {
     label: "출고 준비",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-amber-200 bg-amber-50 text-amber-700",
     icon: <Package size={13} />,
     group: "progress",
   },
@@ -1546,7 +1546,6 @@ function OrderCard({
             </div>
           </div>
 
-          <div className="mt-5"><OrderProgressBar timeline={timeline} status={order.status} /></div>
           <div className="mt-4 flex justify-end">
             <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700">{expanded ? "상세 접기" : "상세 보기"}<span className={`transition ${expanded ? "rotate-180" : ""}`}>⌄</span></span>
           </div>
@@ -1588,7 +1587,7 @@ function OrderCard({
       </div>
 
       {expanded && (
-        <div className="border-t border-slate-200 bg-[#f8faff] p-4 sm:p-5">
+        <div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
           {overviewLoading && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-500">
               주문 상품 정보를 불러오는 중입니다.
@@ -1642,12 +1641,26 @@ function OrderCard({
           <section className="mt-5">
             <SectionLabel icon={<Clock size={14} />} title="상세 진행 기록" />
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {timeline.map((step) => (
-                <div key={step.key} className={`rounded-lg border p-3 ${step.done ? "border-blue-200 bg-blue-50/70" : "border-slate-200 bg-white"}`}>
-                  <div className="mb-2 flex items-center gap-2"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${step.done ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"}`}>{step.done ? <CheckCircle size={13} /> : <Clock size={13} />}</span><p className="text-xs font-black text-slate-900">{step.label}</p></div>
+              {timeline.map((step) => {
+                const terminalStatus = TERMINAL_REACHED_STATUS[order.status] ?? order.status;
+                const currentStep = resolveStepKeyForStatus(order.type, terminalStatus);
+                const isCurrent = step.key === currentStep && statusConfig[order.status].group !== "done" && statusConfig[order.status].group !== "issue";
+                const activeTone = order.status === "PENDING" || statusConfig[order.status].group === "sample" || statusConfig[order.status].group === "contract"
+                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  : "border-blue-200 bg-blue-50 text-blue-700";
+                const stepTone = isCurrent
+                  ? activeTone
+                  : step.done
+                    ? "border-emerald-200 bg-emerald-50/70 text-emerald-700"
+                    : "border-slate-200 bg-white text-slate-400";
+
+                return (
+                <div key={step.key} className={`rounded-lg border p-3 ${stepTone}`}>
+                  <div className="mb-2 flex items-center gap-2"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${isCurrent ? (activeTone.includes("amber") ? "bg-amber-500" : "bg-blue-600") + " text-white" : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>{step.done ? <CheckCircle size={13} /> : <Clock size={13} />}</span><p className={`text-xs font-black ${isCurrent ? "text-slate-900" : "text-slate-700"}`}>{step.label}{isCurrent && <span className="ml-1.5 text-[10px] font-bold">현재</span>}</p></div>
                   <p className="text-[11px] text-slate-500">{step.time}</p>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -1655,25 +1668,6 @@ function OrderCard({
         </div>
       )}
     </article>
-  );
-}
-
-function OrderProgressBar({ timeline, status }: { timeline: ReturnType<typeof buildTimeline>; status: OrderStatus }) {
-  if (statusConfig[status].group === "issue") {
-    return <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">{statusConfig[status].label}</div>;
-  }
-
-  return (
-    <div className="overflow-x-auto" aria-label={`주문 진행 상태: ${statusConfig[status].label}`}>
-      <div className="grid min-w-[480px] gap-2" style={{ gridTemplateColumns: `repeat(${timeline.length}, minmax(0, 1fr))` }}>
-        {timeline.map((step, index) => (
-          <div key={step.key} className="min-w-0">
-            <div className={`h-1.5 rounded-full ${step.done ? "bg-blue-600" : "bg-slate-200"}`} />
-            <p className={`mt-2 truncate text-[10px] font-semibold ${step.done && index === timeline.filter((item) => item.done).length - 1 ? "text-blue-700" : step.done ? "text-slate-600" : "text-slate-400"}`}>{step.label}</p>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
