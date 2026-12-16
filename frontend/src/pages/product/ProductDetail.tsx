@@ -145,7 +145,7 @@ interface ProductDetailData {
 
 function getDemoProductKey(urls: string[]): string | null {
   for (const url of urls) {
-    const match = /^\/demo\/products\/((?:top|bottom|dress|outer|knit|bag|shoes|acc)-[1-5])\.jpg(?:[?#].*)?$/.exec(url);
+    const match = /^\/demo\/products\/((?:top-[1-9]|bottom-[1-8]|dress-[1-5]|outer-[1-6]|knit-[1-5]|bag-[1-5]|shoes-[1-7]|acc-[1-5]|sport-[1-3]))\.jpg(?:[?#].*)?$/.exec(url);
     if (match) return match[1];
   }
   return null;
