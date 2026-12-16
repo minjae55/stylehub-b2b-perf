@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {useAuthStore} from "@/store/useAuthStore";
+import api from "@/api/axios";
+import {productThumbnailUrl} from "@/utils/productImage";
 import {logout as apiLogout} from "@/api/auth/auth.service";
 import {useNotification} from "@/api/notification/useNotification";
 import {
@@ -71,205 +73,54 @@ function formatRelativeTime(isoStr: string): string {
     }
 }
 
-// [추가] 검색용 더미데이터
-const searchDummyProducts = [
-    {
-        id: 1,
-        categoryName: "블라우스/셔츠",
-        parentCategoryName: "상의",
-        name: "여성 린넨 블라우스 (7컬러)",
-        supplier: "동대문패션(주)",
-        price: "₩8,900",
-        image: "https://images.unsplash.com/photo-1594938298603-c8148c4b2e8e?w=40&h=40&fit=crop"
-    },
-    {
-        id: 2,
-        categoryName: "팬츠/슬랙스",
-        parentCategoryName: "하의",
-        name: "와이드 슬랙스 스트레이트",
-        supplier: "스타일컴퍼니",
-        price: "₩15,800",
-        image: "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=40&h=40&fit=crop"
-    },
-    {
-        id: 3,
-        categoryName: "원피스",
-        parentCategoryName: "원피스/세트",
-        name: "플로럴 랩 원피스 (5컬러)",
-        supplier: "트렌드하우스",
-        price: "₩22,000",
-        image: "https://images.unsplash.com/photo-1572804013427-4d7ca7268217?w=40&h=40&fit=crop"
-    },
-    {
-        id: 4,
-        categoryName: "코트",
-        parentCategoryName: "아우터",
-        name: "울 혼방 오버핏 롱코트",
-        supplier: "프리미엄어패럴",
-        price: "₩58,000",
-        image: "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=40&h=40&fit=crop"
-    },
-    {
-        id: 5,
-        categoryName: "스포츠레깅스",
-        parentCategoryName: "스포츠/애슬레저",
-        name: "하이웨이스트 요가 레깅스",
-        supplier: "액티브웨어코리아",
-        price: "₩22,000",
-        image: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=40&h=40&fit=crop"
-    },
-    {
-        id: 6,
-        categoryName: "가방/백",
-        parentCategoryName: "액세서리",
-        name: "체인 미니 숄더백 (4컬러)",
-        supplier: "패션액세서리몰",
-        price: "₩35,000",
-        image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=40&h=40&fit=crop"
-    },
-    {
-        id: 11,
-        categoryName: "블라우스/셔츠",
-        parentCategoryName: "상의",
-        name: "루즈핏 린넨 셔츠 (3컬러)",
-        supplier: "내추럴보이",
-        price: "₩12,000",
-        image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=40&h=40&fit=crop"
-    },
-    {
-        id: 12,
-        categoryName: "니트/스웨터",
-        parentCategoryName: "상의",
-        name: "스트라이프 니트 가디건",
-        supplier: "코지니트",
-        price: "₩19,500",
-        image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=40&h=40&fit=crop"
-    },
-    {
-        id: 13,
-        categoryName: "스커트",
-        parentCategoryName: "하의",
-        name: "플리츠 미디 스커트 (5컬러)",
-        supplier: "엘레강스모드",
-        price: "₩14,000",
-        image: "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?w=40&h=40&fit=crop"
-    },
-    {
-        id: 14,
-        categoryName: "후드/맨투맨",
-        parentCategoryName: "상의",
-        name: "오버핏 크롭 후드집업",
-        supplier: "캐주얼하우스",
-        price: "₩22,000",
-        image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=40&h=40&fit=crop"
-    },
-    {
-        id: 15,
-        categoryName: "원피스",
-        parentCategoryName: "원피스/세트",
-        name: "실크 새틴 슬립 드레스",
-        supplier: "페미닌스타일",
-        price: "₩28,000",
-        image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=40&h=40&fit=crop"
-    },
-    {
-        id: 16,
-        categoryName: "모자",
-        parentCategoryName: "액세서리",
-        name: "버킷햇 코튼 (4컬러)",
-        supplier: "패션액세서리몰",
-        price: "₩8,500",
-        image: "https://images.unsplash.com/photo-1520975861611-9272f9c2a78c?w=40&h=40&fit=crop"
-    },
-];
+interface SearchProduct {
+    productId: number;
+    productName: string;
+    brandName: string;
+    unitPrice: number;
+    moq: number;
+    mainImageUrl: string | null;
+    categoryId: number;
+    categoryName: string;
+    parentCategoryId: number | null;
+    parentCategoryName: string | null;
+}
 
-// [수정] iconImg, alias 추가
-const searchDummyCategories = [
-    {id: "tops", name: "상의", icon: "👕", iconImg: "/images/top.png", sub: ["티셔츠/탑", "블라우스/셔츠", "니트/스웨터", "후드/맨투맨"]},
-    {
-        id: "bottoms",
-        name: "하의",
-        icon: "👖",
-        iconImg: "/images/bottom.png",
-        alias: ["치마", "바지"],
-        sub: ["팬츠/슬랙스", "스커트", "진/데님", "레깅스"]
-    },
-    {id: "dresses", name: "원피스/세트", icon: "👗", iconImg: "/images/one_piece.png", sub: ["원피스", "투피스세트", "점프수트", "코디세트"]},
-    {
-        id: "outerwear",
-        name: "아우터",
-        icon: "🧥",
-        iconImg: "/images/outer.png",
-        alias: ["겉옷", "잠바", "코트", "재킷", "가디건"],
-        sub: ["코트", "재킷/점퍼", "가디건", "패딩/베스트"]
-    },
-    {
-        id: "innerwear",
-        name: "이너/언더웨어",
-        icon: "🩱",
-        iconImg: "/images/inner.png",
-        alias: ["속옷", "잠옷"],
-        sub: ["이너웨어", "브라/속옷", "잠옷/홈웨어"]
-    },
-    {
-        id: "sports",
-        name: "스포츠/애슬레저",
-        icon: "🏃",
-        iconImg: "/images/sports.png",
-        alias: ["스포츠", "운동복", "수영복", "요가복", "필라테스"],
-        sub: ["스포츠탑", "스포츠레깅스", "트레이닝복", "요가복", "수영복"]
-    },
-    {
-        id: "accessories",
-        name: "액세서리",
-        icon: "👜",
-        iconImg: "/images/accessory.png",
-        alias: ["악세서리", "악세사리"],
-        sub: ["가방/백", "스카프/모자", "벨트/양말", "쥬얼리"]
-    },
-    {
-        id: "shoes",
-        name: "신발",
-        icon: "👠",
-        iconImg: "/images/shoes.png",
-        alias: ["구두", "운동화"],
-        sub: ["스니커즈", "힐/구두", "부츠/앵클부츠", "샌들/슬리퍼"]
-    },
-];
+interface SearchCategory {
+    id: string;
+    name: string;
+    subCategories: string[];
+}
 
-const visibleSearchDummyCategories = searchDummyCategories.map((category) => ({
-    ...category,
-    sub: category.sub.filter((subCategory) =>
-        searchDummyProducts.some((product) => product.categoryName === subCategory)
-    ),
-    hasProducts: searchDummyProducts.some((product) =>
-        product.categoryName === category.name || product.parentCategoryName === category.name
-    ),
-})).filter((category) => category.hasProducts);
+const searchCategoryRouteById: Record<number, string> = {
+    1: "tops", 2: "bottoms", 3: "dresses", 4: "outerwear",
+    5: "innerwear", 6: "sports", 7: "accessories", 8: "shoes",
+};
 
-// [수정] string 배열 → 객체 배열로 변경 (logo 추가, 이미지 없어도 빈 박스로 표시)
-const searchDummyBrands = [
-    {name: "동대문패션", logo: "/images/brands/ddm.png"},
-    {name: "스타일컴퍼니", logo: "/images/brands/style.png"},
-    {name: "엘레강스모드", logo: "/images/brands/elegance.png"},
-    {name: "트렌드하우스", logo: "/images/brands/trend.png"},
-    {name: "페미닌스타일", logo: "/images/brands/feminine.png"},
-    {name: "내추럴보이", logo: "/images/brands/natural.png"},
-    {name: "세트스타일", logo: "/images/brands/set.png"},
-    {name: "코지니트", logo: "/images/brands/cozy.png"},
-    {name: "캐주얼하우스", logo: "/images/brands/casual.png"},
-    {name: "진워크스", logo: "/images/brands/jean.png"},
-    {name: "프리미엄어패럴", logo: "/images/brands/premium.png"},
-    {name: "액티브웨어코리아", logo: "/images/brands/active.png"},
-    {name: "스포츠라이프", logo: "/images/brands/sportslife.png"},
-    {name: "베이직이너", logo: "/images/brands/basic.png"},
-    {name: "코지홈", logo: "/images/brands/cozyhome.png"},
-    {name: "패션액세서리몰", logo: "/images/brands/acc.png"},
-    {name: "슈즈마켓", logo: "/images/brands/shoes.png"},
-];
+function getSearchCategories(products: SearchProduct[]): SearchCategory[] {
+    const categories = new Map<number, SearchCategory>();
+    for (const product of products) {
+        const mainCategoryId = product.parentCategoryId ?? product.categoryId;
+        const id = searchCategoryRouteById[mainCategoryId];
+        if (!id) continue;
+
+        const name = product.parentCategoryName ?? product.categoryName;
+        let category = categories.get(mainCategoryId);
+        if (!category) {
+            category = { id, name, subCategories: [] };
+            categories.set(mainCategoryId, category);
+        }
+        if (product.parentCategoryName && product.categoryName !== name && !category.subCategories.includes(product.categoryName)) {
+            category.subCategories.push(product.categoryName);
+        }
+    }
+    return [...categories.values()];
+}
 
 export function Root() {
     const [searchQuery, setSearchQuery] = useState("");
+    const [searchProducts, setSearchProducts] = useState<SearchProduct[]>([]);
+    const [isSearchProductsLoading, setIsSearchProductsLoading] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const [accountOpen, setAccountOpen] = useState(false);
     const [notifications, setNotifications] = useState<NotificationResponse[]>([]);
@@ -287,10 +138,23 @@ export function Root() {
     const [resultDropOpen, setResultDropOpen] = useState(false);
     const tabDropRef = useRef<HTMLDivElement>(null);
     const resultDropRef = useRef<HTMLDivElement>(null);
+    const searchProductsRequestedRef = useRef(false);
     const navigate = useNavigate();
 
     const user = useAuthStore((state) => state.user);
     const clearUser = useAuthStore((state) => state.clearUser);
+
+    const handleSearchFocus = () => {
+        if (user && !searchProductsRequestedRef.current) {
+            searchProductsRequestedRef.current = true;
+            setIsSearchProductsLoading(true);
+            api.get<SearchProduct[]>("/products")
+                .then(setSearchProducts)
+                .catch(() => setSearchProducts([]))
+                .finally(() => setIsSearchProductsLoading(false));
+        }
+        if (searchQuery.trim()) setResultDropOpen(true);
+    };
 
     useNotification(!!user);  // 로그인 상태일 때만 SSE 연결
 
@@ -404,22 +268,21 @@ export function Root() {
         return () => document.removeEventListener("mousedown", handler);
     }, []);
 
-    const searchResults = searchQuery.trim().length < 1 ? [] : (() => {
-        const q = searchQuery.trim().toLowerCase();
+    const searchResults = searchQuery.trim().length < 1 || !user || isSearchProductsLoading ? [] : (() => {
+        const q = searchQuery.trim().toLocaleLowerCase();
         if (searchTab === "product") {
-            return searchDummyProducts.filter(p => p.name.toLowerCase().includes(q)).slice(0, 6);
-        }
-        if (searchTab === "category") {
-            return visibleSearchDummyCategories.filter(c =>
-                c.name.toLowerCase().includes(q) ||
-                c.sub.some(s => s.toLowerCase().includes(q)) ||
-                (c.alias ?? []).some(a => a.toLowerCase().includes(q))
+            return searchProducts.filter((product) =>
+                product.productName.toLocaleLowerCase().includes(q) || product.brandName.toLocaleLowerCase().includes(q)
             ).slice(0, 6);
         }
-        if (searchTab === "brand") {
-            return searchDummyBrands.filter(b => b.name.toLowerCase().includes(q)).slice(0, 6);
+        if (searchTab === "category") {
+            return getSearchCategories(searchProducts).filter((category) =>
+                category.name.toLocaleLowerCase().includes(q) || category.subCategories.some((subCategory) => subCategory.toLocaleLowerCase().includes(q))
+            ).slice(0, 6);
         }
-        return [];
+        return [...new Set(searchProducts.map((product) => product.brandName).filter(Boolean))]
+            .filter((brandName) => brandName.toLocaleLowerCase().includes(q))
+            .slice(0, 6);
     })();
 
     return (
@@ -469,9 +332,7 @@ export function Root() {
                                     setResultDropOpen(true);
                                     setTabDropOpen(false);
                                 }}
-                                onFocus={() => {
-                                    if (searchQuery.trim().length > 0) setResultDropOpen(true);
-                                }}
+                                onFocus={handleSearchFocus}
                                 placeholder={
                                     searchTab === "product" ? "상품명으로 검색" :
                                         searchTab === "category" ? "카테고리명으로 검색" : "브랜드명으로 검색"
@@ -488,32 +349,38 @@ export function Root() {
                         {resultDropOpen && searchQuery.trim().length > 0 && (
                             <div ref={resultDropRef}
                                  className="absolute z-[100] mt-2 max-h-72 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
-                                {searchResults.length === 0 ? (
+                                {isSearchProductsLoading ? (
+                                    <div className="px-4 py-3 text-sm text-muted-foreground">상품 목록을 불러오는 중입니다.</div>
+                                ) : searchResults.length === 0 ? (
                                     <div className="px-4 py-3 text-sm text-muted-foreground">검색 결과가 없습니다.</div>
                                 ) : searchTab === "product" ? (
-                                    (searchResults as typeof searchDummyProducts).map((p) => (
+                                    (searchResults as SearchProduct[]).map((p) => (
                                         <Link
-                                            key={p.id}
-                                            to={`/products/${p.id}`}
+                                            key={p.productId}
+                                            to={`/products/${p.productId}`}
                                             onClick={() => {
                                                 setResultDropOpen(false);
                                                 setSearchQuery("");
                                             }}
                                             className="flex items-center gap-3 px-4 py-2.5 hover:bg-secondary transition-colors border-b border-border last:border-0"
                                         >
-                                            <img src={p.image} alt={p.name}
-                                                 className="w-9 h-9 rounded object-cover flex-shrink-0"/>
+                                            {p.mainImageUrl ? (
+                                                <img src={productThumbnailUrl(p.mainImageUrl) ?? p.mainImageUrl} alt={p.productName}
+                                                     loading="lazy" width={400} height={500}
+                                                     className="w-9 h-9 rounded object-cover flex-shrink-0"/>
+                                            ) : (
+                                                <div className="w-9 h-9 rounded bg-slate-100 flex-shrink-0" aria-hidden="true"/>
+                                            )}
                                             <div className="flex-1 min-w-0">
-                                                <div
-                                                    className="text-sm font-medium text-foreground truncate">{p.name}</div>
-                                                <div className="text-xs text-muted-foreground">{p.supplier}</div>
+                                                <div className="text-sm font-medium text-foreground truncate">{p.productName}</div>
+                                                <div className="text-xs text-muted-foreground">{p.brandName}</div>
                                             </div>
                                             <div
-                                                className="text-primary text-sm font-bold flex-shrink-0">{p.price}</div>
+                                                className="text-primary text-sm font-bold flex-shrink-0">₩{p.unitPrice.toLocaleString()}</div>
                                         </Link>
                                     ))
                                 ) : searchTab === "category" ? (
-                                    (searchResults as typeof searchDummyCategories).map((c) => (
+                                    (searchResults as SearchCategory[]).map((c) => (
                                         <Link
                                             key={c.id}
                                             to={`/products?category=${c.id}`}
@@ -523,19 +390,17 @@ export function Root() {
                                             }}
                                             className="flex items-center gap-3 px-4 py-2.5 hover:bg-secondary transition-colors border-b border-border last:border-0"
                                         >
-                                            <img src={c.iconImg} alt={c.name}
-                                                 className="w-7 h-7 object-contain flex-shrink-0"/>
                                             <div className="flex-1 min-w-0">
                                                 <div className="text-sm font-medium text-foreground">{c.name}</div>
                                                 <div
-                                                    className="text-xs text-muted-foreground truncate">{c.sub.join(" · ")}</div>
+                                                    className="text-xs text-muted-foreground truncate">{c.subCategories.join(" · ")}</div>
                                             </div>
                                         </Link>
                                     ))
                                 ) : (
-                                    (searchResults as typeof searchDummyBrands).map((b) => (
+                                    (searchResults as string[]).map((brandName) => (
                                         <Link
-                                            key={b.name}
+                                            key={brandName}
                                             to="/suppliers"
                                             onClick={() => {
                                                 setResultDropOpen(false);
@@ -543,18 +408,7 @@ export function Root() {
                                             }}
                                             className="flex items-center gap-3 px-4 py-2.5 hover:bg-secondary transition-colors border-b border-border last:border-0"
                                         >
-                                            <div
-                                                className="w-7 h-7 rounded bg-white border border-border flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                                <img
-                                                    src={b.logo}
-                                                    alt={b.name}
-                                                    className="w-full h-full object-contain"
-                                                    onError={(e) => {
-                                                        (e.target as HTMLImageElement).style.display = "none";
-                                                    }}
-                                                />
-                                            </div>
-                                            <span className="text-sm text-foreground">{b.name}</span>
+                                            <span className="text-sm text-foreground">{brandName}</span>
                                         </Link>
                                     ))
                                 )}
