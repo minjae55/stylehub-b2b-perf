@@ -37,13 +37,13 @@ import {
 // 백엔드 NotificationType 기준 아이콘/라벨/색상 매핑
 const NOTIFICATION_TYPE_META: Record<string, { icon: React.ElementType; color: string; label: string }> = {
     SOURCING_ASSIGNED:          { icon: Package,        color: "text-primary",     label: "소싱 요청 배정" },
-    QUOTE_RECEIVED:             { icon: FileText,       color: "text-blue-500",    label: "새 견적 도착" },
+    QUOTE_RECEIVED:             { icon: FileText,       color: "text-[#416fc6]",    label: "새 견적 도착" },
     QUOTE_APPROVED:             { icon: CheckCircle,    color: "text-green-500",   label: "견적 채택" },
     QUOTE_REJECTED:             { icon: XCircle,        color: "text-red-500",     label: "견적 거절" },
     QUOTE_NEGOTIATING:          { icon: MessageCircle,  color: "text-purple-500",  label: "협의 요청" },
     SAMPLE_REQUESTED:           { icon: FlaskConical,   color: "text-amber-500",   label: "샘플 결제 요청" },
-    ORDER_CONFIRMED:            { icon: ShoppingCart,   color: "text-blue-500",    label: "주문 확정" },
-    ORDER_SHIPPED:              { icon: Truck,          color: "text-blue-500",    label: "배송 출발" },
+    ORDER_CONFIRMED:            { icon: ShoppingCart,   color: "text-[#416fc6]",    label: "주문 확정" },
+    ORDER_SHIPPED:              { icon: Truck,          color: "text-[#416fc6]",    label: "배송 출발" },
     ORDER_DELIVERED:            { icon: Package,        color: "text-green-500",   label: "배송 완료" },
     CONTRACT_CREATED:           { icon: FileSignature,  color: "text-primary",     label: "계약서 도착" },
     CONTRACT_SIGNED:            { icon: FileSignature,  color: "text-green-500",   label: "계약서 서명 완료" },
@@ -392,10 +392,10 @@ export function Root() {
     return (
         <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
             {isBuyerPresident && (<div
-                    className="bg-blue-50 border-b border-blue-100 py-1.5 text-center text-xs text-blue-700 flex items-center justify-center gap-3">
+                    className="border-b border-[#416fc6]/15 bg-[#416fc6]/5 py-1.5 text-center text-xs text-[#416fc6] flex items-center justify-center gap-3">
                     <span>🏷️ {user?.name}님! 셀러로 등록하고 전국 바이어와 연결되세요!</span>
                     <Link to="/auth?tab=signup&role=seller"
-                          className="bg-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-full hover:bg-blue-700 transition-colors">
+                          className="bg-[#416fc6] text-white text-[11px] font-semibold px-3 py-0.5 rounded-full hover:bg-[#355ba5] transition-colors">
                         셀러 등록하기 →
                     </Link>
                 </div>
@@ -403,10 +403,10 @@ export function Root() {
             <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200 bg-white/95 py-3 backdrop-blur-xl lg:py-3.5">
                 <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:grid-cols-[minmax(220px,1fr)_minmax(0,2.4fr)_minmax(220px,1fr)] lg:gap-x-5">
                     <Link to="/" className="group col-start-1 row-start-1 flex shrink-0 items-center" aria-label="StyleHub 홈">
-                        <span className="text-[22px] font-extrabold leading-none tracking-[-0.065em] text-slate-950 sm:text-[26px]">Style<span className="text-blue-600">Hub</span></span>
+                        <span className="text-[22px] font-extrabold leading-none tracking-[-0.065em] text-slate-950 sm:text-[26px]">Style<span className="text-[#416fc6]">Hub</span></span>
                     </Link>
                     <div className="relative col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
-                        <div className="flex min-w-0 items-center rounded-full border border-slate-200 bg-[#f0f4fa] p-1.5 pl-3 transition focus-within:border-blue-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+                        <div className="flex min-w-0 items-center rounded-full border border-slate-200 bg-[#f0f4fa] p-1.5 pl-3 transition focus-within:border-[#416fc6]/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#416fc6]/10">
                             <div className="relative" ref={tabDropRef}>
                                 <button
                                     onClick={() => setTabDropOpen((v) => !v)}
@@ -427,7 +427,7 @@ export function Root() {
                                                     setSearchQuery("");
                                                     setResultDropOpen(false);
                                                 }}
-                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-blue-50 transition-colors ${searchTab === tab ? "text-blue-700 font-semibold" : "text-foreground"}`}
+                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-[#416fc6]/5 transition-colors ${searchTab === tab ? "text-[#416fc6] font-semibold" : "text-foreground"}`}
                                             >
                                                 {tab === "product" ? "상품명" : tab === "category" ? "카테고리" : "브랜드"}
                                             </button>
@@ -456,7 +456,7 @@ export function Root() {
                             />
                             <button
                                 onClick={() => setResultDropOpen(searchQuery.trim().length > 0)}
-                                className="flex h-9 items-center gap-2 rounded-full bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
+                                className="flex h-9 items-center gap-2 rounded-full bg-[#416fc6] px-4 text-sm font-semibold text-white transition hover:bg-[#355ba5] sm:px-5">
                                 검색
                             </button>
                         </div>
@@ -562,7 +562,7 @@ export function Root() {
                                         <div>
                                             <div className="flex items-center gap-2">
                                                 <span className="text-sm font-bold text-slate-900">알림</span>
-                                                {unreadCount > 0 && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">안 읽음 {unreadCount}</span>}
+                                                {unreadCount > 0 && <span className="rounded-full bg-[#416fc6]/10 px-2 py-0.5 text-[11px] font-bold text-[#416fc6]">안 읽음 {unreadCount}</span>}
                                             </div>
                                             <p className="mt-1 text-xs text-slate-500">주문과 거래 진행 소식을 모아봤어요.</p>
                                         </div>
@@ -570,7 +570,7 @@ export function Root() {
                                             <button
                                                 onClick={handleMarkAllRead}
                                                 disabled={unreadCount === 0}
-                                                className="rounded-lg px-2.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-default disabled:text-slate-400 disabled:hover:bg-transparent"
+                                                className="rounded-lg px-2.5 py-2 text-xs font-semibold text-[#416fc6] transition hover:bg-[#416fc6]/5 disabled:cursor-default disabled:text-slate-400 disabled:hover:bg-transparent"
                                             >
                                                 전체 읽음
                                             </button>
@@ -601,7 +601,7 @@ export function Root() {
                                                         <div
                                                             key={n.notificationId}
                                                             onClick={() => handleNotificationItemClick(n)}
-                                                            className={`flex w-full cursor-pointer items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${isUnread ? "bg-blue-50/60" : "bg-white"}`}
+                                                            className={`flex w-full cursor-pointer items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${isUnread ? "bg-[#416fc6]/5" : "bg-white"}`}
                                                         >
                                                             <div className={`mt-0.5 grid size-9 flex-shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-100 ${meta.color}`}>
                                                                 <Icon size={17}/>
@@ -613,7 +613,7 @@ export function Root() {
                                                                         {meta.label}
                                                                     </span>
                                                                     {isUnread && <span
-                                                                        className="size-2 rounded-full bg-blue-600 flex-shrink-0"/>}
+                                                                        className="size-2 rounded-full bg-[#416fc6] flex-shrink-0"/>}
                                                                 </div>
                                                                 <p className="mt-1 text-xs leading-5 text-slate-600">{n.message}</p>
                                                                 <span
@@ -634,7 +634,7 @@ export function Root() {
                                         <Link
                                             to="/buyer/orders"
                                             onClick={() => setNotifOpen(false)}
-                                            className="text-xs font-semibold text-blue-700 hover:underline"
+                                            className="text-xs font-semibold text-[#416fc6] hover:underline"
                                         >
                                             주문내역에서 전체 보기 →
                                         </Link>
@@ -691,15 +691,15 @@ export function Root() {
                 <Outlet/>
             </main>
 
-            <footer className="mt-16 flex-shrink-0 bg-[#0b1220] text-slate-300">
+            <footer className="mt-16 flex-shrink-0 bg-[#416fc6] text-white">
                 <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8 sm:py-14">
-                    <div className="grid gap-10 border-b border-white/10 pb-10 md:grid-cols-[1.1fr_2fr] md:gap-16">
+                    <div className="grid gap-10 border-b border-white/20 pb-10 md:grid-cols-[1.1fr_2fr] md:gap-16">
                         <div className="max-w-sm">
                             <Link to="/" className="inline-flex items-center gap-2.5" aria-label="StyleHub 홈">
-                                <span className="text-2xl font-extrabold tracking-[-0.06em] text-white">Style<span className="text-blue-400">Hub</span></span>
+                                <span className="text-2xl font-extrabold tracking-[-0.06em] text-white">Style<span className="text-white/75">Hub</span></span>
                             </Link>
-                            <p className="mt-4 text-[10px] font-bold tracking-[0.2em] text-blue-300">WHOLESALE FASHION PLATFORM</p>
-                            <p className="mt-3 text-sm leading-6 text-slate-400">
+                            <p className="mt-4 text-[10px] font-bold tracking-[0.2em] text-white/75">WHOLESALE FASHION PLATFORM</p>
+                            <p className="mt-3 text-sm leading-6 text-white/75">
                                 패션 브랜드와 바이어를 연결해 상품 소싱부터 거래 협의까지 돕는 B2B 플랫폼입니다.
                             </p>
                         </div>
@@ -740,7 +740,7 @@ export function Root() {
                                         <li key={link.label}>
                                             <Link
                                                 to={link.path}
-                                                className="text-sm text-slate-400 transition-colors hover:text-white"
+                                                className="text-sm text-white/75 transition-colors hover:text-white"
                                             >
                                                 {link.label}
                                             </Link>
@@ -751,7 +751,7 @@ export function Root() {
                         ))}
                     </div>
                     </div>
-                    <div className="flex flex-col gap-3 pt-6 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 pt-6 text-[11px] text-white/70 sm:flex-row sm:items-center sm:justify-between">
                         <span>© 2026 StyleHub. All rights reserved.</span>
                         <span className="flex items-center gap-2"><MapPin size={12}/> 서울특별시 중구 동대문로 123 스타일허브빌딩</span>
                         <span>사업자등록번호 123-45-67890</span>
