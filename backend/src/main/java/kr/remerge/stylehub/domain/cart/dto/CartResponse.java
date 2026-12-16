@@ -4,7 +4,6 @@ import kr.remerge.stylehub.domain.cart.entity.CartItem;
 import kr.remerge.stylehub.domain.cart.enumtype.CartType;
 import kr.remerge.stylehub.domain.company.entity.Company;
 import kr.remerge.stylehub.domain.product.entity.Product;
-import kr.remerge.stylehub.domain.product.entity.ProductImage;
 import kr.remerge.stylehub.domain.product.entity.ProductOption;
 
 import java.util.List;
@@ -46,7 +45,7 @@ public record CartResponse(
         Product product = productOption.getProduct();
 
         Company company = product.getCompany();
-        String imageUrl =  getImageUrl(productOption);
+        String imageUrl = productOption.getImageUrl();
 
         List<CartOptionResponse> options = getCartOptionResponses(productOption);
 
@@ -86,16 +85,6 @@ public record CartResponse(
         );
     }
 
-    private static String getImageUrl(ProductOption productOption) {
-
-        List<ProductImage> images = productOption.getImages();
-
-        if (images.isEmpty()) {
-            return null;
-        }
-
-        return images.get(0).getImageUrl();
-    }
 
     private static List<CartOptionResponse> getCartOptionResponses(ProductOption productOption) {
 
