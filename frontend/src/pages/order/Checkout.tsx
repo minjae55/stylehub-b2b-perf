@@ -13,7 +13,6 @@ import {
   MapPin,
   Package,
   ReceiptText,
-  ChevronDown,
   X,
 } from "lucide-react";
 
@@ -423,6 +422,7 @@ export function Checkout() {
     ?? 0;
   const total = checkoutPreview?.totalAmount ?? subtotal + shipping;
   const shippingText = shipping === 0 ? "무료" : formatPrice(shipping);
+  const totalQuantity = orderItems.reduce((sum, item) => sum + item.quantity, 0);
 
   if (isPreviewLoading) {
     return (
@@ -673,9 +673,6 @@ export function Checkout() {
               <div className="mb-3 inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-blue-700">
               </div>
               <h1 className="text-2xl font-black text-slate-950 md:text-3xl">주문 및 결제</h1>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                주문 상품과 배송 조건을 확인한 뒤 안전하게 결제를 완료하세요.
-              </p>
             </div>
           </div>
         </header>
@@ -684,10 +681,10 @@ export function Checkout() {
           <main className="space-y-4">
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                  <h2 className="text-base font-bold text-slate-950">주문 상품 명세</h2>
-                </div>
-                <span className="shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{orderItems.length}종</span>
+                <h2 className="text-base font-bold text-slate-950">주문 상품 명세</h2>
+                <span className="shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                  {orderItems.length}종 · {totalQuantity.toLocaleString()}벌
+                </span>
               </div>
               <div aria-hidden="true" className="hidden border-b border-slate-100 bg-slate-50 px-5 py-2 text-xs font-semibold text-slate-500 sm:grid sm:grid-cols-[minmax(0,1fr)_100px_64px_110px] sm:gap-3">
                 <span>상품 정보</span><span className="text-right">단가</span><span className="text-right">수량</span><span className="text-right">상품 금액</span>
@@ -852,30 +849,15 @@ export function Checkout() {
                 <h2 className="text-base font-black text-slate-950">주문 요약</h2>
               </div>
 
-              <div className="space-y-3 px-5 py-4 text-sm">
-                {orderItems.length === 1 && (
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500">주문 상품</p>
-                    <p className="mt-1 break-words font-bold text-slate-900">{orderItems[0].name}</p>
-                  </div>
-                )}
-                {orderItems.length > 1 && (
-                  <details className="group">
-                    <summary className="cursor-pointer list-none">
-                      <span className="block text-xs font-semibold text-slate-500">주문 상품</span>
-                      <span className="mt-1 flex items-center gap-2 font-bold text-slate-900">
-                        <span className="min-w-0 truncate">{orderItems[0].name}</span>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-blue-700">
-                          외 {orderItems.length - 1}종 <ChevronDown size={14} className="transition group-open:rotate-180" aria-hidden="true" />
-                        </span>
-                      </span>
-                    </summary>
-                    <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto border-l-2 border-slate-200 pl-3 text-xs text-slate-600">
-                      {orderItems.map((item) => <li key={item.id} className="break-words">{item.name}</li>)}
-                    </ul>
-                  </details>
-                )}
-                <SummaryRow label="총 주문 수량" value={`${orderItems.reduce((sum, item) => sum + item.quantity, 0).toLocaleString()}벌`} />
+              <div className="grid grid-cols-2 gap-3 px-5 py-4">
+                <div className="rounded-lg bg-slate-50 px-3.5 py-3">
+                  <p className="text-xs font-medium text-slate-500">주문 상품</p>
+                  <p className="mt-1 text-lg font-bold text-slate-950">{orderItems.length}종</p>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3.5 py-3">
+                  <p className="text-xs font-medium text-slate-500">총 수량</p>
+                  <p className="mt-1 text-lg font-bold text-slate-950">{totalQuantity.toLocaleString()}벌</p>
+                </div>
               </div>
 
               <div className="space-y-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4 text-sm">
@@ -889,11 +871,6 @@ export function Checkout() {
                   <p className="text-xs text-slate-500">최종 결제 금액</p>
                 </div>
                 <p className="whitespace-nowrap text-2xl font-bold text-slate-950">{formatPrice(total)}</p>
-              </div>
-
-              <div className="mx-5 mt-4 space-y-2 rounded-lg bg-slate-50 p-3 text-xs">
-                <SummaryRow label="결제 방법" value={paymentMethod === "card" ? "법인카드" : "무통장 입금"} />
-                <SummaryRow label="배송지" value={selectedAddress?.addressName ?? "선택 전"} />
               </div>
 
               <button

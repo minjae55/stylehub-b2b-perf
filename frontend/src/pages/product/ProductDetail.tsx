@@ -1,5 +1,5 @@
 import api from "../../api/axios";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   ArrowLeft, ShoppingCart, Truck, Shield, CheckCircle,
@@ -145,6 +145,10 @@ interface ProductDetailData {
 export function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [id]);
 
   const [product, setProduct] = useState<ProductDetailData | null>(null);
   const [loading, setLoading] = useState(true);
