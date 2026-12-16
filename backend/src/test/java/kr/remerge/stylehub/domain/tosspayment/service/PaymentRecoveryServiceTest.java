@@ -1,8 +1,8 @@
 package kr.remerge.stylehub.domain.tosspayment.service;
 
-import kr.remerge.stylehub.domain.tosspayment.PaymentGateway;
-import kr.remerge.stylehub.domain.tosspayment.PaymentResult;
-import kr.remerge.stylehub.domain.tosspayment.TossPaymentRepository;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentGateway;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
+import kr.remerge.stylehub.domain.tosspayment.repository.TossPaymentRepository;
 import kr.remerge.stylehub.domain.tosspayment.entity.TossPayments;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import kr.remerge.stylehub.global.exception.BusinessException;

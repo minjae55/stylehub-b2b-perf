@@ -1,8 +1,8 @@
 package kr.remerge.stylehub.domain.tosspayment.service;
 
-import kr.remerge.stylehub.domain.tosspayment.PaymentGateway;
-import kr.remerge.stylehub.domain.tosspayment.PaymentResult;
-import kr.remerge.stylehub.domain.tosspayment.TossPaymentRepository;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentGateway;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
+import kr.remerge.stylehub.domain.tosspayment.repository.TossPaymentRepository;
 import kr.remerge.stylehub.domain.tosspayment.entity.TossPayments;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import kr.remerge.stylehub.global.exception.BusinessException;
@@ -15,13 +15,11 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// 승인 결과를 모른 채 남은 결제(IN_PROGRESS)를 토스에 조회해 정리한다
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentRecoveryService {
 
-    // 토스는 결제 인증 후 10분 안에만 승인할 수 있다
     private static final long APPROVAL_DEADLINE_MINUTES = 10;
 
     private final TossPaymentRepository tossPaymentRepository;

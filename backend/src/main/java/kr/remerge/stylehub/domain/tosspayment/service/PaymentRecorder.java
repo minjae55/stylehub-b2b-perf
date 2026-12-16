@@ -4,10 +4,10 @@ import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 import kr.remerge.stylehub.domain.order.repository.OrderRepository;
 import kr.remerge.stylehub.domain.order.service.OrderStatusService;
-import kr.remerge.stylehub.domain.tosspayment.PaymentConfirmRequest;
-import kr.remerge.stylehub.domain.tosspayment.PaymentResponse;
-import kr.remerge.stylehub.domain.tosspayment.PaymentResult;
-import kr.remerge.stylehub.domain.tosspayment.TossPaymentRepository;
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
+import kr.remerge.stylehub.domain.tosspayment.dto.PaymentResponse;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
+import kr.remerge.stylehub.domain.tosspayment.repository.TossPaymentRepository;
 import kr.remerge.stylehub.domain.tosspayment.entity.TossPayments;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import kr.remerge.stylehub.domain.user.entity.User;
@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
-// 결제 승인 전후의 DB 기록만 맡는다. 토스 호출은 하지 않으며, 메서드마다 짧은 트랜잭션으로 끝난다
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -33,7 +32,6 @@ public class PaymentRecorder {
     private final UserRepository userRepository;
     private final OrderStatusService orderStatusService;
 
-    // 새 결제면 승인 요청 중으로 저장하고 빈 값을, 이미 처리된 결제면 그 결과를 돌려준다
     @Transactional
     public Optional<PaymentResponse> prepare(Integer userId, PaymentConfirmRequest request) {
         List<String> orderNos = request.orderIds().stream().distinct().toList();
@@ -68,7 +66,6 @@ public class PaymentRecorder {
         return Optional.empty();
     }
 
-    // 승인 결과를 반영하고, 카드처럼 즉시 완료된 결제면 주문을 확정한다. 가상계좌 입금 대기는 웹훅에서 확정한다
     @Transactional
     public PaymentResponse complete(String paymentKey, PaymentResult result) {
         TossPayments payment = tossPaymentRepository.findForUpdate(paymentKey)

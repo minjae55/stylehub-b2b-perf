@@ -1,4 +1,4 @@
-package kr.remerge.stylehub.domain.tosspayment;
+package kr.remerge.stylehub.domain.tosspayment.client;
 
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 
@@ -7,7 +7,7 @@ public record PaymentResult (
     String version,
     String paymentKey,
     String orderId,
-    String method, // 결제 수단
+    String method,
     Long totalAmount,
     String approvedAt,
     PaymentStatus status,
@@ -20,5 +20,4 @@ public record PaymentResult (
             String dueDate
     ){}
     }
-
 
