@@ -81,12 +81,23 @@ type BuyerOrderSummaryResponse = {
   receiverAddressDetail: string | null;
 };
 
+type BuyerOrderLogResponse = {
+  previousStatus: OrderStatus | null;
+  newStatus: OrderStatus;
+  memo: string;
+  changedBy: string;
+  createdAt: string;
+};
+
 type BuyerOrderOverviewResponse = {
   items: BuyerOrderItemResponse[];
   amountSummary: BuyerOrderSummaryResponse;
   orderStatus: OrderStatus;
+  logs: BuyerOrderLogResponse[];
   quoteId: number | null;
 };
+
+type StepKey = "PENDING" | "CONFIRMED" | "SAMPLE_PREPARING" | "SAMPLE_SHIPPED" | "SAMPLE_DELIVERED" | "SAMPLE_RENEGOTIATING" | "CONTRACT_SIGNING" | "CONTRACT_CONFIRMED" | "PREPARING" | "SHIPPED" | "DELIVERED";
 
 type OrderItem = {
   orderItemId?: number;
@@ -120,9 +131,21 @@ type Order = {
   receiverAddress: string;
   receiverAddressDetail: string | null;
   isExample?: boolean;
+  stepTimestamps?: Partial<Record<StepKey, string>>;
   issueMemo?: string;
   quoteId?: number | null;
 };
+
+const STEP_LABELS: Record<StepKey, string> = {
+  PENDING: "결제 대기", CONFIRMED: "주문 확정", SAMPLE_PREPARING: "샘플 준비",
+  SAMPLE_SHIPPED: "샘플 발송", SAMPLE_DELIVERED: "샘플 수령", SAMPLE_RENEGOTIATING: "샘플 재협상",
+  CONTRACT_SIGNING: "계약 서명", CONTRACT_CONFIRMED: "계약 완료", PREPARING: "출고 준비",
+  SHIPPED: "배송 시작", DELIVERED: "배송 완료",
+};
+
+const GENERAL_STEPS: StepKey[] = ["PENDING", "CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED"];
+const SAMPLE_STEPS: StepKey[] = ["PENDING", "CONFIRMED", "SAMPLE_PREPARING", "SAMPLE_SHIPPED", "SAMPLE_DELIVERED"];
+const SOURCING_STEPS: StepKey[] = ["PENDING", "CONFIRMED", "SAMPLE_PREPARING", "SAMPLE_SHIPPED", "SAMPLE_DELIVERED", "CONTRACT_SIGNING", "CONTRACT_CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED"];
 
 const statusConfig: Record<
   OrderStatus,
@@ -252,6 +275,7 @@ const exampleOrders: Order[] = [
     receiverAddress: "서울특별시 강남구 예시로 123",
     receiverAddressDetail: null,
     isExample: true,
+    stepTimestamps: { CONFIRMED: "26.06.23", PREPARING: "26.06.23" },
   },
 ];
 
@@ -333,6 +357,7 @@ items: overview.items.map((item) => ({
     receiverName: summary.receiverName ?? "수령인 정보 없음",
     receiverAddress: summary.receiverAddress ?? "배송지 정보 없음",
     receiverAddressDetail: summary.receiverAddressDetail,
+    stepTimestamps: buildStepTimestamps(order.type, overview.logs ?? []),
     quoteId: overview.quoteId,
   };
 }
@@ -378,7 +403,7 @@ function getTrackingUrl(carrier: string | undefined, trackingNo: string) {
 // (PENDING/CONFIRMED/PREPARING/SHIPPED/DELIVERED/COMPLETED/DISPUTE/CANCELED/REFUNDED)만 내려온다.
 // SAMPLE_PREPARING 같은 유형별 스텝 이름은 화면 표시용일 뿐 order.status로 그대로 내려오지 않으므로,
 // 주문 유형(order.type)에 맞춰 실제 상태값을 화면 스텝으로 "치환"해야 완료 여부가 반영된다.
-const STATUS_STEP_ALIAS: Partial<Record<OrderType, Partial<Record<OrderStatus, OrderStatus>>>> = {
+const STATUS_STEP_ALIAS: Partial<Record<OrderType, Partial<Record<OrderStatus, StepKey>>>> = {
   SAMPLE: {
     PREPARING: "SAMPLE_PREPARING",
     SHIPPED: "SAMPLE_SHIPPED",
@@ -386,12 +411,59 @@ const STATUS_STEP_ALIAS: Partial<Record<OrderType, Partial<Record<OrderStatus, O
   },
 };
 
+const TERMINAL_REACHED_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
+  COMPLETED: "DELIVERED",
+  DISPUTE: "DELIVERED",
+  REFUNDED: "CONFIRMED",
+  CANCELED: "PENDING",
+};
+
+function getTimelineSequence(type: OrderType): StepKey[] {
+  return type === "SOURCING" ? SOURCING_STEPS : type === "SAMPLE" ? SAMPLE_STEPS : GENERAL_STEPS;
+}
+
+function resolveStepKeyForStatus(type: OrderType, status: OrderStatus): StepKey | null {
+  const sequence = getTimelineSequence(type);
+  const alias = STATUS_STEP_ALIAS[type]?.[status];
+  if (alias) return alias;
+  return sequence.includes(status as StepKey) ? (status as StepKey) : null;
+}
+
 // 화면 곳곳(액션 버튼, 다음 행동 안내, 배너 등)의 분기가 SAMPLE_DELIVERED 같은
 // 유형별 상태 이름을 기준으로 짜여 있는데, 백엔드는 그 이름을 절대 내려주지 않는다
 // (샘플 주문도 실제로는 그냥 DELIVERED로 옴). 그래서 매핑 시점에 한 번 치환해두면
 // 아래에서 SAMPLE_DELIVERED를 참조하는 모든 분기가 실제로 동작하게 된다.
 function resolveDisplayOrderStatus(type: OrderType, rawStatus: OrderStatus): OrderStatus {
   return STATUS_STEP_ALIAS[type]?.[rawStatus] ?? rawStatus;
+}
+
+function buildStepTimestamps(type: OrderType, logs: BuyerOrderLogResponse[]): Partial<Record<StepKey, string>> {
+  const timestamps: Partial<Record<StepKey, string>> = {};
+  logs.forEach((log) => {
+    const key = resolveStepKeyForStatus(type, log.newStatus);
+    if (key) timestamps[key] = formatOrderDate(log.createdAt);
+  });
+  return timestamps;
+}
+
+function buildTimeline(order: Order) {
+  let sequence = getTimelineSequence(order.type);
+  if (order.status === "SAMPLE_RENEGOTIATING" && !sequence.includes("SAMPLE_RENEGOTIATING")) {
+    const index = sequence.indexOf("SAMPLE_DELIVERED");
+    sequence = [...sequence.slice(0, index + 1), "SAMPLE_RENEGOTIATING", ...sequence.slice(index + 1)];
+  }
+  const alwaysDone = new Set<StepKey>(order.type === "SOURCING"
+    ? ["SAMPLE_PREPARING", "SAMPLE_SHIPPED", "SAMPLE_DELIVERED", "CONTRACT_SIGNING", "CONTRACT_CONFIRMED"]
+    : []);
+  const milestoneStatus = TERMINAL_REACHED_STATUS[order.status] ?? order.status;
+  const effectiveKey = resolveStepKeyForStatus(order.type, milestoneStatus);
+  const reachedIndex = effectiveKey ? sequence.indexOf(effectiveKey) : -1;
+  return sequence.map((key, index) => ({
+    key,
+    label: STEP_LABELS[key],
+    done: alwaysDone.has(key) || index <= reachedIndex,
+    time: order.stepTimestamps?.[key] ?? "대기 중",
+  }));
 }
 
 function getNextAction(order: Order) {
@@ -1341,6 +1413,7 @@ function OrderCard({
 }) {
   const status = statusConfig[order.status];
   const type = typeConfig[order.type];
+  const timeline = buildTimeline(order);
   const showActionNotice = needsBuyerAction(order);
 
   return (
@@ -1424,22 +1497,41 @@ function OrderCard({
             </div>
           )}
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-2">
-              <SectionLabel icon={<Truck size={14} />} title="배송 정보" />
-              <div className="mt-4 grid gap-5 border-t border-slate-100 pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)] lg:items-stretch">
-                <div className="flex min-w-0 flex-col justify-center rounded-xl bg-slate-50 px-4 py-4">
+            <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2">
+              <SectionLabel icon={<Truck size={14} />} title="배송 정보 및 진행 기록" />
+              <div className="mt-4 grid gap-5 border-t border-slate-100 pt-4 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)] lg:items-center">
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-500">받는 곳 · {order.receiverName}</p>
-                  <p className="mt-2 text-sm font-semibold leading-6 text-slate-900">{[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ")}</p>
-                  {order.trackingNo && <p className="mt-3 text-xs font-semibold text-slate-600">{order.carrier} · 송장번호 {order.trackingNo}</p>}
+                  <p className="mt-1.5 text-sm font-semibold leading-6 text-slate-900">{[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ")}</p>
+                  {order.trackingNo && <p className="mt-2 text-xs font-semibold text-slate-600">{order.carrier} · 송장번호 {order.trackingNo}</p>}
                 </div>
-                <div className={`flex min-w-0 items-center gap-4 rounded-xl border p-5 ${status.tone}`}>
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80 shadow-sm">
-                    {status.icon}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold opacity-75">현재 진행 상태</p>
-                    <p className="mt-1 text-xl font-black leading-tight">{status.label}</p>
-                    <p className="mt-2 text-sm font-medium leading-5 opacity-80">{getNextAction(order)}</p>
+                <div className="overflow-x-auto pb-1">
+                  <div className="flex min-w-[660px] items-start">
+                    {timeline.map((step, index) => {
+                      const terminalStatus = TERMINAL_REACHED_STATUS[order.status] ?? order.status;
+                      const currentStep = resolveStepKeyForStatus(order.type, terminalStatus);
+                      const isCurrent = step.key === currentStep;
+                      const currentAmber = order.status === "PENDING" || status.group === "sample" || status.group === "contract";
+                      const currentTone = currentAmber ? "border-amber-300 bg-amber-50 text-amber-900" : "border-blue-300 bg-blue-50 text-blue-900";
+                      const iconTone = isCurrent
+                        ? currentAmber ? "bg-amber-500 text-white" : "bg-blue-600 text-white"
+                        : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400";
+                      const labelTone = isCurrent ? "font-black text-slate-950" : step.done ? "font-semibold text-emerald-800" : "font-medium text-slate-400";
+
+                      return (
+                        <div key={step.key} className="flex min-w-0 flex-1 items-start">
+                          <div className={`flex w-[112px] shrink-0 flex-col items-center rounded-xl px-2 py-2 text-center ${isCurrent ? `border ${currentTone} shadow-sm` : ""}`}>
+                            <span className={`flex h-8 w-8 items-center justify-center rounded-full ${iconTone}`}>
+                              {step.done ? <CheckCircle size={15} /> : <Clock size={15} />}
+                            </span>
+                            <span className={`mt-2 text-xs ${labelTone}`}>{step.label}</span>
+                            {isCurrent && <span className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-black ${currentAmber ? "bg-amber-500 text-white" : "bg-blue-600 text-white"}`}>현재</span>}
+                            <span className={`mt-1 text-[11px] ${isCurrent ? "font-bold text-slate-700" : "text-slate-400"}`}>{step.time}</span>
+                          </div>
+                          {index < timeline.length - 1 && <span className={`mt-6 h-0.5 min-w-4 flex-1 ${step.done ? "bg-emerald-200" : "bg-slate-200"}`} />}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
