@@ -75,6 +75,8 @@ function formatRelativeTime(isoStr: string): string {
 const searchDummyProducts = [
     {
         id: 1,
+        categoryName: "블라우스/셔츠",
+        parentCategoryName: "상의",
         name: "여성 린넨 블라우스 (7컬러)",
         supplier: "동대문패션(주)",
         price: "₩8,900",
@@ -82,6 +84,8 @@ const searchDummyProducts = [
     },
     {
         id: 2,
+        categoryName: "팬츠/슬랙스",
+        parentCategoryName: "하의",
         name: "와이드 슬랙스 스트레이트",
         supplier: "스타일컴퍼니",
         price: "₩15,800",
@@ -89,6 +93,8 @@ const searchDummyProducts = [
     },
     {
         id: 3,
+        categoryName: "원피스",
+        parentCategoryName: "원피스/세트",
         name: "플로럴 랩 원피스 (5컬러)",
         supplier: "트렌드하우스",
         price: "₩22,000",
@@ -96,6 +102,8 @@ const searchDummyProducts = [
     },
     {
         id: 4,
+        categoryName: "코트",
+        parentCategoryName: "아우터",
         name: "울 혼방 오버핏 롱코트",
         supplier: "프리미엄어패럴",
         price: "₩58,000",
@@ -103,6 +111,8 @@ const searchDummyProducts = [
     },
     {
         id: 5,
+        categoryName: "스포츠레깅스",
+        parentCategoryName: "스포츠/애슬레저",
         name: "하이웨이스트 요가 레깅스",
         supplier: "액티브웨어코리아",
         price: "₩22,000",
@@ -110,6 +120,8 @@ const searchDummyProducts = [
     },
     {
         id: 6,
+        categoryName: "가방/백",
+        parentCategoryName: "액세서리",
         name: "체인 미니 숄더백 (4컬러)",
         supplier: "패션액세서리몰",
         price: "₩35,000",
@@ -117,6 +129,8 @@ const searchDummyProducts = [
     },
     {
         id: 11,
+        categoryName: "블라우스/셔츠",
+        parentCategoryName: "상의",
         name: "루즈핏 린넨 셔츠 (3컬러)",
         supplier: "내추럴보이",
         price: "₩12,000",
@@ -124,6 +138,8 @@ const searchDummyProducts = [
     },
     {
         id: 12,
+        categoryName: "니트/스웨터",
+        parentCategoryName: "상의",
         name: "스트라이프 니트 가디건",
         supplier: "코지니트",
         price: "₩19,500",
@@ -131,6 +147,8 @@ const searchDummyProducts = [
     },
     {
         id: 13,
+        categoryName: "스커트",
+        parentCategoryName: "하의",
         name: "플리츠 미디 스커트 (5컬러)",
         supplier: "엘레강스모드",
         price: "₩14,000",
@@ -138,6 +156,8 @@ const searchDummyProducts = [
     },
     {
         id: 14,
+        categoryName: "후드/맨투맨",
+        parentCategoryName: "상의",
         name: "오버핏 크롭 후드집업",
         supplier: "캐주얼하우스",
         price: "₩22,000",
@@ -145,6 +165,8 @@ const searchDummyProducts = [
     },
     {
         id: 15,
+        categoryName: "원피스",
+        parentCategoryName: "원피스/세트",
         name: "실크 새틴 슬립 드레스",
         supplier: "페미닌스타일",
         price: "₩28,000",
@@ -152,6 +174,8 @@ const searchDummyProducts = [
     },
     {
         id: 16,
+        categoryName: "모자",
+        parentCategoryName: "액세서리",
         name: "버킷햇 코튼 (4컬러)",
         supplier: "패션액세서리몰",
         price: "₩8,500",
@@ -212,6 +236,16 @@ const searchDummyCategories = [
         sub: ["스니커즈", "힐/구두", "부츠/앵클부츠", "샌들/슬리퍼"]
     },
 ];
+
+const visibleSearchDummyCategories = searchDummyCategories.map((category) => ({
+    ...category,
+    sub: category.sub.filter((subCategory) =>
+        searchDummyProducts.some((product) => product.categoryName === subCategory)
+    ),
+    hasProducts: searchDummyProducts.some((product) =>
+        product.categoryName === category.name || product.parentCategoryName === category.name
+    ),
+})).filter((category) => category.hasProducts);
 
 // [수정] string 배열 → 객체 배열로 변경 (logo 추가, 이미지 없어도 빈 박스로 표시)
 const searchDummyBrands = [
@@ -376,7 +410,7 @@ export function Root() {
             return searchDummyProducts.filter(p => p.name.toLowerCase().includes(q)).slice(0, 6);
         }
         if (searchTab === "category") {
-            return searchDummyCategories.filter(c =>
+            return visibleSearchDummyCategories.filter(c =>
                 c.name.toLowerCase().includes(q) ||
                 c.sub.some(s => s.toLowerCase().includes(q)) ||
                 (c.alias ?? []).some(a => a.toLowerCase().includes(q))

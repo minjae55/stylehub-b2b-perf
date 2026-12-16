@@ -57,7 +57,7 @@ const categories = [
   { id: "innerwear", name: "이너/언더웨어", subCategories: ["이너웨어", "속옷", "잠옷/홈웨어"] },
   { id: "sports", name: "스포츠/애슬레저", subCategories: ["스포츠탑", "스포츠레깅스", "트레이닝복", "스포츠세트"] },
   { id: "accessories", name: "액세서리", subCategories: ["가방/백", "모자", "스카프/머플러", "벨트", "양말/타이즈"] },
-  { id: "shoes", name: "신발", subCategories: ["스니커즈", "부츠/앵클부츠", "플랫/로퍼", "힐/롬프스"] },
+  { id: "shoes", name: "신발", subCategories: ["스니커즈", "부츠/앵클부츠", "플랫/로퍼", "힐/펌프스"] },
 ];
 
 const allBrands = [
@@ -90,7 +90,7 @@ const searchCategories = [
   { id: "innerwear", name: "이너/언더웨어", iconImg: "/images/inner.png", alias: ["속옷", "잠옷"], subCategories: ["이너웨어", "속옷", "잠옷/홈웨어"] },
   { id: "sports", name: "스포츠/애슬레저", iconImg: "/images/sports.png", alias: ["스포츠", "운동복"], subCategories: ["스포츠탑", "스포츠레깅스", "트레이닝복", "스포츠세트"] },
   { id: "accessories", name: "액세서리", iconImg: "/images/accessory.png", alias: ["악세서리"], subCategories: ["가방/백", "모자", "스카프/머플러", "벨트", "양말/타이즈"] },
-  { id: "shoes", name: "신발", iconImg: "/images/shoes.png", alias: ["구두", "운동화"], subCategories: ["스니커즈", "부츠/앵클부츠", "플랫/로퍼", "힐/롬프스"] },
+  { id: "shoes", name: "신발", iconImg: "/images/shoes.png", alias: ["구두", "운동화"], subCategories: ["스니커즈", "부츠/앵클부츠", "플랫/로퍼", "힐/펌프스"] },
 ];
 
 function getChosung(str: string): string {
@@ -145,6 +145,28 @@ export function AllProducts() {
   const newFolderInputRef = useRef<HTMLInputElement>(null);
 
   const favorites = [...new Set(folders.flatMap(f => f.productIds))];
+
+  const availableCategoryNames = new Set(apiProducts.map((product) => product.categoryName));
+  const availableParentCategoryNames = new Set(apiProducts.map((product) => product.parentCategoryName).filter((name): name is string => Boolean(name)));
+  const hasCategoryData = !productsLoadError && !isLoadingProducts;
+  const visibleCategories = productsLoadError || isLoadingProducts
+      ? categories
+      : categories.filter((category) => category.id === "all" || availableCategoryNames.has(category.name) || availableParentCategoryNames.has(category.name))
+          .map((category) => ({
+            ...category,
+            subCategories: category.subCategories.filter((subCategory) =>
+                availableCategoryNames.has(subCategory)
+            ),
+          }));
+
+  const visibleSearchCategories = !hasCategoryData
+      ? searchCategories
+      : searchCategories.filter((category) => availableCategoryNames.has(category.name) || availableParentCategoryNames.has(category.name)).map((category) => ({
+          ...category,
+          subCategories: category.subCategories.filter((subCategory) =>
+              availableCategoryNames.has(subCategory)
+          ),
+        }));
 
   useEffect(() => {
     let cancelled = false;
@@ -295,7 +317,7 @@ export function AllProducts() {
   const searchResults = searchQuery.trim().length < 1 ? [] : (() => {
     const q = searchQuery.trim().toLowerCase();
     if (searchTab === "product") return apiProducts.filter(p => p.productName.toLowerCase().includes(q) || p.brandName.toLowerCase().includes(q)).slice(0, 6);
-    if (searchTab === "category") return searchCategories.filter(c => c.name.toLowerCase().includes(q) || c.subCategories.some(s => s.toLowerCase().includes(q)) || c.alias.some(a => a.toLowerCase().includes(q))).slice(0, 6);
+    if (searchTab === "category") return visibleSearchCategories.filter(c => c.name.toLowerCase().includes(q) || c.subCategories.some(s => s.toLowerCase().includes(q)) || c.alias.some(a => a.toLowerCase().includes(q))).slice(0, 6);
     if (searchTab === "brand") return allBrands.filter(b => b.name.toLowerCase().includes(q)).slice(0, 6);
     return [];
   })();
@@ -585,7 +607,7 @@ export function AllProducts() {
                 <span className="text-[10px] font-bold tracking-wider text-slate-400">CATEGORY</span>
               </div>
               <div className="space-y-1">
-                {categories.map((cat) => (
+                {visibleCategories.map((cat) => (
                     <div key={cat.id}>
                       <button
                           onClick={() => handleCategoryChange(cat.id)}
