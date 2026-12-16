@@ -278,15 +278,15 @@ const statusConfig: Record<
 };
 
 const typeConfig: Record<OrderType, { label: string; tone: string }> = {
-  GENERAL: { label: "일반 주문", tone: "border-blue-200 bg-blue-50 text-blue-700" },
+  GENERAL: { label: "일반 주문", tone: "border-slate-200 bg-slate-100 text-slate-700" },
   SAMPLE: { label: "샘플 주문", tone: "border-amber-200 bg-amber-50 text-amber-700" },
-  SOURCING: { label: "소싱 주문", tone: "border-blue-200 bg-blue-50 text-blue-700" },
+  SOURCING: { label: "소싱 주문", tone: "border-violet-200 bg-violet-50 text-violet-700" },
 };
 
 const exampleOrders: Order[] = [
   {
     id: "ORD-EXAMPLE-001",
-    date: "2026.06.23",
+    date: "26.06.23",
     supplier: "예시 판매사",
     buyer: "예시 바이어",
     type: "GENERAL",
@@ -310,8 +310,8 @@ const exampleOrders: Order[] = [
     receiverAddressDetail: null,
     isExample: true,
     stepTimestamps: {
-      CONFIRMED: "2026.06.23 10:00",
-      PREPARING: "2026.06.23 13:30",
+      CONFIRMED: "26.06.23",
+      PREPARING: "26.06.23",
     },
   },
 ];
@@ -324,17 +324,10 @@ function formatOrderDate(value: string) {
     return value.replace("T", " ").slice(0, 16);
   }
 
-  return date
-    .toLocaleString("ko-KR", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    })
-    .replace(/\. /g, ".")
-    .replace(".", ".");
+  const year = String(date.getFullYear()).slice(-2);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}.${month}.${day}`;
 }
 
 function mapOrderType(orderType: ApiOrderType, isSample: boolean): OrderType {
@@ -350,7 +343,7 @@ function mapOrderResponse(order: BuyerOrderListResponse): Order {
     orderId: order.orderId,
     id: order.orderNo,
     date: formatOrderDate(order.createdAt),
-    supplier: "판매사 정보 확인 중",
+    supplier: "",
     buyer: "내 주문",
     type,
     items: [
@@ -436,10 +429,6 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 
 function getPaymentMethodLabel(paymentMethod: string) {
   return PAYMENT_METHOD_LABELS[paymentMethod] ?? paymentMethod;
-}
-
-function getTotalQuantity(order: Order) {
-  return order.totalQuantity ?? order.items.reduce((total, item) => total + item.quantity, 0);
 }
 
 function getItemCount(order: Order) {
@@ -576,29 +565,6 @@ function getNextAction(order: Order) {
 
 function needsBuyerAction(order: Order) {
   return ["PENDING", "SAMPLE_DELIVERED", "CONTRACT_SIGNING", "CONTRACT_CONFIRMED", "DELIVERED"].includes(order.status);
-}
-
-function getPassiveNotice(order: Order) {
-  switch (order.status) {
-    case "CONFIRMED":
-      return "주문 확정";
-    case "PREPARING":
-      return "출고 준비 중";
-    case "SAMPLE_RENEGOTIATING":
-      return "셀러 검토 대기";
-    case "SHIPPED":
-      return "배송 진행 중";
-    case "DISPUTE":
-      return "이의제기 처리 중";
-    case "COMPLETED":
-      return "거래 완료";
-    case "CANCELED":
-      return "취소 처리된 주문입니다";
-    case "REFUNDED":
-      return "환불 완료";
-    default:
-      return "";
-  }
 }
 
 // 샘플 주문은 resolveDisplayOrderStatus에서 실제 상태(SHIPPED/DELIVERED)를
@@ -1519,7 +1485,6 @@ function OrderCard({
   const type = typeConfig[order.type];
   const timeline = buildTimeline(order);
   const showActionNotice = needsBuyerAction(order);
-  const passiveNotice = getPassiveNotice(order);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(24,45,84,0.035)]">
@@ -1536,9 +1501,8 @@ function OrderCard({
 
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-slate-500">{order.supplier}</p>
-              <h2 className="mt-1 truncate text-base font-black text-slate-950">{getMainItemLabel(order)}</h2>
-              <p className="mt-1 text-xs text-slate-500">{getItemCount(order)}종 <span className="px-1 text-slate-300">·</span> 총 {getTotalQuantity(order).toLocaleString()}개</p>
+              {order.supplier && <p className="text-xs font-semibold text-slate-500">{order.supplier}</p>}
+              <h2 className="truncate text-base font-black text-slate-950">{getMainItemLabel(order)}</h2>
             </div>
             <div className="sm:text-right">
               <p className="text-xs font-semibold text-slate-500">결제 금액</p>
@@ -1552,7 +1516,7 @@ function OrderCard({
         </div>
       </button>
 
-      <div className={`border-t px-5 ${showActionNotice ? "border-blue-200 bg-blue-50 py-3" : "border-slate-100 bg-slate-50/70 py-2.5"}`}>
+      <div className={`border-t px-5 ${showActionNotice ? "border-blue-200 bg-blue-50/80 py-3" : "border-slate-100 bg-slate-50/70 py-2.5"}`}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {showActionNotice ? (
             <div className="flex min-w-0 items-start gap-2 text-sm">
@@ -1565,13 +1529,11 @@ function OrderCard({
               </div>
             </div>
           ) : (
-            <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-400">
-              {passiveNotice && (
-                <>
-                  <Clock size={13} />
-                  <span>{passiveNotice}</span>
-                </>
-              )}
+            <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-600">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${status.tone}`}>
+                {status.icon}
+              </span>
+              <span>{getNextAction(order)}</span>
             </div>
           )}
           <OrderActions
@@ -1605,10 +1567,47 @@ function OrderCard({
             </div>
           )}
           <div className="grid gap-4 lg:grid-cols-2">
+            <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-2">
+              <SectionLabel icon={<Truck size={14} />} title="배송 정보 및 진행 기록" />
+              <div className="mt-4 grid gap-5 border-t border-slate-100 pt-4 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)] lg:items-center">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-500">받는 곳 · {order.receiverName}</p>
+                  <p className="mt-1.5 text-sm font-semibold leading-6 text-slate-900">{[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ")}</p>
+                  {order.trackingNo && <p className="mt-2 text-xs font-semibold text-slate-600">{order.carrier} · 송장번호 {order.trackingNo}</p>}
+                </div>
+                <div className="overflow-x-auto pb-1">
+                  <div className="flex min-w-[660px] items-start">
+                    {timeline.map((step, index) => {
+                      const terminalStatus = TERMINAL_REACHED_STATUS[order.status] ?? order.status;
+                      const currentStep = resolveStepKeyForStatus(order.type, terminalStatus);
+                      const isCurrent = step.key === currentStep && statusConfig[order.status].group !== "done" && statusConfig[order.status].group !== "issue";
+                      const currentAmber = order.status === "PENDING" || statusConfig[order.status].group === "sample" || statusConfig[order.status].group === "contract";
+                      const dotTone = isCurrent
+                        ? currentAmber ? "bg-amber-500 text-white" : "bg-blue-600 text-white"
+                        : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400";
+                      const labelTone = isCurrent ? "text-slate-900" : step.done ? "text-emerald-800" : "text-slate-400";
+
+                      return (
+                        <div key={step.key} className="flex min-w-0 flex-1 items-start">
+                          <div className="flex w-[112px] shrink-0 flex-col items-center text-center">
+                            <span className={`flex h-7 w-7 items-center justify-center rounded-full ${dotTone}`}>
+                              {step.done ? <CheckCircle size={14} /> : <Clock size={14} />}
+                            </span>
+                            <span className={`mt-2 text-xs font-bold ${labelTone}`}>{step.label}{isCurrent && <span className="block text-[10px]">현재</span>}</span>
+                            <span className="mt-1 text-[11px] text-slate-400">{step.time}</span>
+                          </div>
+                          {index < timeline.length - 1 && <span className={`mt-3 h-0.5 min-w-4 flex-1 ${step.done ? "bg-emerald-200" : "bg-slate-200"}`} />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </section>
+
             <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
               <SectionLabel icon={<ReceiptText size={14} />} title="주문 요약" />
-              <p className="mb-4 text-xs text-slate-500">{getItemCount(order)}종 · 총 {getTotalQuantity(order).toLocaleString()}개</p>
-              <div className="space-y-3 text-sm">
+              <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
                 <SummaryRow label="상품 금액" value={formatPrice(order.subtotal)} />
                 <SummaryRow label="배송비" value={order.shippingFee === null ? "착불" : order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)} />
                 <div className="border-t border-slate-100 pt-3"><SummaryRow label="최종 금액" value={formatPrice(getOrderTotal(order))} strong /></div>
@@ -1617,52 +1616,17 @@ function OrderCard({
             </section>
 
             <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <SectionLabel icon={<Truck size={14} />} title="배송 정보" />
-              <div className="space-y-3 border-t border-slate-100 pt-4 text-sm">
-                <SummaryRow label="수령인" value={order.receiverName} />
-                <div><p className="text-xs font-bold text-slate-500">배송지</p><p className="mt-1.5 font-semibold leading-6 text-slate-900">{[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ")}</p></div>
-                {order.trackingNo && <SummaryRow label="송장번호" value={`${order.carrier ?? ""} ${order.trackingNo}`} />}
+              <SectionLabel icon={<Package size={14} />} title="주문 상품" />
+              <div className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+                {order.items.map((item) => (
+                  <div key={item.orderItemId ?? item.name} className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(0,1fr)_170px] md:items-center">
+                    <div><p className="font-bold text-slate-950">{item.name}</p><p className="mt-0.5 text-xs text-slate-500">{item.quantity.toLocaleString()}{item.unit} × {formatPrice(item.price)} · {item.material}</p></div>
+                    <p className="whitespace-nowrap text-right font-black text-slate-950">{formatPrice(item.quantity * item.price)}</p>
+                  </div>
+                ))}
               </div>
             </section>
           </div>
-
-          <section className="mt-5">
-            <SectionLabel icon={<Package size={14} />} title="주문 상품" />
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              {order.items.map((item) => (
-                <div key={item.orderItemId ?? item.name} className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(0,1fr)_190px] md:items-center">
-                  <div><p className="font-bold text-slate-950">{item.name}</p><p className="mt-0.5 text-xs text-slate-500">{item.quantity.toLocaleString()}{item.unit} × {formatPrice(item.price)} · {item.material}</p></div>
-                  <p className="whitespace-nowrap text-right font-black text-slate-950">{formatPrice(item.quantity * item.price)}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="mt-5">
-            <SectionLabel icon={<Clock size={14} />} title="상세 진행 기록" />
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {timeline.map((step) => {
-                const terminalStatus = TERMINAL_REACHED_STATUS[order.status] ?? order.status;
-                const currentStep = resolveStepKeyForStatus(order.type, terminalStatus);
-                const isCurrent = step.key === currentStep && statusConfig[order.status].group !== "done" && statusConfig[order.status].group !== "issue";
-                const activeTone = order.status === "PENDING" || statusConfig[order.status].group === "sample" || statusConfig[order.status].group === "contract"
-                  ? "border-amber-200 bg-amber-50 text-amber-700"
-                  : "border-blue-200 bg-blue-50 text-blue-700";
-                const stepTone = isCurrent
-                  ? activeTone
-                  : step.done
-                    ? "border-emerald-200 bg-emerald-50/70 text-emerald-700"
-                    : "border-slate-200 bg-white text-slate-400";
-
-                return (
-                <div key={step.key} className={`rounded-lg border p-3 ${stepTone}`}>
-                  <div className="mb-2 flex items-center gap-2"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${isCurrent ? (activeTone.includes("amber") ? "bg-amber-500" : "bg-blue-600") + " text-white" : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>{step.done ? <CheckCircle size={13} /> : <Clock size={13} />}</span><p className={`text-xs font-black ${isCurrent ? "text-slate-900" : "text-slate-700"}`}>{step.label}{isCurrent && <span className="ml-1.5 text-[10px] font-bold">현재</span>}</p></div>
-                  <p className="text-[11px] text-slate-500">{step.time}</p>
-                </div>
-                );
-              })}
-            </div>
-          </section>
 
           {order.issueMemo && <div className="mt-5 rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm leading-6 text-orange-800">{order.issueMemo}</div>}
         </div>
@@ -1898,9 +1862,7 @@ function OrderMiniSummary({ order }: { order: Order }) {
   return (
     <div className="border border-slate-200 bg-slate-50 p-3 text-sm">
       <p className="font-black text-slate-950">{order.id}</p>
-      <p className="mt-1 text-slate-500">
-        {order.supplier} · {formatPrice(getOrderTotal(order))}
-      </p>
+      <p className="mt-1 text-slate-500">{formatPrice(getOrderTotal(order))}</p>
     </div>
   );
 }
