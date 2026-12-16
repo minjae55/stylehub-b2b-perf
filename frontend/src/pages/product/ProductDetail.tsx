@@ -159,7 +159,7 @@ function buildProductGallery(images: GalleryImage[]): GalleryImage[] {
   );
   const key = getDemoProductKey(unique.map(image => image.imageUrl));
   const extras = key && demoProductEditorial[key]
-    ? [`/demo/products/${key}-model.jpg`, `/demo/products/${key}-detail.jpg`]
+    ? [`/demo/products/${key}-model.webp`, `/demo/products/${key}-detail.webp`]
     : [];
   return [...unique, ...extras.filter(url => !unique.some(image => image.imageUrl === url)).map((url, index) => ({
     productImageId: -index - 1, imageUrl: url, sortOrder: 999 + index, isMain: false
@@ -737,8 +737,8 @@ export function ProductDetail() {
                   {demoProductEditorial[demoKey]}
                 </p>
               </section>
-              <img src={`/demo/products/${demoKey}-model.jpg`} alt={`${product.productName} 착용 참고 사진`} className="block h-auto w-full" />
-              <img src={`/demo/products/${demoKey}-detail.jpg`} alt={`${product.productName} 소재와 디자인 확대 참고 사진`} loading="lazy" className="block h-auto w-full" />
+              <img src={`/demo/products/${demoKey}-model.webp`} alt={`${product.productName} 착용 참고 사진`} className="block h-auto w-full" />
+              <img src={`/demo/products/${demoKey}-detail.webp`} alt={`${product.productName} 소재와 디자인 확대 참고 사진`} loading="lazy" className="block h-auto w-full" />
               <section className="px-6 py-10 sm:px-12 sm:py-14">
                 <h3 className="text-2xl font-semibold tracking-tight text-slate-950">소재와 발주 정보</h3>
                 <dl className="mt-6 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
