@@ -1,9 +1,13 @@
 package kr.remerge.stylehub.seed.demo;
 
+import kr.remerge.stylehub.seed.demo.DemoCatalog.SubCategoryDef;
+import kr.remerge.stylehub.seed.demo.DemoDataSeeder.ProductSpec;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,22 +15,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DemoCatalogTest {
 
     @Test
-    void 카테고리마다_상품_종류_5개로_이미지_40장에_대응한다() {
-        List<String> imageNames = DemoCatalog.CATEGORIES.stream()
-                .flatMap(c -> java.util.stream.IntStream.rangeClosed(1, c.items().size())
-                        .mapToObj(i -> c.imageKey() + "-" + i + ".jpg"))
-                .toList();
+    void 상품마다_이미지_키가_겹치지_않는다() {
+        List<String> imageKeys = DemoDataSeeder.productSpecs().stream().map(ProductSpec::imageKey).toList();
 
-        assertThat(DemoCatalog.CATEGORIES).hasSize(8);
-        assertThat(imageNames).hasSize(40).doesNotHaveDuplicates();
+        assertThat(imageKeys).hasSize(53).doesNotHaveDuplicates();
     }
 
     @Test
-    void 상품은_사진마다_하나씩_40개가_만들어지고_색상은_옵션으로_5가지씩_가진다() {
-        var specs = DemoDataSeeder.productSpecs();
-
-        assertThat(specs).hasSize(40);
-        specs.forEach(spec -> assertThat(spec.colors()).as(spec.item().name()).hasSize(5).doesNotHaveDuplicates());
+    void 상품은_색상을_옵션으로_5가지씩_가진다() {
+        DemoDataSeeder.productSpecs().forEach(spec -> assertThat(spec.colors()).as(spec.item().name()).hasSize(5).doesNotHaveDuplicates());
     }
 
     @Test
@@ -67,12 +64,22 @@ class DemoCatalogTest {
     }
 
     @Test
-    void 상품_카테고리는_대분류이거나_대분류에_속한_하위_분류다() {
-        DemoCatalog.SUB_CATEGORY_PARENTS.values()
-                .forEach(parent -> assertThat(DemoCatalog.MAIN_CATEGORIES).contains(parent));
+    void 중분류는_대분류마다_있고_이름이_겹치지_않는다() {
+        List<String> parents = DemoCatalog.SUB_CATEGORIES.stream().map(SubCategoryDef::parent).toList();
+        List<String> names = DemoCatalog.SUB_CATEGORIES.stream().flatMap(g -> g.names().stream()).toList();
 
-        DemoCatalog.CATEGORIES.forEach(c -> assertThat(
-                DemoCatalog.MAIN_CATEGORIES.contains(c.name()) || DemoCatalog.SUB_CATEGORY_PARENTS.containsKey(c.name()))
-                .as(c.name()).isTrue());
+        assertThat(parents).containsExactlyElementsOf(DemoCatalog.MAIN_CATEGORIES);
+        assertThat(names).hasSize(33).doesNotHaveDuplicates().doesNotContainAnyElementsOf(DemoCatalog.MAIN_CATEGORIES);
+    }
+
+    @Test
+    void 상품은_대분류에_속한_중분류에_연결된다() {
+        Map<String, String> parentOf = new HashMap<>();
+        DemoCatalog.SUB_CATEGORIES.forEach(g -> g.names().forEach(n -> parentOf.put(n, g.parent())));
+
+        DemoDataSeeder.productSpecs().forEach(spec -> {
+            String sub = spec.item().subCategory();
+            assertThat(parentOf.containsKey(sub) || DemoCatalog.MAIN_CATEGORIES.contains(sub)).as(spec.item().name()).isTrue();
+        });
     }
 }
