@@ -5,7 +5,9 @@ import kr.remerge.stylehub.global.exception.ErrorCode;
 import jakarta.persistence.*;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import lombok.*;
+import kr.remerge.stylehub.domain.tosspayment.PaymentResult;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,6 +68,50 @@ public class TossPayments {
 
     @Column(name = "va_due_date")
     private String vaDueDate;
+
+    // 토스에 승인을 요청하기 전에 저장한다. 승인 결과를 모르는 동안 자동 취소 대상에서 빠진다
+    public static TossPayments inProgress(String paymentKey, String tossOrderId, long amount, List<String> orderIds) {
+        return TossPayments.builder()
+                .tossPaymentId(paymentKey)
+                .tossOrderId(tossOrderId)
+                .amount(amount)
+                .status(PaymentStatus.IN_PROGRESS)
+                .requestedAt(LocalDateTime.now())
+                .orderIds(new ArrayList<>(orderIds))
+                .build();
+    }
+
+    public boolean isInProgress() {
+        return this.status == PaymentStatus.IN_PROGRESS;
+    }
+
+    // 토스 승인 결과를 반영한다. 결과가 요청한 주문·금액과 다르면 반영하지 않는다
+    public void approve(PaymentResult result) {
+        if (!isInProgress()) {
+            throw new BusinessException(ErrorCode.PAYMENT_ALREADY_PROCESSED);
+        }
+        if (!this.tossOrderId.equals(result.orderId()) || !this.amount.equals(result.totalAmount())) {
+            throw new BusinessException(ErrorCode.PAYMENT_CONFIRM_RESULT_MISMATCH);
+        }
+        this.status = result.status();
+        this.method = result.method();
+        this.approvedAt = result.approvedAt() != null
+                ? OffsetDateTime.parse(result.approvedAt()).toLocalDateTime()
+                : null;
+        if (result.virtualAccount() != null) {
+            this.vaBankCode = result.virtualAccount().bankCode();
+            this.vaAccountNumber = result.virtualAccount().accountNumber();
+            this.vaCustomerName = result.virtualAccount().customerName();
+            this.vaDueDate = result.virtualAccount().dueDate();
+        }
+    }
+
+    // 토스가 승인을 거절했거나 승인 기한이 지났다. 주문은 결제 대기로 남아 자동 취소된다
+    public void abort() {
+        if (isInProgress()) {
+            this.status = PaymentStatus.ABORTED;
+        }
+    }
 
     // 가상계좌 입금 완료. 입금 대기 상태에서만 바뀐다
     public void completeDeposit(LocalDateTime approvedAt) {
