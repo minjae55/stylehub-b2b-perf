@@ -337,6 +337,13 @@ function formatOrderDate(value: string) {
     .replace(".", ".");
 }
 
+function formatTimelineDate(value: string) {
+  if (!value || value === "대기 중") return value;
+  const date = value.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (!date) return value;
+  return `${date[1].slice(-2)}.${date[2].padStart(2, "0")}.${date[3].padStart(2, "0")}`;
+}
+
 function mapOrderType(orderType: ApiOrderType, isSample: boolean): OrderType {
   if (isSample) return "SAMPLE";
   if (orderType === "CUSTOM") return "SOURCING";
@@ -427,15 +434,6 @@ function formatPrice(value: number) {
 
 function getOrderTotal(order: Order) {
   return order.subtotal + (order.shippingFee ?? 0);
-}
-
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  CORP_CARD: "법인카드",
-  TRANSFER: "무통장 입금",
-};
-
-function getPaymentMethodLabel(paymentMethod: string) {
-  return PAYMENT_METHOD_LABELS[paymentMethod] ?? paymentMethod;
 }
 
 function getTotalQuantity(order: Order) {
@@ -768,7 +766,7 @@ const handleCancelOrder = async () => {
       );
     } catch (error) {
       console.error("주문 상세 요약 조회 실패", error);
-      setOverviewError("주문 상품 정보를 불러오지 못했습니다.");
+      setOverviewError("주문 배송 정보를 불러오지 못했습니다.");
     } finally {
       setLoadingOverviewId(null);
     }
@@ -1055,13 +1053,9 @@ const handleOpenDispute = async (order: Order) => {
       <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-extrabold tracking-[0.12em] text-blue-700">
-              {role === "SELLER" ? "셀러 주문 관리" : "구매 관리"}
-            </p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">{role === "SELLER" ? "주문 관리" : "주문 내역"}</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {role === "SELLER" ? "일반 주문과 샘플 주문의 진행 상태를 확인하고 필요한 처리를 할 수 있습니다." : "일반·샘플·소싱 주문의 진행 상태와 배송 정보를 확인하세요."}
-            </p>
+            {role === "SELLER" && <p className="text-xs font-extrabold tracking-[0.12em] text-blue-700">셀러 주문 관리</p>}
+            <h1 className={`${role === "SELLER" ? "mt-1" : ""} text-3xl font-black tracking-tight text-slate-950`}>{role === "SELLER" ? "주문 관리" : "주문 내역"}</h1>
+            {role === "SELLER" && <p className="mt-1 text-sm text-slate-500">일반 주문과 샘플 주문의 진행 상태를 확인하고 필요한 처리를 할 수 있습니다.</p>}
           </div>
           <div className="flex items-center gap-3">
             <Link
@@ -1590,7 +1584,7 @@ function OrderCard({
         <div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
           {overviewLoading && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-500">
-              주문 상품 정보를 불러오는 중입니다.
+              배송 정보를 불러오는 중입니다.
             </div>
           )}
           {overviewError && (
@@ -1604,65 +1598,38 @@ function OrderCard({
               </div>
             </div>
           )}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <SectionLabel icon={<ReceiptText size={14} />} title="주문 요약" />
-              <p className="mb-4 text-xs text-slate-500">{getItemCount(order)}종 · 총 {getTotalQuantity(order).toLocaleString()}개</p>
-              <div className="space-y-3 text-sm">
-                <SummaryRow label="상품 금액" value={formatPrice(order.subtotal)} />
-                <SummaryRow label="배송비" value={order.shippingFee === null ? "착불" : order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)} />
-                <div className="border-t border-slate-100 pt-3"><SummaryRow label="최종 금액" value={formatPrice(getOrderTotal(order))} strong /></div>
-                <SummaryRow label="결제 방식" value={getPaymentMethodLabel(order.paymentMethod)} />
-              </div>
-            </section>
-
+          <div className="grid gap-4 lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.7fr)]">
             <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
               <SectionLabel icon={<Truck size={14} />} title="배송 정보" />
-              <div className="space-y-3 border-t border-slate-100 pt-4 text-sm">
-                <SummaryRow label="수령인" value={order.receiverName} />
-                <div><p className="text-xs font-bold text-slate-500">배송지</p><p className="mt-1.5 font-semibold leading-6 text-slate-900">{[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ")}</p></div>
-                {order.trackingNo && <SummaryRow label="송장번호" value={`${order.carrier ?? ""} ${order.trackingNo}`} />}
+              <div className="space-y-4 border-t border-slate-100 pt-4 text-sm">
+                <div><p className="text-xs font-bold text-slate-500">받는 분</p><p className="mt-1 font-bold text-slate-900">{order.receiverName || "수령인 정보 없음"}</p></div>
+                <div><p className="text-xs font-bold text-slate-500">배송지</p><p className="mt-1.5 font-semibold leading-6 text-slate-900">{[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ") || "배송지 정보 없음"}</p></div>
+                {order.trackingNo && <div><p className="text-xs font-bold text-slate-500">운송장</p><p className="mt-1 font-semibold text-slate-900">{[order.carrier, order.trackingNo].filter(Boolean).join(" · ")}</p></div>}
               </div>
             </section>
-          </div>
-
-          <section className="mt-5">
-            <SectionLabel icon={<Package size={14} />} title="주문 상품" />
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              {order.items.map((item) => (
-                <div key={item.orderItemId ?? item.name} className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(0,1fr)_190px] md:items-center">
-                  <div><p className="font-bold text-slate-950">{item.name}</p><p className="mt-0.5 text-xs text-slate-500">{item.quantity.toLocaleString()}{item.unit} × {formatPrice(item.price)} · {item.material}</p></div>
-                  <p className="whitespace-nowrap text-right font-black text-slate-950">{formatPrice(item.quantity * item.price)}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="mt-5">
-            <SectionLabel icon={<Clock size={14} />} title="상세 진행 기록" />
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {timeline.map((step) => {
+            <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+              <SectionLabel icon={<Clock size={14} />} title="진행 기록" />
+              <ol className="flex gap-0 overflow-x-auto border-t border-slate-100 pt-5">
+              {timeline.map((step, index) => {
                 const terminalStatus = TERMINAL_REACHED_STATUS[order.status] ?? order.status;
                 const currentStep = resolveStepKeyForStatus(order.type, terminalStatus);
                 const isCurrent = step.key === currentStep && statusConfig[order.status].group !== "done" && statusConfig[order.status].group !== "issue";
-                const activeTone = order.status === "PENDING" || statusConfig[order.status].group === "sample" || statusConfig[order.status].group === "contract"
-                  ? "border-amber-200 bg-amber-50 text-amber-700"
-                  : "border-blue-200 bg-blue-50 text-blue-700";
-                const stepTone = isCurrent
-                  ? activeTone
-                  : step.done
-                    ? "border-emerald-200 bg-emerald-50/70 text-emerald-700"
-                    : "border-slate-200 bg-white text-slate-400";
-
                 return (
-                <div key={step.key} className={`rounded-lg border p-3 ${stepTone}`}>
-                  <div className="mb-2 flex items-center gap-2"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${isCurrent ? (activeTone.includes("amber") ? "bg-amber-500" : "bg-blue-600") + " text-white" : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>{step.done ? <CheckCircle size={13} /> : <Clock size={13} />}</span><p className={`text-xs font-black ${isCurrent ? "text-slate-900" : "text-slate-700"}`}>{step.label}{isCurrent && <span className="ml-1.5 text-[10px] font-bold">현재</span>}</p></div>
-                  <p className="text-[11px] text-slate-500">{step.time}</p>
-                </div>
+                  <li key={step.key} className="min-w-[118px] flex-1 pr-3 last:pr-0">
+                    <div className="flex items-center">
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${isCurrent ? "bg-blue-600 text-white ring-4 ring-blue-100" : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
+                        {step.done ? <CheckCircle size={14} /> : <Clock size={14} />}
+                      </span>
+                      {index < timeline.length - 1 && <span className={`h-px flex-1 ${step.done ? "bg-emerald-300" : "bg-slate-200"}`} />}
+                    </div>
+                    <p className={`mt-3 text-xs font-extrabold ${isCurrent ? "text-blue-700" : step.done ? "text-slate-800" : "text-slate-400"}`}>{step.label}{isCurrent && <span className="ml-1 text-[10px]">현재</span>}</p>
+                    <p className="mt-1 text-[11px] text-slate-500">{formatTimelineDate(step.time)}</p>
+                  </li>
                 );
               })}
-            </div>
-          </section>
+              </ol>
+            </section>
+          </div>
 
           {order.issueMemo && <div className="mt-5 rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm leading-6 text-orange-800">{order.issueMemo}</div>}
         </div>
@@ -1804,17 +1771,6 @@ function SectionLabel({ icon, title }: { icon: ReactNode; title: string }) {
     <div className="mb-3 flex items-center gap-2">
       <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-700">{icon}</span>
       <h3 className="text-sm font-black text-slate-950">{title}</h3>
-    </div>
-  );
-}
-
-function SummaryRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <span className="text-slate-500">{label}</span>
-      <span className={`text-right ${strong ? "text-base font-black text-blue-700" : "font-semibold text-slate-900"}`}>
-        {value}
-      </span>
     </div>
   );
 }
