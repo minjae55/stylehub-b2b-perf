@@ -5,9 +5,6 @@ import {useAuthStore} from "@/store/useAuthStore";
 import {getMe} from "@/api/user/user.service";
 import {login} from "@/api/auth/auth.service";
 import {DemoLoginButtons} from "./DemoLoginButtons";
-import btn_apple from "@/assets/btn_apple.png";
-import btn_kakao from "@/assets/btn_kakao.png";
-import btn_naver from "@/assets/btn_naver.png";
 
 export function Login() {
     const [showPassword, setShowPassword] = useState(false);
@@ -194,21 +191,6 @@ export function Login() {
                                 disabled={loading}
                                 onLogin={(email, password) => submitLogin(email, password, false)}
                             />
-
-                            <div className="mt-6 flex items-center gap-3 text-xs text-slate-400">
-                                <span className="h-px flex-1 bg-slate-200"/><span>간편 로그인</span><span className="h-px flex-1 bg-slate-200"/>
-                            </div>
-                            <div className="mt-3 flex justify-center gap-4">
-                                <a href="https://nid.naver.com/nidlogin.login?mode=form&url=https://www.naver.com/" title="네이버 로그인" aria-label="네이버 로그인" className="grid h-16 w-16 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-                                    <img src={btn_naver} alt="" width="40" height="40" className="object-contain"/>
-                                </a>
-                                <a href="https://accounts.kakao.com/login/simple/?continue=https%3A%2F%2Fcs.kakao.com%2F&talk_login=#simpleLogin" title="카카오 로그인" aria-label="카카오 로그인" className="grid h-16 w-16 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-                                    <img src={btn_kakao} alt="" width="40" height="40" className="object-contain"/>
-                                </a>
-                                <a href="https://account.apple.com/sign-in" title="애플 로그인" aria-label="애플 로그인" className="grid h-16 w-16 place-items-center rounded-full border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
-                                    <img src={btn_apple} alt="" width="44" height="44" className="object-contain"/>
-                                </a>
-                            </div>
 
                             <div className="mt-7 border-t border-slate-100 pt-5 text-center">
                                 <p className="text-sm text-slate-500">아직 계정이 없으신가요?</p>
