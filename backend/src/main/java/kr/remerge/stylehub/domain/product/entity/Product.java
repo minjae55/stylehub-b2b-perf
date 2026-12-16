@@ -137,4 +137,13 @@ public class Product extends BaseEntity {
     public void setActive(boolean active) {
         this.isActive = active;
     }
+
+    public String getMainImageUrl() {
+        return options.stream()
+                .flatMap(option -> option.getImages().stream())
+                .filter(ProductImage::getIsMain)
+                .findFirst()
+                .map(ProductImage::getImageUrl)
+                .orElse(null);
+    }
 }

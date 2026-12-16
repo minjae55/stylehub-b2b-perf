@@ -175,7 +175,7 @@ public class BuyerOrderService {
                                 .unitPrice(unitPrice)
                                 .additionalPrice(additionalPrice)
                                 .totalPrice(totalPrice)
-                                .productImageUrl(getImageUrl(option))
+                                .productImageUrl(option.getImageUrl())
                                 .build();
                     })
                     .toList());
@@ -220,13 +220,6 @@ public class BuyerOrderService {
                 : product.getUnitPrice();
     }
 
-    private static String getImageUrl(ProductOption productOption) {
-        if (productOption.getImages().isEmpty()) {
-            return null;
-        }
-
-        return productOption.getImages().get(0).getImageUrl();
-    }
 
     private Order getOrder(OrderCreateRequest request, User buyer, Company sellerCompany, Address address, Long subtotalAmount) {
 

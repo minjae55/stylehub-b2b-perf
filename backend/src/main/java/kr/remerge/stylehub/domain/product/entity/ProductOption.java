@@ -72,4 +72,11 @@ public class ProductOption extends BaseEntity {
     @OneToMany(mappedBy = "productOption", fetch = FetchType.LAZY)
     @OrderBy("isMain DESC, sortOrder ASC")
     private List<ProductImage> images = new ArrayList<>();
+
+    public String getImageUrl() {
+        if (!images.isEmpty()) {
+            return images.get(0).getImageUrl();
+        }
+        return product.getMainImageUrl();
+    }
 }
