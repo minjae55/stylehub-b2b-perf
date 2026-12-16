@@ -1,3 +1,4 @@
+import { productThumbnailUrl } from "@/utils/productImage";
 import { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import api from "../../api/axios";
@@ -393,18 +394,18 @@ export function AllProducts() {
                                   <Heart size={24} className="text-muted-foreground opacity-30" />
                                 </div>
                             ) : thumbImgs.length === 1 ? (
-                                <img src={thumbImgs[0]!} alt="" className="w-full h-full object-cover" />
+                                <img src={productThumbnailUrl(thumbImgs[0]!) ?? thumbImgs[0]!} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
                             ) : thumbImgs.length < 4 ? (
                                 <div className="w-full h-full grid grid-cols-2 gap-0.5">
                                   {thumbImgs.slice(0, 2).map((img, i) =>
-                                      img ? <img key={i} src={img} alt="" className="w-full h-full object-cover" />
+                                      img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
                                           : <div key={i} className="w-full h-full bg-muted" />
                                   )}
                                 </div>
                             ) : (
                                 <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5">
                                   {thumbImgs.slice(0, 4).map((img, i) =>
-                                      img ? <img key={i} src={img} alt="" className="w-full h-full object-cover" />
+                                      img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
                                           : <div key={i} className="w-full h-full bg-muted" />
                                   )}
                                 </div>
@@ -530,7 +531,7 @@ export function AllProducts() {
                           <Link key={p.productId} to={`/products/${p.productId}`} onClick={() => { setResultDropOpen(false); setSearchQuery(""); }}
                                 className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-blue-50">
                             <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">
-                              {p.mainImageUrl ? <img src={p.mainImageUrl} alt={p.productName} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-slate-100" />}
+                              {p.mainImageUrl ? <img src={productThumbnailUrl(p.mainImageUrl) ?? p.mainImageUrl} loading="lazy" width={400} height={500} alt={p.productName} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-slate-100" />}
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="truncate text-sm font-bold text-slate-900">{p.productName}</div>
@@ -705,7 +706,7 @@ export function AllProducts() {
                       <Link to={`/products/${product.productId}`} className="block">
                         <div className="aspect-[4/5] overflow-hidden bg-slate-100">
                           {product.mainImageUrl
-                            ? <img src={product.mainImageUrl} alt={product.productName} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                            ? <img src={productThumbnailUrl(product.mainImageUrl) ?? product.mainImageUrl} loading="lazy" width={400} height={500} alt={product.productName} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                             : <div className="flex h-full w-full items-center justify-center bg-slate-100 text-xs text-slate-400">이미지 없음</div>
                           }
                         </div>
@@ -727,9 +728,9 @@ export function AllProducts() {
                       <div className="mt-3 flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
                         <div>
                           <p className="text-[10px] font-semibold text-slate-400">도매 단가</p>
-                          <p className="mt-0.5 text-base font-black text-slate-950 sm:text-lg">₩{product.unitPrice.toLocaleString()}<span className="ml-1 text-[10px] font-medium text-slate-400">/벌</span></p>
+                          <p className="mt-0.5 text-base font-black text-slate-950 sm:text-lg">₩{product.unitPrice.toLocaleString()}<span className="ml-1 text-[10px] font-medium text-slate-400">/개</span></p>
                         </div>
-                        <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-700">MOQ {product.moq}벌</span>
+                        <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-700">MOQ {product.moq}개</span>
                       </div>
                       <Link to={`/products/${product.productId}`} className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 sm:text-sm">
                         옵션·주문 조건 보기 <ChevronDown size={14} className="-rotate-90" />
@@ -746,7 +747,7 @@ export function AllProducts() {
                       <Link to={`/products/${product.productId}`} className="shrink-0">
                         <div className="h-24 w-24 overflow-hidden rounded-xl bg-slate-100 sm:h-32 sm:w-32">
                           {product.mainImageUrl
-                            ? <img src={product.mainImageUrl} alt={product.productName} className="h-full w-full object-cover transition-transform duration-300 hover:scale-105" />
+                            ? <img src={productThumbnailUrl(product.mainImageUrl) ?? product.mainImageUrl} loading="lazy" width={400} height={500} alt={product.productName} className="h-full w-full object-cover transition-transform duration-300 hover:scale-105" />
                             : <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">이미지 없음</div>
                           }
                         </div>
@@ -764,8 +765,8 @@ export function AllProducts() {
                           </button>
                         </div>
                         <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <span className="text-lg font-black text-slate-950">₩{product.unitPrice.toLocaleString()}<span className="ml-1 text-xs font-medium text-slate-400">/벌</span></span>
-                          <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700">MOQ {product.moq}벌</span>
+                          <span className="text-lg font-black text-slate-950">₩{product.unitPrice.toLocaleString()}<span className="ml-1 text-xs font-medium text-slate-400">/개</span></span>
+                          <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700">MOQ {product.moq}개</span>
                           {product.sampleAvailable && <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">샘플 가능</span>}
                           {product.oemAvailable && <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">OEM/ODM</span>}
                         </div>

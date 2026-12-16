@@ -37,13 +37,13 @@ import {
 // 백엔드 NotificationType 기준 아이콘/라벨/색상 매핑
 const NOTIFICATION_TYPE_META: Record<string, { icon: React.ElementType; color: string; label: string }> = {
     SOURCING_ASSIGNED:          { icon: Package,        color: "text-primary",     label: "소싱 요청 배정" },
-    QUOTE_RECEIVED:             { icon: FileText,       color: "text-blue-500",    label: "새 견적 도착" },
+    QUOTE_RECEIVED:             { icon: FileText,       color: "text-[#416fc6]",    label: "새 견적 도착" },
     QUOTE_APPROVED:             { icon: CheckCircle,    color: "text-green-500",   label: "견적 채택" },
     QUOTE_REJECTED:             { icon: XCircle,        color: "text-red-500",     label: "견적 거절" },
     QUOTE_NEGOTIATING:          { icon: MessageCircle,  color: "text-purple-500",  label: "협의 요청" },
     SAMPLE_REQUESTED:           { icon: FlaskConical,   color: "text-amber-500",   label: "샘플 결제 요청" },
-    ORDER_CONFIRMED:            { icon: ShoppingCart,   color: "text-blue-500",    label: "주문 확정" },
-    ORDER_SHIPPED:              { icon: Truck,          color: "text-blue-500",    label: "배송 출발" },
+    ORDER_CONFIRMED:            { icon: ShoppingCart,   color: "text-[#416fc6]",    label: "주문 확정" },
+    ORDER_SHIPPED:              { icon: Truck,          color: "text-[#416fc6]",    label: "배송 출발" },
     ORDER_DELIVERED:            { icon: Package,        color: "text-green-500",   label: "배송 완료" },
     CONTRACT_CREATED:           { icon: FileSignature,  color: "text-primary",     label: "계약서 도착" },
     CONTRACT_SIGNED:            { icon: FileSignature,  color: "text-green-500",   label: "계약서 서명 완료" },
@@ -390,20 +390,17 @@ export function Root() {
 
     return (
         <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
-            <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200/80 bg-white/95 py-3 shadow-[0_8px_30px_rgba(15,23,42,0.035)] backdrop-blur-xl">
-                <div className="mx-auto grid max-w-[1440px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3 px-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
+            <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200 bg-white/95 py-3 backdrop-blur-xl lg:py-3.5">
+                <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:grid-cols-[minmax(220px,1fr)_minmax(0,2.4fr)_minmax(220px,1fr)] lg:gap-x-5">
                     <Link to="/" className="group col-start-1 row-start-1 flex shrink-0 items-center" aria-label="StyleHub 홈">
-                        <span className="flex flex-col leading-none">
-                            <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950 sm:text-[22px]">Style<span className="text-blue-600">Hub</span></span>
-                            <span className="mt-1.5 hidden text-[9px] font-bold tracking-[0.18em] text-slate-400 sm:block">WHOLESALE FASHION</span>
-                        </span>
+                        <span className="text-[22px] font-extrabold leading-none tracking-[-0.065em] text-slate-950 sm:text-[26px]">Style<span className="text-[#416fc6]">Hub</span></span>
                     </Link>
-                    <div className="col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:max-w-[680px]">
-                        <div className="flex min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-1 transition focus-within:border-blue-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-50">
+                    <div className="relative col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+                        <div className="flex min-w-0 items-center rounded-full border border-slate-200 bg-[#f0f4fa] p-1.5 pl-3 transition focus-within:border-[#416fc6]/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#416fc6]/10">
                             <div className="relative" ref={tabDropRef}>
                                 <button
                                     onClick={() => setTabDropOpen((v) => !v)}
-                                    className="flex h-10 w-[92px] items-center justify-between gap-1 rounded-xl px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+                                    className="flex h-9 w-[92px] items-center justify-between gap-1 rounded-full px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/70"
                                 >
                                     {searchTab === "product" ? "상품명" : searchTab === "category" ? "카테고리" : "브랜드"}
                                     <ChevronDown size={14}/>
@@ -420,7 +417,7 @@ export function Root() {
                                                     setSearchQuery("");
                                                     setResultDropOpen(false);
                                                 }}
-                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-blue-50 transition-colors ${searchTab === tab ? "text-blue-700 font-semibold" : "text-foreground"}`}
+                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-[#416fc6]/5 transition-colors ${searchTab === tab ? "text-[#416fc6] font-semibold" : "text-foreground"}`}
                                             >
                                                 {tab === "product" ? "상품명" : tab === "category" ? "카테고리" : "브랜드"}
                                             </button>
@@ -428,6 +425,8 @@ export function Root() {
                                     </div>
                                 )}
                             </div>
+                            <span className="mx-1 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
+                            <Search size={17} className="ml-2 shrink-0 text-slate-400" aria-hidden="true"/>
                             <input
                                 type="text"
                                 value={searchQuery}
@@ -443,17 +442,18 @@ export function Root() {
                                     searchTab === "product" ? "상품명으로 검색" :
                                         searchTab === "category" ? "카테고리명으로 검색" : "브랜드명으로 검색"
                                 }
-                                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                                className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
                             />
                             <button
-                                className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 sm:px-5">
-                                <Search size={16}/><span className="hidden sm:inline">검색</span>
+                                onClick={() => setResultDropOpen(searchQuery.trim().length > 0)}
+                                className="flex h-9 items-center gap-2 rounded-full bg-[#416fc6] px-4 text-sm font-semibold text-white transition hover:bg-[#355ba5] sm:px-5">
+                                검색
                             </button>
                         </div>
 
                         {resultDropOpen && searchQuery.trim().length > 0 && (
                             <div ref={resultDropRef}
-                                 className="absolute z-[100] mt-2 max-h-72 w-[calc(100%-2rem)] max-w-[680px] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
+                                 className="absolute z-[100] mt-2 max-h-72 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
                                 {searchResults.length === 0 ? (
                                     <div className="px-4 py-3 text-sm text-muted-foreground">검색 결과가 없습니다.</div>
                                 ) : searchTab === "product" ? (
@@ -529,7 +529,7 @@ export function Root() {
 
                     </div>
 
-                    <div className="col-start-2 row-start-1 ml-auto flex flex-shrink-0 items-center gap-1.5 text-sm lg:col-start-3 lg:ml-0 sm:gap-2">
+                    <div className="col-start-2 row-start-1 ml-auto flex flex-shrink-0 items-center gap-1.5 text-sm lg:col-start-3 lg:ml-0 lg:justify-self-end sm:gap-2">
                         <div className="relative" ref={notifRef}>
                             <button
                                 onClick={handleBellClick}
@@ -552,7 +552,7 @@ export function Root() {
                                         <div>
                                             <div className="flex items-center gap-2">
                                                 <span className="text-sm font-bold text-slate-900">알림</span>
-                                                {unreadCount > 0 && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">안 읽음 {unreadCount}</span>}
+                                                {unreadCount > 0 && <span className="rounded-full bg-[#416fc6]/10 px-2 py-0.5 text-[11px] font-bold text-[#416fc6]">안 읽음 {unreadCount}</span>}
                                             </div>
                                             <p className="mt-1 text-xs text-slate-500">주문과 거래 진행 소식을 모아봤어요.</p>
                                         </div>
@@ -560,7 +560,7 @@ export function Root() {
                                             <button
                                                 onClick={handleMarkAllRead}
                                                 disabled={unreadCount === 0}
-                                                className="rounded-lg px-2.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-default disabled:text-slate-400 disabled:hover:bg-transparent"
+                                                className="rounded-lg px-2.5 py-2 text-xs font-semibold text-[#416fc6] transition hover:bg-[#416fc6]/5 disabled:cursor-default disabled:text-slate-400 disabled:hover:bg-transparent"
                                             >
                                                 전체 읽음
                                             </button>
@@ -591,7 +591,7 @@ export function Root() {
                                                         <div
                                                             key={n.notificationId}
                                                             onClick={() => handleNotificationItemClick(n)}
-                                                            className={`flex w-full cursor-pointer items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${isUnread ? "bg-blue-50/60" : "bg-white"}`}
+                                                            className={`flex w-full cursor-pointer items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 ${isUnread ? "bg-[#416fc6]/5" : "bg-white"}`}
                                                         >
                                                             <div className={`mt-0.5 grid size-9 flex-shrink-0 place-items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-100 ${meta.color}`}>
                                                                 <Icon size={17}/>
@@ -603,7 +603,7 @@ export function Root() {
                                                                         {meta.label}
                                                                     </span>
                                                                     {isUnread && <span
-                                                                        className="size-2 rounded-full bg-blue-600 flex-shrink-0"/>}
+                                                                        className="size-2 rounded-full bg-[#416fc6] flex-shrink-0"/>}
                                                                 </div>
                                                                 <p className="mt-1 text-xs leading-5 text-slate-600">{n.message}</p>
                                                                 <span
@@ -624,7 +624,7 @@ export function Root() {
                                         <Link
                                             to="/buyer/orders"
                                             onClick={() => setNotifOpen(false)}
-                                            className="text-xs font-semibold text-blue-700 hover:underline"
+                                            className="text-xs font-semibold text-[#416fc6] hover:underline"
                                         >
                                             주문내역에서 전체 보기 →
                                         </Link>
@@ -643,10 +643,6 @@ export function Root() {
                               aria-label="장바구니" title="장바구니"
                               className="group relative grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:w-10">
                             <ShoppingCart size={18} strokeWidth={1.8}/>
-                            <span
-                                className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-bold text-white">
-                                3
-                            </span>
                         </Link>
 
                         <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true"/>
@@ -671,6 +667,12 @@ export function Root() {
                                         <p className="mt-1 truncate text-sm font-semibold text-slate-900">{user?.name ?? "내 정보"}</p>
                                     </div>
                                     <Link to={dashboardPath} onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">대시보드</Link>
+                                    {user?.businessRole === "BUYER" || user?.businessRole === "BOTH" ? (
+                                        <Link to="/buyer/orders" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">주문 내역</Link>
+                                    ) : null}
+                                    {user?.businessRole === "SELLER" ? (
+                                        <Link to="/seller/orders" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">주문 관리</Link>
+                                    ) : null}
                                     <Link to="/mypage" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">내 정보</Link>
                                     <Link to="/support" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">고객센터</Link>
                                     <button onClick={handleLogout} className="block w-full border-t border-slate-100 px-4 py-2.5 text-left text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900">로그아웃</button>
@@ -728,7 +730,7 @@ export function Root() {
                             },
                         ].map((col) => (
                             <div key={col.title}>
-                                <h4 className="mb-4 text-xs font-bold tracking-[0.12em] text-white">{col.title}</h4>
+                                <h4 className="mb-4 text-xs font-bold tracking-[0.12em] text-slate-200">{col.title}</h4>
                                 <ul className="space-y-3">
                                     {col.links.map((link) => (
                                         <li key={link.label}>

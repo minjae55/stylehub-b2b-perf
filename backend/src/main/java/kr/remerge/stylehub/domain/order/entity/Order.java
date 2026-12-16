@@ -191,6 +191,11 @@ public class Order extends BaseEntity {
         this.canceledAt = LocalDateTime.now();
     }
 
+    // 장바구니 주문만 생성 때 재고를 차감한다 (BuyerOrderService.createOrder)
+    public boolean reservesStock() {
+        return this.orderType == OrderType.NORMAL;
+    }
+
     public void agree() {
         this.status = OrderStatus.COMPLETED;
         this.agreedAt = LocalDateTime.now();

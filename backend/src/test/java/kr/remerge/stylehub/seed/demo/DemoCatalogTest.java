@@ -22,14 +22,20 @@ class DemoCatalogTest {
     }
 
     @Test
-    void 상품은_200개가_만들어진다() {
-        int count = DemoCatalog.CATEGORIES.stream()
-                .flatMap(c -> c.items().stream()
-                        .map(i -> i.variants() != null ? i.variants().size() : c.colors().size()))
-                .mapToInt(Integer::intValue)
-                .sum();
+    void 상품은_사진마다_하나씩_40개가_만들어지고_색상은_옵션으로_5가지씩_가진다() {
+        var specs = DemoDataSeeder.productSpecs();
 
-        assertThat(count).isEqualTo(200);
+        assertThat(specs).hasSize(40);
+        specs.forEach(spec -> assertThat(spec.colors()).as(spec.item().name()).hasSize(5).doesNotHaveDuplicates());
+    }
+
+    @Test
+    void 모든_사진에_색상이_정해져_있고_첫_번째_색상_옵션이_사진_색상이다() {
+        DemoDataSeeder.productSpecs().forEach(spec -> {
+            String photoColor = DemoCatalog.PHOTO_COLORS.get(spec.imageKey());
+            assertThat(photoColor).as(spec.imageKey()).isNotNull();
+            assertThat(spec.colors().get(0)).as(spec.imageKey()).isEqualTo(photoColor);
+        });
     }
 
     @Test

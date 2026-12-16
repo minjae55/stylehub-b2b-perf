@@ -54,6 +54,10 @@ jobs:
             git pull --ff-only origin main
             COMPOSE=(docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env)
             "${COMPOSE[@]}" up -d --build
+            # 컨테이너가 그대로면 바뀐 Caddyfile이 반영되지 않으므로 다시 읽힌다 (방금 새로 뜬 컨테이너면 이미 반영됨)
+            # < /dev/null: 이 스크립트는 ssh 표준 입력으로 들어오므로, 막지 않으면 exec가 남은 스크립트를 먹어 버린다
+            "${COMPOSE[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null \
+              || echo "Caddy 설정 다시 읽기를 건너뜀 (컨테이너가 새로 떠서 이미 반영됨)"
 
             for _ in $(seq 1 60); do
               status=$(docker inspect -f '{{.State.Health.Status}}' "$("${COMPOSE[@]}" ps -q app)")

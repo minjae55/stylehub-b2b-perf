@@ -49,8 +49,7 @@ export function ProtectedLayout() {
                 const status = (error as {response?: {status?: number}})?.response?.status;
 
                 if (hasToken && status !== undefined && status < 500) {
-                    // 서버가 인증을 거부한 경우에만 만료 세션으로 처리
-                    alert("세션이 만료되었습니다. 다시 로그인해주세요.");
+                    // 지난 방문의 로그인 흔적만 남은 경우: 알림 없이 정리하고 로그인 화면으로 보낸다
                     clearUser();
                 } else if (hasToken) {
                     // 네트워크/서버 오류는 인증 만료와 구분하고, 다시 확인할 수 있게 유지
@@ -76,6 +75,11 @@ export function ProtectedLayout() {
     // ───────────────────────────────────────────
     // Step 3. 화면 흐름 제어
     // ───────────────────────────────────────────
+
+    // 로그인 흔적이 있는 홈은 인증 확인 중에도 상품 조회를 시작한다.
+    if (hasToken && isLoading && matches.some((match) => (match.handle as {eagerHome?: boolean} | undefined)?.eagerHome)) {
+        return <Outlet/>;
+    }
 
     // 서버 검증 완료 전까지 로딩 화면 유지
     if (isLoading) {

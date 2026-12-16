@@ -1,3 +1,4 @@
+import { productThumbnailUrl } from "@/utils/productImage";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import api from "../../api/axios";
@@ -223,7 +224,7 @@ export function SellerProductManage() {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted flex-shrink-0">
                             {p.mainImageUrl && (
-                                <img src={p.mainImageUrl} alt={p.productName} className="w-full h-full object-cover" />
+                                <img src={productThumbnailUrl(p.mainImageUrl) ?? p.mainImageUrl} loading="lazy" width={400} height={500} alt={p.productName} className="w-full h-full object-cover" />
                             )}
                           </div>
                           <div>

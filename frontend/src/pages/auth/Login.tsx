@@ -89,14 +89,7 @@ export function Login() {
 
     return (
         <div className="min-h-screen bg-[#f5f7fc] text-slate-900">
-            <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
-                <Link to="/auth" className="flex flex-col leading-none" aria-label="StyleHub 로그인">
-                    <span className="text-[22px] font-extrabold tracking-[-0.06em] text-slate-950">Style<span className="text-blue-600">Hub</span></span>
-                    <span className="mt-1.5 text-[9px] font-bold tracking-[0.18em] text-slate-400">WHOLESALE FASHION</span>
-                </Link>
-            </header>
-
-            <main className="mx-auto flex max-w-7xl items-center px-4 pb-8 sm:px-8 sm:pb-12 lg:min-h-[calc(100vh-88px)]">
+            <main className="mx-auto flex max-w-7xl items-center px-4 py-8 sm:px-8 sm:py-12 lg:min-h-[calc(100vh-64px)]">
                 <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_80px_rgba(24,45,84,0.10)] lg:min-h-[760px] lg:grid-cols-[1.05fr_0.95fr]">
                     <section className="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-slate-200 sm:min-h-[320px] lg:min-h-[760px] lg:justify-center">
                         <img src="/images/hero-fashion-business.webp" alt="스타일허브 패션 비즈니스 파트너" className="absolute inset-0 h-full w-full object-cover object-[62%_center]" />

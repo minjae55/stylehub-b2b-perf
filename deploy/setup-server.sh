@@ -58,7 +58,7 @@ step "서버 시간대를 한국으로 바꾸고 매일 새벽 4시 데모 초�
 sudo timedatectl set-timezone Asia/Seoul
 sudo systemctl restart cron
 CRON_LINE="0 4 * * * $APP_DIR/deploy/reset-demo.sh >> $HOME/reset-demo.log 2>&1"
-( crontab -l 2>/dev/null | grep -v 'reset-demo.sh'; echo "$CRON_LINE" ) | crontab -
+{ crontab -l 2>/dev/null | grep -v 'reset-demo.sh' || true; echo "$CRON_LINE"; } | crontab -
 
 cat <<EOF
 

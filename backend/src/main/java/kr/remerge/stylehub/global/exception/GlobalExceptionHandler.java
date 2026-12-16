@@ -1,5 +1,7 @@
 package kr.remerge.stylehub.global.exception;
 
+import org.apache.catalina.connector.ClientAbortException;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import kr.remerge.stylehub.domain.order.checkout.dto.CheckoutValidationErrorResponse;
 import kr.remerge.stylehub.domain.order.checkout.exception.CheckoutValidationException;
 import lombok.extern.slf4j.Slf4j;
@@ -97,6 +99,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(ErrorCode.NOT_FOUND.getHttpStatus())
                 .body(ApiResponse.fail(ErrorCode.NOT_FOUND));
+    }
+
+    // 클라이언트가 먼저 연결을 끊은 경우(새로고침·탭 닫기로 알림 구독이 끊김 등). 응답을 쓸 수 없으니 기록만 하고 끝낸다
+    @ExceptionHandler({AsyncRequestNotUsableException.class, ClientAbortException.class})
+    public void handleClientDisconnected(Exception e) {
+        log.debug("[ClientDisconnected] {}", e.getMessage());
     }
 
     // ───────────────────────────────────────────

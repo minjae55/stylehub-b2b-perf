@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import api from '@/api/axios';
-import { Loader2, Package } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, ClipboardCheck, Loader2, Package, Store, Truck } from 'lucide-react';
 
 type OrderCompleteLocationState = {
     orderNumbers?: string[];
@@ -25,7 +25,8 @@ export default function OrderCompletePage() {
     const navigate = useNavigate();
     const location = useLocation();
     const orderNumbers =
-        (location.state as OrderCompleteLocationState | null)?.orderNumbers ?? [];
+        (location.state as OrderCompleteLocationState | null)?.orderNumbers ??
+        [];
 
     const [orders, setOrders] = useState<BuyerOrderListItem[]>([]);
     const [isLoadingSummary, setIsLoadingSummary] = useState(orderNumbers.length > 0);
@@ -59,109 +60,112 @@ export default function OrderCompletePage() {
     const totalPaid = orders.reduce((sum, order) => sum + order.totalAmount, 0);
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#f7f8fc] p-4">
-            <div className="w-full max-w-lg rounded-[24px] border border-slate-200/80 bg-white p-6 text-center shadow-[0_18px_48px_rgba(24,45,84,0.10)] sm:p-10">
+        <div className="min-h-[calc(100vh-72px)] bg-[#f6f8fc] px-4 py-10 sm:px-6 sm:py-14">
+            <main className="mx-auto max-w-5xl">
+                <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(28,48,82,0.08)]">
+                    <div className="grid lg:grid-cols-[1.1fr_0.9fr]">
+                        <div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12">
+                            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#416fc6]/10 text-[#416fc6]">
+                                <CheckCircle2 size={30} strokeWidth={1.8} />
+                            </div>
+                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#416fc6]">주문 접수 완료</p>
+                            <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-[2.5rem]">
+                                주문이 접수됐어요
+                            </h1>
+                            <p className="mt-3 max-w-lg text-sm leading-6 text-slate-600 sm:text-base">
+                                결제가 완료되었습니다. 판매자가 주문을 확인하면 상품 준비가 시작돼요.
+                            </p>
 
-                {/* 성공 체크 마크 아이콘 */}
-                <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50">
-                    <svg
-                        className="h-10 w-10 text-emerald-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M5 13l4 4L19 7"
-                        ></path>
-                    </svg>
-                </div>
+                            {orderNumbers.length > 0 && (
+                                <div className="mt-8 overflow-hidden rounded-2xl border border-slate-200 text-left">
+                                    <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-3.5 sm:px-5">
+                                        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                            <Package size={17} className="text-slate-500" /> 주문 내역
+                                        </div>
+                                        <span className="text-xs font-semibold text-slate-500">{orderNumbers.length}건</span>
+                                    </div>
 
-                {/* 메인 메시지 */}
-                <h1 className="text-2xl font-black tracking-tight text-slate-950 md:text-3xl">
-                    주문 및 결제 완료!
-                </h1>
-                <p className="mt-2 text-sm text-slate-500">
-                    결제가 성공적으로 완료되었습니다.<br />
-                    소중한 주문 감사드립니다.
-                </p>
-
-                {/* 주문 요약 */}
-                {orderNumbers.length > 0 && (
-                    <div className="mt-6 rounded-2xl border border-slate-200 text-left">
-                        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
-                            <span className="text-sm font-bold text-slate-800">주문 요약</span>
-                            <span className="rounded-md bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700">
-                                {orders.length}건
-                            </span>
+                                    {isLoadingSummary ? (
+                                        <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
+                                            <Loader2 size={16} className="animate-spin" /> 주문 정보를 불러오고 있어요
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <ul className="divide-y divide-slate-100">
+                                                {orders.map((order) => (
+                                                    <li key={order.orderId} className="flex items-center gap-3 px-4 py-4 sm:px-5">
+                                                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600">
+                                                            <Package size={18} />
+                                                        </span>
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="truncate text-sm font-semibold text-slate-900">
+                                                                {order.representativeProductName}
+                                                                {order.itemCount > 1 && ` 외 ${order.itemCount - 1}건`}
+                                                            </p>
+                                                            <p className="mt-1 text-xs text-slate-500">
+                                                                주문번호 {order.orderNo} <span className="mx-1 text-slate-300">·</span> 총 {order.totalQuantity.toLocaleString()}개
+                                                            </p>
+                                                        </div>
+                                                        <p className="shrink-0 text-sm font-bold text-slate-900">{formatPrice(order.totalAmount)}</p>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/60 px-4 py-4 sm:px-5">
+                                                <span className="text-sm font-semibold text-slate-600">총 결제 금액</span>
+                                                <span className="text-xl font-bold tracking-tight text-slate-950">{formatPrice(totalPaid)}</span>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
-                        {isLoadingSummary ? (
-                            <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
-                                <Loader2 size={16} className="animate-spin" />
-                                주문 정보를 불러오는 중입니다.
-                            </div>
-                        ) : (
-                            <>
-                                <ul className="divide-y divide-slate-100">
-                                    {orders.map((order) => (
-                                        <li key={order.orderId} className="flex items-center gap-3 px-4 py-3">
-                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                                                <Package size={18} />
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm font-semibold text-slate-800">
-                                                    {order.representativeProductName}
-                                                    {order.itemCount > 1 && ` 외 ${order.itemCount - 1}건`}
-                                                </p>
-                                                <p className="mt-0.5 font-mono text-xs text-slate-400">
-                                                    {order.orderNo} · {order.totalQuantity}개
-                                                </p>
-                                            </div>
-                                            <p className="shrink-0 text-sm font-bold text-slate-800">
-                                                {formatPrice(order.totalAmount)}
-                                            </p>
-                                        </li>
-                                    ))}
-                                </ul>
-
-                                <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-                                    <span className="text-sm font-bold text-slate-800">총 결제금액</span>
-                                    <span className="text-lg font-black text-blue-700">
-                                        {formatPrice(totalPaid)}
-                                    </span>
+                        <aside className="border-t border-slate-200 bg-[#f8faff] px-6 py-8 sm:px-10 sm:py-10 lg:border-l lg:border-t-0">
+                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">다음 진행 단계</p>
+                            <ol className="mt-7 space-y-0">
+                                <li className="relative flex gap-4 pb-8">
+                                    <span className="absolute bottom-0 left-[15px] top-8 w-px bg-slate-200" />
+                                    <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#416fc6] text-white"><Check size={16} /></span>
+                                    <div className="pt-0.5">
+                                        <p className="text-sm font-semibold text-slate-900">결제 완료</p>
+                                        <p className="mt-1 text-xs leading-5 text-slate-500">주문이 StyleHub에 접수됐어요</p>
+                                    </div>
+                                </li>
+                                <li className="relative flex gap-4 pb-8">
+                                    <span className="absolute bottom-0 left-[15px] top-8 w-px bg-slate-200" />
+                                    <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-slate-500"><Store size={15} /></span>
+                                    <div className="pt-0.5">
+                                        <p className="text-sm font-semibold text-slate-800">판매자 확인</p>
+                                        <p className="mt-1 text-xs leading-5 text-slate-500">판매자가 수량과 출고 일정을 확인합니다</p>
+                                    </div>
+                                </li>
+                                <li className="flex gap-4">
+                                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-slate-500"><Truck size={15} /></span>
+                                    <div className="pt-0.5">
+                                        <p className="text-sm font-semibold text-slate-800">출고 및 배송</p>
+                                        <p className="mt-1 text-xs leading-5 text-slate-500">진행 상황은 주문 내역에서 확인할 수 있어요</p>
+                                    </div>
+                                </li>
+                            </ol>
+                            <div className="mt-9 rounded-2xl border border-[#416fc6]/20 bg-white p-4">
+                                <div className="flex gap-3">
+                                    <ClipboardCheck size={18} className="mt-0.5 shrink-0 text-[#416fc6]" />
+                                    <p className="text-xs leading-5 text-slate-600">주문별 배송 일정과 판매자 안내는 주문 내역에서 확인할 수 있습니다.</p>
                                 </div>
-                            </>
-                        )}
+                            </div>
+                        </aside>
                     </div>
-                )}
 
-                {/* 안내 문구 */}
-                <p className="mt-6 text-xs leading-relaxed text-slate-400">
-                    배송 및 주문 처리 현황은 <span className="font-semibold text-slate-600">마이페이지 &gt; 주문 내역</span>에서 확인하실 수 있습니다.
-                </p>
-
-                {/* 버튼 영역 */}
-                <div className="mt-6 flex flex-col gap-2">
-                    <button
-                        onClick={() => navigate('/buyer/orders')}
-                        className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-                    >
-                        주문 내역 확인하기
-                    </button>
-
-                    <button
-                        onClick={() => navigate('/')}
-                        className="w-full rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200"
-                    >
-                        쇼핑 계속하기
-                    </button>
-                </div>
-
-            </div>
+                    <div className="flex flex-col-reverse gap-3 border-t border-slate-200 px-6 py-5 sm:flex-row sm:justify-end sm:px-10">
+                        <button onClick={() => navigate('/')} className="rounded-xl px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">
+                            쇼핑 계속하기
+                        </button>
+                        <button onClick={() => navigate('/buyer/orders')} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#416fc6] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#355ba5]">
+                            주문 내역 확인 <ArrowRight size={16} />
+                        </button>
+                    </div>
+                </section>
+            </main>
         </div>
     );
 }

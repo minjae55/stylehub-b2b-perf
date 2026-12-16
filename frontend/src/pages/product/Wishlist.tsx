@@ -1,3 +1,4 @@
+import { productThumbnailUrl } from "@/utils/productImage";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import api from "../../api/axios";
@@ -55,14 +56,14 @@ function FolderPreview({ images }: { images: (string | null)[] }) {
   }
 
   if (count === 1) {
-    return <img src={images[0]!} alt="" className="w-full h-full object-cover" />;
+    return <img src={productThumbnailUrl(images[0]!) ?? images[0]!} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />;
   }
 
   if (count < 4) {
     return (
         <div className="w-full h-full grid grid-cols-2 gap-0.5">
           {images.slice(0, 2).map((img, i) =>
-              img ? <img key={i} src={img} alt="" className="w-full h-full object-cover" />
+              img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
                   : <div key={i} className="w-full h-full bg-muted" />
           )}
         </div>
@@ -72,7 +73,7 @@ function FolderPreview({ images }: { images: (string | null)[] }) {
   return (
       <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5">
         {images.slice(0, 4).map((img, i) =>
-            img ? <img key={i} src={img} alt="" className="w-full h-full object-cover" />
+            img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
                 : <div key={i} className="w-full h-full bg-muted" />
         )}
       </div>
@@ -388,7 +389,7 @@ export function Wishlist() {
                       <Link to={`/products/${product.productId}`} className="block">
                       <div className="aspect-[4/5] overflow-hidden bg-slate-100">
                         {product.mainImageUrl
-                            ? <img src={product.mainImageUrl} alt={product.productName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                            ? <img src={productThumbnailUrl(product.mainImageUrl) ?? product.mainImageUrl} loading="lazy" width={400} height={500} alt={product.productName} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                             : <div className="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400 text-xs">이미지 없음</div>
                         }
                       </div>
@@ -412,7 +413,7 @@ export function Wishlist() {
                       </Link>
                       <div className="flex items-baseline gap-1 mb-3">
                         <span className="text-lg font-extrabold text-slate-950">₩{product.unitPrice.toLocaleString()}</span>
-                        <span className="text-xs text-slate-400">/벌</span>
+                        <span className="text-xs text-slate-400">/개</span>
                       </div>
                       <Link to={`/products/${product.productId}`} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2">
                         옵션·주문 조건 보기 <ChevronDown size={14} className="-rotate-90" />
@@ -429,7 +430,7 @@ export function Wishlist() {
                       <Link to={`/products/${product.productId}`} className="flex-shrink-0">
                         <div className="h-24 w-24 overflow-hidden rounded-xl bg-slate-100 sm:h-32 sm:w-32">
                           {product.mainImageUrl
-                              ? <img src={product.mainImageUrl} alt={product.productName} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                              ? <img src={productThumbnailUrl(product.mainImageUrl) ?? product.mainImageUrl} loading="lazy" width={400} height={500} alt={product.productName} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                               : <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">이미지 없음</div>
                           }
                         </div>
@@ -443,7 +444,7 @@ export function Wishlist() {
                             </Link>
                             <div className="flex items-baseline gap-1 mb-2">
                               <span className="text-lg font-extrabold text-slate-950 sm:text-xl">₩{product.unitPrice.toLocaleString()}</span>
-                              <span className="text-xs text-slate-400">/벌</span>
+                              <span className="text-xs text-slate-400">/개</span>
                             </div>
                           </div>
                           <button
@@ -569,7 +570,7 @@ export function Wishlist() {
                           <Link key={p.productId} to={`/products/${p.productId}`} onClick={() => { setResultDropOpen(false); setSearchQuery(""); }}
                                 className="flex items-center gap-3 px-4 py-2.5 hover:bg-secondary transition-colors border-b border-border last:border-0">
                             <div className="w-9 h-9 rounded overflow-hidden bg-muted flex-shrink-0">
-                              {p.mainImageUrl ? <img src={p.mainImageUrl} alt={p.productName} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-muted" />}
+                              {p.mainImageUrl ? <img src={productThumbnailUrl(p.mainImageUrl) ?? p.mainImageUrl} loading="lazy" width={400} height={500} alt={p.productName} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-muted" />}
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-medium text-foreground truncate">{p.productName}</div>

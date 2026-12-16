@@ -3,6 +3,7 @@ services:
   mysql:
     image: mysql:8.0
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: stylehub
@@ -20,6 +21,7 @@ services:
   redis:
     image: redis:7
     restart: unless-stopped
+    mem_limit: 256m
 
   app:
     build:
@@ -28,6 +30,7 @@ services:
       args:
         VITE_TOSS_CLIENT_KEY: ${VITE_TOSS_CLIENT_KEY:-}
     restart: unless-stopped
+    mem_limit: 1536m
     depends_on:
       mysql:
         condition: service_healthy
@@ -62,6 +65,7 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    mem_limit: 128m
     depends_on:
       - app
     ports:
@@ -71,6 +75,8 @@ services:
       DOMAIN: ${DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./maintenance:/srv/maintenance:ro
+      - ./logs/caddy:/var/log/caddy
       - caddy-data:/data
 
 volumes:

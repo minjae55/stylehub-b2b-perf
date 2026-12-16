@@ -1,3 +1,4 @@
+import { productThumbnailUrl } from "@/utils/productImage";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import api from "@/api/axios";
@@ -559,8 +560,7 @@ export function Cart() {
                   onClick={() => toggleSelectAll("BULK")}
                   label={`전체 선택 (${bulkSelectedCount}/${bulkValidIds.length})`}
                 />
-                {sellerGroups.map((group, groupIndex) => {
-                  const groupLabel = String.fromCharCode(65 + groupIndex);
+                {sellerGroups.map((group) => {
                   const selectedGroupItems = group.items.filter((item) => selected.includes(item.cartItemId));
                   const sellerSubtotal = selectedGroupItems.reduce(
                     (sum, item) => sum + item.unitPrice * item.quantity,
@@ -588,7 +588,7 @@ export function Cart() {
                                 <Package size={17} />
                               </div>
                               <h2 className="truncate text-base font-black text-slate-950">
-                                배송비 묶음 {groupLabel}
+                                {group.sellerName}
                               </h2>
                               <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-500">
                                 {group.items.length}개 상품
@@ -814,20 +814,27 @@ function CartProductCard({
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:gap-4 sm:p-5">
         <div className="flex items-start gap-3 sm:pt-8">
           <Checkbox checked={selected} onClick={onToggle} disabled={blocked} />
-          <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 sm:h-28 sm:w-28">
+          <Link
+            to={`/products/${item.productId}`}
+            className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 sm:h-28 sm:w-28"
+          >
             <img
-              src={item.imageUrl}
+              src={productThumbnailUrl(item.imageUrl) ?? item.imageUrl} loading="lazy" width={400} height={500}
               alt={item.productName}
               className="h-full w-full object-cover"
             />
-          </div>
+          </Link>
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-bold leading-5 text-slate-950 sm:text-base">{item.productName}</h3>
+                <h3 className="text-sm font-bold leading-5 text-slate-950 sm:text-base">
+                  <Link to={`/products/${item.productId}`} className="hover:text-blue-600 hover:underline">
+                    {item.productName}
+                  </Link>
+                </h3>
                 {!isSample && item.sampleAvailable && (
                   <button
                     type="button"
@@ -874,13 +881,13 @@ function CartProductCard({
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span className="text-sm font-black text-slate-900">{formatPrice(unitPrice)}</span>
-                <span className="text-xs text-slate-400">/ 벌</span>
-                {!isSample && <span className="text-xs text-slate-500">최소 {item.moq.toLocaleString()}벌</span>}
+                <span className="text-xs text-slate-400">/ 개</span>
+                {!isSample && <span className="text-xs text-slate-500">최소 {item.moq.toLocaleString()}개</span>}
               </div>
               <QuantityControl
                 value={quantity}
-                unit={isSample ? "개" : "벌"}
-                stepLabel={isSample ? `최대 ${sampleMaxQuantity.toLocaleString()}개` : "10벌 단위"}
+                unit="개"
+                stepLabel={isSample ? `최대 ${sampleMaxQuantity.toLocaleString()}개` : "10개 단위"}
                 onMinus={() => onQtyChange(isSample ? -1 : -10)}
                 onPlus={() => onQtyChange(isSample ? 1 : 10)}
                 onDraftChange={onQuantityDraft}
@@ -898,7 +905,7 @@ function CartProductCard({
 
           {moqShortfall && (
             <div className="mt-3 rounded-lg bg-amber-50/70 px-3 py-2 text-xs font-medium leading-5 text-amber-800">
-              최소 주문 수량은 {item.moq.toLocaleString()}벌이에요. 이 수량 이상으로 올려 주세요.
+              최소 주문 수량은 {item.moq.toLocaleString()}개예요. 이 수량 이상으로 올려 주세요.
             </div>
           )}
 

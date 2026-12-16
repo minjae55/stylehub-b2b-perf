@@ -1,9 +1,13 @@
 package kr.remerge.stylehub.domain.tosspayment.entity;
 
+import kr.remerge.stylehub.global.exception.BusinessException;
+import kr.remerge.stylehub.global.exception.ErrorCode;
 import jakarta.persistence.*;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import lombok.*;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +21,7 @@ public class TossPayments {
 
     @Id
     @Column(name = "toss_payment_id", length = 200)
-    private String tossPaymentId; // 결제 키 (paymentKey)
+    private String tossPaymentId;
 
     @Column(nullable = false)
     private Long amount;
@@ -37,11 +41,12 @@ public class TossPayments {
     @Column(name = "requested_at", nullable = false)
     private LocalDateTime requestedAt;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status;
+    private PaymentStatus status;
 
     @Column(name = "toss_order_id", nullable = false, length = 64)
-    private String tossOrderId; //
+    private String tossOrderId;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
@@ -64,22 +69,84 @@ public class TossPayments {
     @Column(name = "va_due_date")
     private String vaDueDate;
 
-    public void markAsDone(LocalDateTime approvedAt) {
-        this.status = "DONE";
+    public static TossPayments inProgress(String paymentKey, String tossOrderId, long amount, List<String> orderIds) {
+        return TossPayments.builder()
+                .tossPaymentId(paymentKey)
+                .tossOrderId(tossOrderId)
+                .amount(amount)
+                .status(PaymentStatus.IN_PROGRESS)
+                .requestedAt(LocalDateTime.now())
+                .orderIds(new ArrayList<>(orderIds))
+                .build();
+    }
+
+    public boolean isInProgress() {
+        return this.status == PaymentStatus.IN_PROGRESS;
+    }
+
+    public void approve(PaymentResult result) {
+        if (!isInProgress()) {
+            throw new BusinessException(ErrorCode.PAYMENT_ALREADY_PROCESSED);
+        }
+        if (!isFor(result.orderId(), result.totalAmount())) {
+            throw new BusinessException(ErrorCode.PAYMENT_CONFIRM_RESULT_MISMATCH);
+        }
+        this.status = result.status();
+        this.method = result.method();
+        this.approvedAt = result.approvedAt() != null
+                ? OffsetDateTime.parse(result.approvedAt()).toLocalDateTime()
+                : null;
+        if (result.virtualAccount() != null) {
+            this.vaBankCode = result.virtualAccount().bankCode();
+            this.vaAccountNumber = result.virtualAccount().accountNumber();
+            this.vaCustomerName = result.virtualAccount().customerName();
+            this.vaDueDate = result.virtualAccount().dueDate();
+        }
+    }
+
+    public boolean isFor(String tossOrderId, Long amount) {
+        return this.tossOrderId.equals(tossOrderId) && this.amount.equals(amount);
+    }
+
+    public void abort() {
+        if (isInProgress()) {
+            this.status = PaymentStatus.ABORTED;
+        }
+    }
+
+    public void completeDeposit(LocalDateTime approvedAt) {
+        if (this.status != PaymentStatus.WAITING_FOR_DEPOSIT) {
+            throw new BusinessException(ErrorCode.PAYMENT_NOT_WAITING_DEPOSIT);
+        }
+        this.status = PaymentStatus.DONE;
         this.approvedAt = approvedAt;
     }
 
-    public void markAsCanceled(String cancelReason) {
-        this.status = PaymentStatus.CANCELED.name();
+    public void validateCancelable() {
+        if (isCanceled()) {
+            throw new BusinessException(ErrorCode.PAYMENT_ALREADY_CANCELED);
+        }
+        if (!isDone()) {
+            throw new BusinessException(ErrorCode.PAYMENT_NOT_CANCELABLE);
+        }
+    }
+
+    public boolean isWaitingForDeposit() {
+        return this.status == PaymentStatus.WAITING_FOR_DEPOSIT;
+    }
+
+    public void cancel(String cancelReason) {
+        validateCancelable();
+        this.status = PaymentStatus.CANCELED;
         this.canceledAt = LocalDateTime.now();
         this.cancelReason = cancelReason;
     }
 
     public boolean isDone() {
-        return PaymentStatus.DONE.name().equals(this.status);
+        return this.status == PaymentStatus.DONE;
     }
 
     public boolean isCanceled() {
-        return PaymentStatus.CANCELED.name().equals(this.status);
+        return this.status == PaymentStatus.CANCELED;
     }
 }

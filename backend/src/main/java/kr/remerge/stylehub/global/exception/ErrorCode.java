@@ -135,6 +135,15 @@ public enum ErrorCode {
     PAYMENT_AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST,"PAYMENT_002","결제 요청 금액과 실제 주문 금액이 일치하지 않습니다."),
     PAYMENT_CONFIRM_RESULT_MISMATCH(HttpStatus.INTERNAL_SERVER_ERROR,"PAYMENT_003","결제 승인 결과가 주문 정보와 일치하지 않습니다."),
     PAYMENT_ORDER_STATE_MISMATCH(HttpStatus.CONFLICT,"PAYMENT_004","함께 결제한 주문들의 상태가 일치하지 않습니다."),
+    PAYMENT_ALREADY_PROCESSED(HttpStatus.CONFLICT,"PAYMENT_005","이미 처리된 결제입니다."),
+    PAYMENT_CONFIRM_FAILED(HttpStatus.BAD_REQUEST,"PAYMENT_006","결제 승인에 실패했습니다. 결제 수단을 확인한 뒤 다시 시도해 주세요."),
+    PAYMENT_GATEWAY_ERROR(HttpStatus.BAD_GATEWAY,"PAYMENT_007","결제사 응답이 원활하지 않습니다. 잠시 후 다시 시도해 주세요."),
+    PAYMENT_NOT_FOUND(HttpStatus.NOT_FOUND,"PAYMENT_008","결제 정보를 찾을 수 없습니다."),
+    PAYMENT_ALREADY_CANCELED(HttpStatus.CONFLICT,"PAYMENT_009","이미 취소된 결제입니다."),
+    PAYMENT_NOT_CANCELABLE(HttpStatus.CONFLICT,"PAYMENT_010","완료된 결제만 취소할 수 있습니다."),
+    PAYMENT_CANCEL_FAILED(HttpStatus.BAD_GATEWAY,"PAYMENT_011","결제 취소를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+    PAYMENT_NOT_WAITING_DEPOSIT(HttpStatus.CONFLICT,"PAYMENT_012","입금 대기 중인 결제만 입금 완료로 바꿀 수 있습니다."),
+    PAYMENT_IN_PROGRESS(HttpStatus.CONFLICT,"PAYMENT_013","결제 결과를 확인하고 있습니다. 잠시 후 주문 내역에서 확인해 주세요."),
 
     // ───────────────────────────────────────────
     // 배송 (DELIVERY)

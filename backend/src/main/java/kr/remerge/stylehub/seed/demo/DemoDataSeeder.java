@@ -15,6 +15,8 @@ import kr.remerge.stylehub.domain.company.enumtype.SellerStatus;
 import kr.remerge.stylehub.domain.company.repository.BrandRepository;
 import kr.remerge.stylehub.domain.company.repository.CompanyRepository;
 import kr.remerge.stylehub.domain.negotiation.entity.Negotiation;
+import kr.remerge.stylehub.domain.negotiation.entity.NegotiationRequest;
+import kr.remerge.stylehub.domain.negotiation.repository.NegotiationRequestRepository;
 import kr.remerge.stylehub.domain.negotiation.repository.NegotiationRepository;
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.entity.OrderItem;
@@ -62,9 +64,11 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 @Slf4j
 @Component
@@ -74,6 +78,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private static final long BASE_SHIPPING_FEE = 3000L;
     private static final long FREE_SHIPPING_THRESHOLD = 300_000L;
+    private static final int SAMPLE_MAX_QUANTITY = 5;
 
     private final CategoryRepository categoryRepository;
     private final CompanyRepository companyRepository;
@@ -92,6 +97,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final QuoteRepository quoteRepository;
     private final QuoteItemRepository quoteItemRepository;
     private final NegotiationRepository negotiationRepository;
+    private final NegotiationRequestRepository negotiationRequestRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${demo.image-base-url:/demo/products}")
@@ -217,65 +223,110 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .build());
     }
 
-    private List<SeededProduct> createProducts(Map<String, Category> categories, Map<String, Seller> sellers) {
-        List<SeededProduct> result = new ArrayList<>();
-        for (CategoryDef def : DemoCatalog.CATEGORIES) {
-            Category category = categories.get(def.name());
-            for (int itemIndex = 0; itemIndex < def.items().size(); itemIndex++) {
-                ItemDef item = def.items().get(itemIndex);
-                String imageUrl = imageBaseUrl + "/" + def.imageKey() + "-" + (itemIndex + 1) + ".jpg";
-                List<String> variants = item.variants() != null ? item.variants() : def.colors();
-
-                for (int v = 0; v < variants.size(); v++) {
-                    Seller seller = sellers.get(def.brands().get((itemIndex + v) % def.brands().size()));
-                    Product product = productRepository.save(Product.builder()
-                            .seller(seller.user())
-                            .company(seller.company())
-                            .category(category)
-                            .brand(seller.brand())
-                            .productName(variants.get(v) + " " + item.name())
-                            .season("2026 FW")
-                            .viewCount(40 + (itemIndex * 37 + v * 53) % 400)
-                            .moq(item.moq())
-                            .unitPrice(item.price() + v * 500L)
-                            .leadTimeDays(1 + (itemIndex + v) % 6)
-                            .mainMaterial(item.material())
-                            .description(item.description())
-                            .sampleAvailable(true)
-                            .isActive(true)
-                            .build());
-
-                    ProductOption firstOption = createOptions(product, def, variants.get(v), itemIndex + v);
-                    productImageRepository.save(ProductImage.builder()
-                            .productOption(firstOption)
-                            .imageUrl(imageUrl)
-                            .sortOrder(0)
-                            .isMain(true)
-                            .build());
-                    result.add(new SeededProduct(product, firstOption, imageUrl, def.unit()));
-                }
-            }
+    record ProductSpec(CategoryDef def, int categoryIndex, int itemIndex, ItemDef item) {
+        String imageKey() {
+            return def.imageKey() + "-" + (itemIndex + 1);
         }
-        return result;
+
+        // 사진 속 색상을 첫 번째 옵션으로 두어 처음 보이는 옵션과 사진이 일치하게 한다
+        List<String> colors() {
+            List<String> base = item.variants() != null ? item.variants() : def.colors();
+            String photoColor = DemoCatalog.PHOTO_COLORS.get(imageKey());
+            if (photoColor == null || base.indexOf(photoColor) == 0) {
+                return base;
+            }
+            List<String> colors = new ArrayList<>(List.of(photoColor));
+            base.stream().filter(c -> !c.equals(photoColor)).limit(base.size() - 1L).forEach(colors::add);
+            return colors;
+        }
     }
 
-    private ProductOption createOptions(Product product, CategoryDef def, String variant, int seed) {
+    static List<ProductSpec> productSpecs() {
+        List<ProductSpec> specs = new ArrayList<>();
+        for (int c = 0; c < DemoCatalog.CATEGORIES.size(); c++) {
+            CategoryDef def = DemoCatalog.CATEGORIES.get(c);
+            for (int itemIndex = 0; itemIndex < def.items().size(); itemIndex++) {
+                specs.add(new ProductSpec(def, c, itemIndex, def.items().get(itemIndex)));
+            }
+        }
+        return specs;
+    }
+
+    // 신규 상품(최근 등록순)이 한 카테고리에 몰리지 않도록 카테고리를 번갈아 저장한다
+    static List<Integer> saveOrder(List<ProductSpec> specs) {
+        return IntStream.range(0, specs.size()).boxed()
+                .sorted(Comparator.<Integer>comparingInt(i -> specs.get(i).itemIndex())
+                        .thenComparingInt(i -> specs.get(i).categoryIndex()))
+                .toList();
+    }
+
+    private List<SeededProduct> createProducts(Map<String, Category> categories, Map<String, Seller> sellers) {
+        List<ProductSpec> specs = productSpecs();
+        SeededProduct[] seeded = new SeededProduct[specs.size()];
+        for (int index : saveOrder(specs)) {
+            seeded[index] = createProduct(specs.get(index), categories, sellers);
+        }
+        return List.of(seeded);
+    }
+
+    private SeededProduct createProduct(ProductSpec spec, Map<String, Category> categories, Map<String, Seller> sellers) {
+        CategoryDef def = spec.def();
+        ItemDef item = spec.item();
+        int itemIndex = spec.itemIndex();
+        String imageUrl = imageBaseUrl + "/" + spec.imageKey() + ".jpg";
+        Seller seller = sellers.get(sellerBrand(spec));
+        Product product = productRepository.save(Product.builder()
+                .seller(seller.user())
+                .company(seller.company())
+                .category(categories.get(def.name()))
+                .brand(seller.brand())
+                .productName(item.name())
+                .season("2026 FW")
+                .viewCount(40 + (itemIndex * 37 + spec.categoryIndex() * 53) % 400)
+                .moq(item.moq())
+                .unitPrice(item.price())
+                .leadTimeDays(1 + (itemIndex + spec.categoryIndex()) % 6)
+                .mainMaterial(item.material())
+                .description(item.description())
+                .sampleAvailable(true)
+                .isActive(true)
+                .build());
+
+        ProductOption firstOption = createOptions(product, def, spec.colors(), itemIndex + spec.categoryIndex());
+        productImageRepository.save(ProductImage.builder()
+                .productOption(firstOption)
+                .imageUrl(imageUrl)
+                .sortOrder(0)
+                .isMain(true)
+                .build());
+        return new SeededProduct(product, firstOption, imageUrl, def.unit());
+    }
+
+    private ProductOption createOptions(Product product, CategoryDef def, List<String> colors, int seed) {
         ProductOption first = null;
-        for (int s = 0; s < def.sizes().size(); s++) {
-            String size = def.sizes().get(s);
-            ProductOption option = productOptionRepository.save(ProductOption.builder()
-                    .product(product)
-                    .optionLabel(variant + " / " + size)
-                    .sku("DEMO-" + product.getProductId() + "-" + (s + 1))
-                    .stockQuantity(300 + (seed * 71 + s * 97) % 500)
-                    .additionalPrice(0L)
-                    .isActive(true)
-                    .build());
-            productOptionValueRepository.save(optionValue(option, "색상", variant, 0));
-            productOptionValueRepository.save(optionValue(option, "사이즈", size, 1));
-            if (first == null) first = option;
+        int optionIndex = 0;
+        for (String color : colors) {
+            for (String size : def.sizes()) {
+                ProductOption option = productOptionRepository.save(newOption(product, color, size, optionIndex++, seed));
+                productOptionValueRepository.save(optionValue(option, "색상", color, 0));
+                productOptionValueRepository.save(optionValue(option, "사이즈", size, 1));
+                if (first == null) first = option;
+            }
         }
         return first;
+    }
+
+    static ProductOption newOption(Product product, String color, String size, int optionIndex, int seed) {
+        return ProductOption.builder()
+                .product(product)
+                .optionLabel(color + " / " + size)
+                .sku("DEMO-" + product.getProductId() + "-" + (optionIndex + 1))
+                .stockQuantity(300 + (seed * 71 + optionIndex * 97) % 500)
+                .additionalPrice(0L)
+                .samplePrice(product.getUnitPrice())
+                .sampleMaxQuantity(SAMPLE_MAX_QUANTITY)
+                .isActive(true)
+                .build();
     }
 
     private ProductOptionValue optionValue(ProductOption option, String name, String value, int sortOrder) {
@@ -371,11 +422,49 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private void createCart(Buyer buyer, List<SeededProduct> products) {
         List<CartItem> items = new ArrayList<>();
-        for (int index : List.of(5, 52, 131)) {
-            SeededProduct p = products.get(index % products.size());
+        for (int index : cartSpecIndices(productSpecs())) {
+            SeededProduct p = products.get(index);
             items.add(new CartItem(buyer.user(), p.firstOption(), p.product().getMoq(), CartType.NORMAL));
         }
         cartRepository.saveAll(items);
+    }
+
+    static String sellerBrand(ProductSpec spec) {
+        List<String> brands = spec.def().brands();
+        return brands.get(spec.itemIndex() % brands.size());
+    }
+
+    static long cartLineAmount(ProductSpec spec) {
+        return spec.item().price() * spec.item().moq();
+    }
+
+    // 같은 판매사 상품 2개(각각은 무료배송 기준 미만, 합치면 기준 이상)와 다른 카테고리·다른 판매사 상품 1개(기준 미만)를 담는다
+    static List<Integer> cartSpecIndices(List<ProductSpec> specs) {
+        List<Integer> belowThreshold = IntStream.range(0, specs.size())
+                .filter(i -> cartLineAmount(specs.get(i)) < FREE_SHIPPING_THRESHOLD)
+                .boxed()
+                .toList();
+
+        for (int a = 0; a < belowThreshold.size(); a++) {
+            for (int b = a + 1; b < belowThreshold.size(); b++) {
+                ProductSpec first = specs.get(belowThreshold.get(a));
+                ProductSpec second = specs.get(belowThreshold.get(b));
+                boolean sameSeller = sellerBrand(first).equals(sellerBrand(second));
+                if (!sameSeller
+                        || cartLineAmount(first) + cartLineAmount(second) < FREE_SHIPPING_THRESHOLD) {
+                    continue;
+                }
+                String bundleSeller = sellerBrand(first);
+                for (int other : belowThreshold) {
+                    ProductSpec otherSpec = specs.get(other);
+                    if (!sellerBrand(otherSpec).equals(bundleSeller)
+                            && otherSpec.def() != first.def() && otherSpec.def() != second.def()) {
+                        return List.of(belowThreshold.get(a), belowThreshold.get(b), other);
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("묶음 무료배송을 보여 줄 장바구니 상품 조합이 없습니다.");
     }
 
     // 데모 구매자의 소싱 요청 4건, 받은 견적 4건, 그중 2건은 가격 협의 중
@@ -393,7 +482,9 @@ public class DemoDataSeeder implements CommandLineRunner {
 
         int sourcingSeq = 1;
         int quoteSeq = 1;
-        List<Quote> quotes = new ArrayList<>();
+        record DemoQuote(Quote quote, long unitPrice, int quantity, int leadTimeDays) {
+        }
+        List<DemoQuote> quotes = new ArrayList<>();
         for (Need need : needs) {
             SourcingRequest request = sourcingRequestRepository.save(SourcingRequest.builder()
                     .sourcingNo(String.format("DEMO-SRC-%03d", sourcingSeq++))
@@ -465,13 +556,15 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .approvedAt(now)
                         .respondedAt(now)
                         .build());
-                quotes.add(quote);
+                quotes.add(new DemoQuote(quote, unitPrice, need.quantity(), 7 + b * 3));
             }
         }
 
-        // 데모 판매자(ATELIER ROWEN)의 견적과 SEOUL FORM 견적에 협의를 연다
-        for (Quote quote : List.of(quotes.get(0), quotes.get(3))) {
-            negotiationRepository.save(new Negotiation(
+        // 데모 판매자(ATELIER ROWEN)의 견적과 SEOUL FORM 견적에 협의를 연다.
+        // 실제 협의 생성(NegotiationService.createQuoteNegotiation)처럼 바이어 요청을 함께 만들고 견적을 협의 중으로 바꾼다
+        for (DemoQuote demoQuote : List.of(quotes.get(0), quotes.get(3))) {
+            Quote quote = demoQuote.quote();
+            Negotiation negotiation = negotiationRepository.save(new Negotiation(
                     "QUOTE",
                     quote,
                     null,
@@ -479,6 +572,23 @@ public class DemoDataSeeder implements CommandLineRunner {
                     quote.getSeller().getUserId(),
                     quote.getProductName() + " 단가 협의"
             ));
+            long desiredUnitPrice = desiredUnitPrice(demoQuote.unitPrice());
+            negotiationRequestRepository.save(new NegotiationRequest(
+                    negotiation,
+                    quote,
+                    null,
+                    String.format("%d장 기준으로 단가를 %,d원까지 맞춰 주실 수 있을까요? 납기도 며칠 당겨 주시면 바로 발주하겠습니다.",
+                            demoQuote.quantity(), desiredUnitPrice),
+                    desiredUnitPrice,
+                    Math.max(demoQuote.leadTimeDays() - 2, 1)
+            ));
+            quote.changeStatus(QuoteStatusCode.NEGOTIATING);
+            quoteRepository.save(quote);
         }
+    }
+
+    // 견적 단가에서 8% 낮춘 금액을 500원 단위로 내린다
+    static long desiredUnitPrice(long quotedUnitPrice) {
+        return (quotedUnitPrice * 92 / 100) / 500 * 500;
     }
 }

@@ -193,7 +193,7 @@ const statusConfig: Record<
   },
   CONFIRMED: {
     label: "주문 확정",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <CheckCircle size={13} />,
     group: "progress",
   },
@@ -223,19 +223,19 @@ const statusConfig: Record<
   },
   CONTRACT_SIGNING: {
     label: "계약 서명",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-amber-200 bg-amber-50 text-amber-700",
     icon: <PenLine size={13} />,
     group: "contract",
   },
   CONTRACT_CONFIRMED: {
     label: "계약 완료",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: <ShieldCheck size={13} />,
     group: "contract",
   },
   PREPARING: {
     label: "출고 준비",
-    tone: "border-blue-200 bg-blue-50 text-blue-700",
+    tone: "border-amber-200 bg-amber-50 text-amber-700",
     icon: <Package size={13} />,
     group: "progress",
   },
@@ -1058,9 +1058,9 @@ const handleOpenDispute = async (order: Order) => {
             <p className="text-xs font-extrabold tracking-[0.12em] text-blue-700">
               {role === "SELLER" ? "셀러 주문 관리" : "구매 관리"}
             </p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">주문 관리</h1>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">{role === "SELLER" ? "주문 관리" : "주문 내역"}</h1>
             <p className="mt-1 text-sm text-slate-500">
-              일반 주문, 샘플 주문, 소싱 주문의 진행 상태와 필요한 처리 항목을 함께 관리합니다.
+              {role === "SELLER" ? "일반 주문과 샘플 주문의 진행 상태를 확인하고 필요한 처리를 할 수 있습니다." : "일반·샘플·소싱 주문의 진행 상태와 배송 정보를 확인하세요."}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -1522,40 +1522,32 @@ function OrderCard({
   const passiveNotice = getPassiveNotice(order);
 
   return (
-    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <button type="button" onClick={onToggle} className="block w-full text-left transition hover:bg-slate-50/70">
-        <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-center">
-          <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-black text-slate-950">{order.id}</span>
-              {order.isExample && (
-                <Badge className="border-slate-200 bg-slate-100 text-slate-500">예시 데이터</Badge>
-              )}
+    <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(24,45,84,0.035)]">
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className="block w-full text-left transition hover:bg-slate-50/60">
+        <div className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+              <span>{order.date}</span><span className="text-slate-300">·</span><span className="font-mono">{order.id}</span>
+              {order.isExample && <Badge className="border-slate-200 bg-slate-100 text-slate-500">예시 데이터</Badge>}
               <Badge className={type.tone}>{type.label}</Badge>
             </div>
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.tone}`}>{status.icon}{status.label}</span>
+          </div>
 
-            <div className="flex flex-col gap-3 md:flex-row md:items-start">
-              <div className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.tone}`}>
-                {status.icon}
-                {status.label}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 className="line-clamp-1 text-base font-black text-slate-950">{getMainItemLabel(order)}</h2>
-                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                  <span>{order.date}</span>
-                  <span>{order.supplier}</span>
-                  <span>{getItemCount(order)}개 품목</span>
-                  <span>{getTotalQuantity(order).toLocaleString()}개</span>
-                </div>
-              </div>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-500">{order.supplier}</p>
+              <h2 className="mt-1 truncate text-base font-black text-slate-950">{getMainItemLabel(order)}</h2>
+              <p className="mt-1 text-xs text-slate-500">{getItemCount(order)}종 <span className="px-1 text-slate-300">·</span> 총 {getTotalQuantity(order).toLocaleString()}개</p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-xs font-semibold text-slate-500">결제 금액</p>
+              <p className="mt-0.5 whitespace-nowrap text-xl font-black text-slate-950">{formatPrice(getOrderTotal(order))}</p>
             </div>
           </div>
 
-          <div className="flex items-end justify-between gap-4 lg:block lg:text-right">
-            <div>
-              <p className="text-xs font-bold text-slate-500">결제 금액</p>
-              <p className="mt-1 whitespace-nowrap text-xl font-black text-blue-700">{formatPrice(getOrderTotal(order))}</p>
-            </div>
+          <div className="mt-4 flex justify-end">
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700">{expanded ? "상세 접기" : "상세 보기"}<span className={`transition ${expanded ? "rotate-180" : ""}`}>⌄</span></span>
           </div>
         </div>
       </button>
@@ -1595,7 +1587,7 @@ function OrderCard({
       </div>
 
       {expanded && (
-        <div className="border-t border-slate-100 p-5">
+        <div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-5">
           {overviewLoading && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-500">
               주문 상품 정보를 불러오는 중입니다.
@@ -1612,83 +1604,67 @@ function OrderCard({
               </div>
             </div>
           )}
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <div className="space-y-5">
-              <section>
-                <SectionLabel icon={<Package size={14} />} title="주문 상품" />
-                <div className="overflow-hidden rounded-lg border border-slate-200">
-                  {order.items.map((item) => (
-                    <div key={item.name} className="grid gap-2 border-b border-slate-100 bg-white px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(0,1fr)_190px] md:items-center">
-                      <div>
-                        <p className="font-bold text-slate-950">{item.name}</p>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          {item.quantity.toLocaleString()}
-                          {item.unit} x {formatPrice(item.price)} · {item.material}
-                        </p>
-                      </div>
-                      <p className="whitespace-nowrap text-right font-black text-slate-950">
-                        {formatPrice(item.quantity * item.price)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <section>
-                <SectionLabel icon={<Truck size={14} />} title="진행 타임라인" />
-                <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-5">
-                  {timeline.map((step) => (
-                    <div
-                      key={step.key}
-                      className={`rounded-lg border p-3 ${
-                        step.done ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white"
-                      }`}
-                    >
-                      <div className="mb-2 flex items-center gap-2">
-                        <span
-                          className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                            step.done ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"
-                          }`}
-                        >
-                          {step.done ? <CheckCircle size={13} /> : <Clock size={13} />}
-                        </span>
-                        <p className="text-xs font-black text-slate-900">{step.label}</p>
-                      </div>
-                      <p className="text-[11px] text-slate-500">{step.time}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {order.issueMemo && (
-                <div className="rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm leading-6 text-orange-800">
-                  {order.issueMemo}
-                </div>
-              )}
-            </div>
-
-            <aside className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
               <SectionLabel icon={<ReceiptText size={14} />} title="주문 요약" />
+              <p className="mb-4 text-xs text-slate-500">{getItemCount(order)}종 · 총 {getTotalQuantity(order).toLocaleString()}개</p>
               <div className="space-y-3 text-sm">
                 <SummaryRow label="상품 금액" value={formatPrice(order.subtotal)} />
-                <SummaryRow label="배송비" value={order.shippingFee === null ? "착불" : formatPrice(order.shippingFee)} />
-                <div className="border-t border-slate-100 pt-3">
-                  <SummaryRow label="최종 금액" value={formatPrice(getOrderTotal(order))} strong />
-                </div>
+                <SummaryRow label="배송비" value={order.shippingFee === null ? "착불" : order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)} />
+                <div className="border-t border-slate-100 pt-3"><SummaryRow label="최종 금액" value={formatPrice(getOrderTotal(order))} strong /></div>
                 <SummaryRow label="결제 방식" value={getPaymentMethodLabel(order.paymentMethod)} />
-                <SummaryRow label="수령인" value={order.receiverName} />
-                <div>
-                  <p className="text-xs font-bold text-slate-500">배송지</p>
-                  <p className="mt-1 text-sm font-semibold leading-6 text-slate-900">
-                    {[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ")}
-                  </p>
-                </div>
-                {order.trackingNo && (
-                  <SummaryRow label="송장번호" value={`${order.carrier ?? ""} ${order.trackingNo}`} />
-                )}
               </div>
-            </aside>
+            </section>
+
+            <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+              <SectionLabel icon={<Truck size={14} />} title="배송 정보" />
+              <div className="space-y-3 border-t border-slate-100 pt-4 text-sm">
+                <SummaryRow label="수령인" value={order.receiverName} />
+                <div><p className="text-xs font-bold text-slate-500">배송지</p><p className="mt-1.5 font-semibold leading-6 text-slate-900">{[order.receiverAddress, order.receiverAddressDetail].filter(Boolean).join(" ")}</p></div>
+                {order.trackingNo && <SummaryRow label="송장번호" value={`${order.carrier ?? ""} ${order.trackingNo}`} />}
+              </div>
+            </section>
           </div>
+
+          <section className="mt-5">
+            <SectionLabel icon={<Package size={14} />} title="주문 상품" />
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              {order.items.map((item) => (
+                <div key={item.orderItemId ?? item.name} className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(0,1fr)_190px] md:items-center">
+                  <div><p className="font-bold text-slate-950">{item.name}</p><p className="mt-0.5 text-xs text-slate-500">{item.quantity.toLocaleString()}{item.unit} × {formatPrice(item.price)} · {item.material}</p></div>
+                  <p className="whitespace-nowrap text-right font-black text-slate-950">{formatPrice(item.quantity * item.price)}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-5">
+            <SectionLabel icon={<Clock size={14} />} title="상세 진행 기록" />
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {timeline.map((step) => {
+                const terminalStatus = TERMINAL_REACHED_STATUS[order.status] ?? order.status;
+                const currentStep = resolveStepKeyForStatus(order.type, terminalStatus);
+                const isCurrent = step.key === currentStep && statusConfig[order.status].group !== "done" && statusConfig[order.status].group !== "issue";
+                const activeTone = order.status === "PENDING" || statusConfig[order.status].group === "sample" || statusConfig[order.status].group === "contract"
+                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  : "border-blue-200 bg-blue-50 text-blue-700";
+                const stepTone = isCurrent
+                  ? activeTone
+                  : step.done
+                    ? "border-emerald-200 bg-emerald-50/70 text-emerald-700"
+                    : "border-slate-200 bg-white text-slate-400";
+
+                return (
+                <div key={step.key} className={`rounded-lg border p-3 ${stepTone}`}>
+                  <div className="mb-2 flex items-center gap-2"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${isCurrent ? (activeTone.includes("amber") ? "bg-amber-500" : "bg-blue-600") + " text-white" : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>{step.done ? <CheckCircle size={13} /> : <Clock size={13} />}</span><p className={`text-xs font-black ${isCurrent ? "text-slate-900" : "text-slate-700"}`}>{step.label}{isCurrent && <span className="ml-1.5 text-[10px] font-bold">현재</span>}</p></div>
+                  <p className="text-[11px] text-slate-500">{step.time}</p>
+                </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {order.issueMemo && <div className="mt-5 rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm leading-6 text-orange-800">{order.issueMemo}</div>}
         </div>
       )}
     </article>

@@ -707,7 +707,7 @@ export function Checkout() {
                     </div>
                     <dl className="grid grid-cols-3 gap-x-3 text-right text-xs sm:contents">
                       <div className="sm:text-right"><dt className="text-slate-500 sm:sr-only">단가</dt><dd className="mt-1 font-semibold text-slate-800 sm:mt-0">{formatPrice(item.price)}</dd></div>
-                      <div className="sm:text-right"><dt className="text-slate-500 sm:sr-only">수량</dt><dd className="mt-1 font-semibold text-slate-800 sm:mt-0">{item.quantity.toLocaleString()}벌</dd></div>
+                      <div className="sm:text-right"><dt className="text-slate-500 sm:sr-only">수량</dt><dd className="mt-1 font-semibold text-slate-800 sm:mt-0">{item.quantity.toLocaleString()}개</dd></div>
                       <div className="sm:text-right"><dt className="text-slate-500 sm:sr-only">상품 금액</dt><dd className="mt-1 font-bold text-slate-950 sm:mt-0">{formatPrice(item.price * item.quantity)}</dd></div>
                     </dl>
                   </article>

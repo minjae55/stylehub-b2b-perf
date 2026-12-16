@@ -467,16 +467,19 @@ export function Negotiations() {
     closed: negotiations.filter((item) => item.status === "CLOSED").length,
   };
 
-  // 행 클릭 시 이미 선택돼 있어 상태 변화가 없는 경우에도 상세 패널로 스크롤해서
-  // 클릭이 아무 반응 없는 것처럼 보이지 않도록 한다.
-  const selectNegotiation = (negotiationId: number) => {
-    setSelectedId(negotiationId);
+  const scrollToDetailIfStacked = () => {
+    if (window.matchMedia("(min-width: 1280px)").matches) return;
     requestAnimationFrame(() => {
       detailSectionRef.current?.scrollIntoView({
         behavior: "smooth",
         block: "start",
       });
     });
+  };
+
+  const selectNegotiation = (negotiationId: number) => {
+    setSelectedId(negotiationId);
+    scrollToDetailIfStacked();
   };
 
   // 합의 완료/종료된 협의의 "내역 보기"는 바이어/셀러 구분 없이
@@ -490,12 +493,7 @@ export function Negotiations() {
       setDecideError("");
       setReviewRequest(latest);
     } else {
-      requestAnimationFrame(() => {
-        detailSectionRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      });
+      scrollToDetailIfStacked();
     }
   };
 
@@ -784,14 +782,14 @@ export function Negotiations() {
       <main className="mx-auto w-full max-w-[1380px] px-4 py-8 sm:px-6">
         <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-[11px] font-extrabold tracking-[0.16em] text-blue-700">
-              STYLEHUB · QUOTE DISCUSSION
+            <p className="text-xs font-extrabold tracking-[0.14em] text-blue-700">
+              TRADE WORKSPACE
             </p>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950">
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
               협의 관리
             </h1>
             <p className="mt-2 text-sm text-slate-500">
-              견적 조건에 대한 요청과 합의 진행 상태를 확인합니다.
+              견적과 계약 조건을 주고받고, 합의까지의 대화를 한곳에서 확인하세요.
             </p>
           </div>
 
@@ -853,18 +851,19 @@ export function Negotiations() {
           />
         </section>
 
-        <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
-            <div className="flex flex-wrap gap-2">
+        <div className={`mt-6 grid items-start gap-5 ${selected ? "xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]" : ""}`}>
+        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+            <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
               {filters.map((filter) => (
                 <button
                   key={filter.value}
                   type="button"
                   onClick={() => setActiveFilter(filter.value)}
-                  className={`h-8 rounded-lg border px-3 text-xs font-bold transition ${
+                  className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition ${
                     activeFilter === filter.value
-                      ? "border-slate-950 bg-slate-950 text-white"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
                   {filter.label}
@@ -900,114 +899,44 @@ export function Negotiations() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1040px] text-left">
-                <thead className="border-b border-slate-200 text-xs font-bold text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">협의 대상</th>
-                    <th className="px-4 py-3">참여자</th>
-                    <th className="px-4 py-3">상태</th>
-                    <th className="px-4 py-3">최근 요청</th>
-                    <th className="px-4 py-3">최근 수정</th>
-                    <th className="px-5 py-3 text-right">관리</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {visibleNegotiations.map((item) => {
-                    const status =
-                      statusConfig[item.status] ?? statusConfig.OPEN;
-                    const isSelected =
-                      selectedId === item.negotiationId;
-                    const rowAction = getRowAction(
-                      item,
-                      currentUser?.userId,
-                    );
+            <div className="space-y-2.5 bg-[#f7f9fc] p-3 sm:p-4">
+              {visibleNegotiations.map((item) => {
+                const status = statusConfig[item.status] ?? statusConfig.OPEN;
+                const isSelected = selectedId === item.negotiationId;
+                const rowAction = getRowAction(item, currentUser?.userId);
 
-                    return (
-                      <tr
-                        key={item.negotiationId}
-                        className={`transition ${
-                          isSelected ? "bg-blue-50/60" : "hover:bg-slate-50"
-                        }`}
-                      >
-                        <td className="px-5 py-4">
-                          <button
-                            type="button"
-                            onClick={() => handleRowAction(item)}
-                            className="text-left"
-                          >
-                            <p className="text-sm font-black text-slate-950">
-                              {item.productName || item.title}
-                            </p>
-                            <p className="mt-1 font-mono text-xs text-slate-400">
-                              {item.quoteNo || `협의 #${item.negotiationId}`}
-                            </p>
-                          </button>
-                        </td>
-                        <td className="px-4 py-4">
-                          <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                            <UserRound size={14} className="text-slate-400" />
-                            {item.buyerName || "바이어"}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-400">
-                            상대 {item.sellerName || "셀러"}
-                          </p>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex flex-col items-start gap-1.5">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold ${status.className}`}
-                            >
-                              {status.icon}
-                              {status.label}
-                            </span>
-                            {item.sampleOrderId !== null && (
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  navigate(
-                                    currentUser?.userId === item.sellerId
-                                      ? `/seller/orders/${item.sampleOrderId}`
-                                      : `/buyer/orders/${item.sampleOrderId}`,
-                                  );
-                                }}
-                                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-700 hover:border-amber-300"
-                              >
-                                {item.sampleOrderStatus
-                                  ? sampleOrderStatusLabel[item.sampleOrderStatus]
-                                  : "샘플 주문 있음"}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                        <td className="max-w-[300px] px-4 py-4">
-                          <p className="truncate text-sm text-slate-700">
-                            {item.latestRequest || "등록된 요청 내용 없음"}
-                          </p>
-                        </td>
-                        <td className="px-4 py-4 text-xs font-semibold text-slate-500">
-                          {formatDateTime(item.updatedAt)}
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleRowAction(item)}
-                            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
-                              rowAction.emphasize
-                                ? "bg-blue-600 text-white hover:bg-blue-700"
-                                : "border border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-900"
-                            }`}
-                          >
-                            <MessageSquareText size={14} />
-                            {rowAction.label}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                return (
+                  <article key={item.negotiationId} className={`overflow-hidden rounded-xl border bg-white transition ${isSelected ? "border-blue-300 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-300"}`}>
+                    <button type="button" onClick={() => handleRowAction(item)} className="block w-full p-4 text-left sm:p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-slate-500">{item.quoteNo || `협의 #${item.negotiationId}`}</span>
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${status.className}`}>{status.icon}{status.label}</span>
+                      </div>
+                      <h3 className="mt-3 truncate text-base font-bold text-slate-950">{item.productName || item.title}</h3>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1"><UserRound size={13} />{item.buyerName || "바이어"}</span>
+                        <span>상대 {item.sellerName || "셀러"}</span>
+                        <span className="text-slate-300">·</span>
+                        <span>수정 {formatDateTime(item.updatedAt)}</span>
+                      </div>
+                      <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <p className="text-[11px] font-bold text-slate-400">최근 요청</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-700">{item.latestRequest || "등록된 요청 내용 없음"}</p>
+                      </div>
+                    </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
+                      {item.sampleOrderId !== null ? (
+                        <button type="button" onClick={() => navigate(currentUser?.userId === item.sellerId ? `/seller/orders/${item.sampleOrderId}` : `/buyer/orders/${item.sampleOrderId}`)} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-700 hover:border-amber-300">
+                          {item.sampleOrderStatus ? sampleOrderStatusLabel[item.sampleOrderStatus] : "샘플 주문 있음"}
+                        </button>
+                      ) : <span className="text-[11px] font-medium text-slate-400">{item.negotiationType === "QUOTE" ? "견적 협의" : "계약 협의"}</span>}
+                      <button type="button" onClick={() => handleRowAction(item)} className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${rowAction.emphasize ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-slate-200 text-slate-600 hover:border-slate-400 hover:text-slate-900"}`}>
+                        <MessageSquareText size={14} />{rowAction.label}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -1015,7 +944,7 @@ export function Negotiations() {
         {selected && (
           <section
             ref={detailSectionRef}
-            className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)] xl:sticky xl:top-24"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
@@ -1062,7 +991,7 @@ export function Negotiations() {
               </h2>
             </div>
 
-            <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_280px]">
+            <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_220px]">
               <div className="p-5 sm:p-6">
                 {isLoadingRequests ? (
                   <div className="flex items-center justify-center py-10 text-sm font-semibold text-slate-500">
@@ -1238,6 +1167,7 @@ export function Negotiations() {
             </div>
           </section>
         )}
+        </div>
       </main>
 
       {requestModalTarget !== null && (

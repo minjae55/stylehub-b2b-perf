@@ -13,6 +13,7 @@ public enum OrderLogMemo {
     DELIVERY_COMPLETED("배송이 완료되었습니다."),
     ORDER_COMPLETED("바이어가 거래를 확정했습니다."),
     ORDER_CANCELED("주문이 취소되었습니다."),
+    ORDER_EXPIRED("결제 시간이 지나 주문이 자동 취소되었습니다."),
     DISPUTE_OPENED("이의제기가 접수되었습니다.");
 
     private final String message;
