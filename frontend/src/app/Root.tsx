@@ -285,7 +285,6 @@ export function Root() {
         dashboardPath = "/buyer";
     }
 
-    const isBuyerPresident = user?.role === "PRESIDENT" && user?.businessRole === "BUYER";
     const handleLogout = async () => {
         try {
             await apiLogout();
@@ -391,15 +390,6 @@ export function Root() {
 
     return (
         <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
-            {isBuyerPresident && (<div
-                    className="border-b border-[#416fc6]/15 bg-[#416fc6]/5 py-1.5 text-center text-xs text-[#416fc6] flex items-center justify-center gap-3">
-                    <span>🏷️ {user?.name}님! 셀러로 등록하고 전국 바이어와 연결되세요!</span>
-                    <Link to="/auth?tab=signup&role=seller"
-                          className="bg-[#416fc6] text-white text-[11px] font-semibold px-3 py-0.5 rounded-full hover:bg-[#355ba5] transition-colors">
-                        셀러 등록하기 →
-                    </Link>
-                </div>
-            )}
             <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200 bg-white/95 py-3 backdrop-blur-xl lg:py-3.5">
                 <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:grid-cols-[minmax(220px,1fr)_minmax(0,2.4fr)_minmax(220px,1fr)] lg:gap-x-5">
                     <Link to="/" className="group col-start-1 row-start-1 flex shrink-0 items-center" aria-label="StyleHub 홈">

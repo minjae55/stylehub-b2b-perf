@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
-    Upload, Package, Plus,
+    Upload, Package, Plus, ChevronDown, CheckCircle2,
     FileText, ChevronRight, X,
 } from "lucide-react";
 import api from "@/api/axios";
@@ -212,6 +212,8 @@ export function SourcingRequest() {
     };
 
     const [item, setItem] = useState<SourcingItem>(makeInitialItem);
+    const [activeSection, setActiveSection] = useState("product");
+    const [attemptedSections, setAttemptedSections] = useState<Set<string>>(() => new Set());
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -228,8 +230,38 @@ export function SourcingRequest() {
             .finally(() => setCategoriesLoading(false));
     }, []);
 
-    const updateItem = (id: string, key: keyof SourcingItem, value: unknown) =>
-        setItem((prev) => ({ ...prev, [key]: value }));
+    const productRequiredComplete = Boolean(item.productName.trim() && item.categoryId && (item.type === "READY" ? item.unitPrice : item.totalBudget));
+    const productAutoComplete = productRequiredComplete && (item.type === "READY" ? Boolean(item.brandName.trim() && item.mainMaterial.trim()) : Boolean(item.mainMaterial.trim()));
+    const readyOptionsComplete = item.readyOptions.some((row) => row.pairs.some((pair) => pair.optionValue.trim()) && Number(row.quantity) > 0);
+    const purchaseComplete = Boolean(item.needSample && (item.type === "READY" ? readyOptionsComplete : true));
+    const referenceComplete = item.type === "CUSTOM" ? item.workFiles.length > 0 : Boolean(item.refImageFile);
+    const sectionState = (section: string) => {
+        if (section === "product") return productAutoComplete ? "작성 완료" : attemptedSections.has(section) && !productRequiredComplete ? "필수 입력" : productRequiredComplete ? "선택 입력" : "작성 중";
+        if (section === "purchase") return purchaseComplete ? "작성 완료" : attemptedSections.has(section) ? "필수 입력" : "작성 전";
+        if (section === "reference") return referenceComplete ? "첨부 완료" : item.type === "CUSTOM" ? "필수 첨부" : "선택 사항";
+        return item.deliveryDate || item.expiryDate ? "일정 입력" : "선택 사항";
+    };
+    const updateItem = (id: string, key: keyof SourcingItem, value: unknown) => {
+        const next = { ...item, [key]: value };
+        setItem(next);
+        const nextProductRequired = Boolean(next.productName.trim() && next.categoryId && (next.type === "READY" ? next.unitPrice : next.totalBudget));
+        const nextProductComplete = nextProductRequired && (next.type === "READY" ? Boolean(next.brandName.trim() && next.mainMaterial.trim()) : Boolean(next.mainMaterial.trim()));
+        const nextReadyOptions = next.readyOptions.some((row) => row.pairs.some((pair) => pair.optionValue.trim()) && Number(row.quantity) > 0);
+        const nextPurchaseComplete = Boolean(next.needSample && (next.type === "READY" ? nextReadyOptions : true));
+        if (activeSection === "product" && nextProductComplete) setActiveSection("purchase");
+        if (activeSection === "purchase" && nextPurchaseComplete) setActiveSection("reference");
+    };
+
+    const openSection = (section: string) => {
+        const index = ["product", "purchase", "reference", "schedule"].indexOf(section);
+        setAttemptedSections((current) => {
+            const updated = new Set(current);
+            if (index > 0 && !productRequiredComplete) updated.add("product");
+            if (index > 1 && !purchaseComplete) updated.add("purchase");
+            return updated;
+        });
+        setActiveSection((current) => current === section ? "" : section);
+    };
 
     const canSubmit = isItemValid(item) && !isLoading;
 
@@ -548,302 +580,42 @@ export function SourcingRequest() {
                     )}
                 </div>
 
-                <div className="space-y-6 p-5 sm:p-8">
-                    {/* 소싱 유형 */}
-                    <div>
-                        <label className="block text-sm font-medium text-foreground mb-2">소싱 유형 <span className="text-primary">*</span></label>
-                        <div className="flex gap-3">
-                            {(["READY", "CUSTOM"] as SourcingType[]).map((t) => (
-                                <label
-                                    key={t}
-                                    className={`flex-1 flex items-center justify-center gap-2 border rounded py-2.5 cursor-pointer text-sm font-medium transition-colors ${
-                                        item.type === t
-                                            ? "border-primary bg-primary/5 text-primary"
-                                            : "border-border text-muted-foreground hover:border-primary/50"
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="type"
-                                        value={t}
-                                        checked={item.type === t}
-                                        onChange={() => updateItem(item.id, "type", t)}
-                                        className="accent-primary"
-                                    />
-                                    {t === "READY" ? "기성품 (READY)" : "주문제작 (CUSTOM)"}
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-
-                    {field("상품명", true,
-                        <input
-                            value={item.productName}
-                            onChange={(e) => updateItem(item.id, "productName", e.target.value)}
-                            placeholder="예: 여성 린넨 와이드 팬츠"
-                            className={inputCls}
-                        />
-                    )}
-
-                    {item.type === "READY" && (
-                        <>
-                            {field("브랜드명", false,
-                                <input
-                                    value={item.brandName}
-                                    onChange={(e) => updateItem(item.id, "brandName", e.target.value)}
-                                    placeholder="예: 빈폴, 자체 브랜드 등 (없으면 비워두세요)"
-                                    className={inputCls}
-                                />,
-                                "(선택)"
-                            )}
-
+                <div className="space-y-3 p-4 sm:p-6">
+                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "product" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "product"} onClick={() => openSection("product")} className={`flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5 ${sectionState("product") === "작성 완료" ? "bg-blue-50/70" : "bg-white"}`}>
+                            <span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">01</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">상품 정보</strong><small className="block truncate text-xs text-slate-500">{item.productName || (item.type === "READY" ? "기성품" : "주문제작")}{item.categoryId ? ` · ${categories.find((category) => category.id === item.categoryId)?.name ?? ""}` : ""}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${sectionState("product") === "작성 완료" ? "bg-blue-100 text-blue-700" : sectionState("product") === "필수 입력" ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("product")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "product" ? "rotate-180" : ""}`} />
+                        </button>
+                        {activeSection === "product" && <div className="grid gap-4 border-t border-slate-100 p-4 sm:grid-cols-2 sm:p-6">
+                            <div className="sm:col-span-2"><label className="mb-2 block text-sm font-semibold">소싱 유형 <span className="text-primary">*</span></label><div className="grid grid-cols-2 gap-2">{(["READY", "CUSTOM"] as SourcingType[]).map((type) => <label key={type} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${item.type === type ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}><input type="radio" name="type" value={type} checked={item.type === type} onChange={() => updateItem(item.id, "type", type)} className="accent-blue-600" />{type === "READY" ? "기성품 찾기" : "주문 제작"}</label>)}</div></div>
+                            {field("상품명", true, <input value={item.productName} onChange={(e) => updateItem(item.id, "productName", e.target.value)} placeholder="예: 여성 린넨 와이드 팬츠" className={inputCls} />)}
                             {categoryField}
+                            {item.type === "READY" ? <>
+                                {field("희망 단가", true, <div className="relative"><input value={item.unitPrice} onChange={(e) => updateItem(item.id, "unitPrice", e.target.value)} placeholder="예: 15,000" type="number" min="0" className={`${inputCls} pr-8`} /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span></div>)}
+                                {field("브랜드명", false, <input value={item.brandName} onChange={(e) => updateItem(item.id, "brandName", e.target.value)} placeholder="브랜드 무관" className={inputCls} />, "(선택)")}
+                                {field("주소재", false, <input value={item.mainMaterial} onChange={(e) => updateItem(item.id, "mainMaterial", e.target.value)} placeholder="예: 린넨, 코튼 혼방" className={inputCls} />, "(선택)")}
+                                {field("레퍼런스 URL", false, <input value={item.refUrl} onChange={(e) => updateItem(item.id, "refUrl", e.target.value)} placeholder="상품 참고 링크" type="url" className={inputCls} />, "(선택)")}
+                            </> : <>
+                                {field("전체 예산", true, <div className="relative"><input value={item.totalBudget} onChange={(e) => updateItem(item.id, "totalBudget", e.target.value)} placeholder="예: 3,000,000" type="number" min="0" className={`${inputCls} pr-8`} /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span></div>)}
+                                {field("주소재", false, <input value={item.mainMaterial} onChange={(e) => updateItem(item.id, "mainMaterial", e.target.value)} placeholder="예: 울 혼방" className={inputCls} />, "(선택)")}
+                            </>}
+                        </div>}
+                    </section>
 
-                            {field("희망 단가", true,
-                                <div className="relative">
-                                    <input
-                                        value={item.unitPrice}
-                                        onChange={(e) => updateItem(item.id, "unitPrice", e.target.value)}
-                                        placeholder="예: 15,000"
-                                        type="number"
-                                        min="0"
-                                        className={`${inputCls} pr-8`}
-                                    />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span>
-                                </div>
-                            )}
+                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "purchase" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "purchase"} onClick={() => openSection("purchase")} className={`flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5 ${purchaseComplete ? "bg-blue-50/70" : "bg-white"}`}><span className="grid size-9 place-items-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">02</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">구매 조건</strong><small className="block truncate text-xs text-slate-500">{item.type === "READY" ? `옵션 ${item.readyOptions.length}개 · 총 ${totalReadyQty.toLocaleString()}개` : `옵션 ${item.customOptions.length}개 · 총 ${totalCustomQty.toLocaleString()}개`}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${purchaseComplete ? "bg-blue-100 text-blue-700" : attemptedSections.has("purchase") ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("purchase")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "purchase" ? "rotate-180" : ""}`} /></button>
+                        {activeSection === "purchase" && <div className="space-y-5 border-t border-slate-100 p-4 sm:p-6"><div><label className="mb-2 block text-sm font-semibold">샘플 필요 여부 <span className="text-primary">*</span></label><div className="grid grid-cols-2 gap-2">{(["Y", "N"] as const).map((value) => <label key={value} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${item.needSample === value ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}><input type="radio" name="sample" value={value} checked={item.needSample === value} onChange={() => updateItem(item.id, "needSample", value)} className="accent-blue-600" />{value === "Y" ? "필요" : "불필요"}</label>)}</div></div>{item.type === "READY" ? renderOptionRows("readyOptions", { required: true, rowLabel: "품목", addRowLabel: "품목 추가", pairPlaceholders: ["옵션명 예: 색상", "옵션값 예: 블랙"] }) : renderOptionRows("customOptions", { required: false, rowLabel: "아이템", addRowLabel: "아이템 추가", pairPlaceholders: ["옵션명 예: 소재", "옵션값 예: A"], helperText: "작업지시서에 포함된 경우 생략 가능합니다." })}</div>}
+                    </section>
 
-                            {field("주소재", false,
-                                <input
-                                    value={item.mainMaterial}
-                                    onChange={(e) => updateItem(item.id, "mainMaterial", e.target.value)}
-                                    placeholder="예: 린넨, 코튼 100%, 폴리에스터 혼방"
-                                    className={inputCls}
-                                />,
-                                "(선택)"
-                            )}
+                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "reference" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "reference"} onClick={() => openSection("reference")} className={`flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5 ${referenceComplete ? "bg-blue-50/70" : "bg-white"}`}><span className="grid size-9 place-items-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">03</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">참고 자료</strong><small className="block truncate text-xs text-slate-500">{item.type === "CUSTOM" ? item.workFiles.length ? `첨부 파일 ${item.workFiles.length}개` : "작업지시서 첨부" : item.refImageFile?.name ?? "이미지 또는 PDF"}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${referenceComplete ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("reference")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "reference" ? "rotate-180" : ""}`} /></button>
+                        {activeSection === "reference" && <div className="space-y-4 border-t border-slate-100 p-4 sm:p-6">{item.type === "READY" ? <div><label className="mb-1.5 block text-sm font-semibold">참고 이미지 <span className="text-xs font-normal text-slate-500">(선택 · PDF/이미지)</span></label><input ref={imageRef} type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => updateItem(item.id, "refImageFile", e.target.files?.[0] ?? null)} />{item.refImageFile ? <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3"><FileText size={16} className="text-blue-600" /><span className="flex-1 truncate text-sm">{item.refImageFile.name}</span><button type="button" onClick={() => updateItem(item.id, "refImageFile", null)} className="text-slate-500"><X size={14} /></button></div> : <button type="button" onClick={() => imageRef.current?.click()} className="w-full rounded-xl border-2 border-dashed border-slate-300 p-5 text-sm text-slate-600 hover:border-blue-400"><Upload size={18} className="mx-auto mb-2 text-slate-400" />파일 첨부</button>}</div> : <><div><label className="mb-1.5 block text-sm font-semibold">작업지시서 및 참고 파일 <span className="text-blue-600">*</span></label><input ref={workRef} type="file" accept=".pdf,image/*" multiple className="hidden" onChange={handleWorkFiles} />{item.workFiles.map((file, index) => <div key={`${file.name}-${index}`} className="mb-2 flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3"><FileText size={15} className="text-blue-600" /><span className="flex-1 truncate text-sm">{file.name}</span><button type="button" onClick={() => removeWorkFile(index)} className="text-slate-500"><X size={14} /></button></div>)}<button type="button" onClick={() => workRef.current?.click()} className="w-full rounded-xl border-2 border-dashed border-slate-300 p-5 text-sm text-slate-600 hover:border-blue-400"><Upload size={18} className="mx-auto mb-2 text-slate-400" />파일 추가</button></div><div>{field("세부 요구사항", false, <textarea value={item.detail} onChange={(e) => updateItem(item.id, "detail", e.target.value)} rows={3} placeholder="원하는 사양을 입력해 주세요." className={`${inputCls} resize-none`} />)}</div></>}</div>}
+                    </section>
 
-                            {field("레퍼런스 URL", false,
-                                <input
-                                    value={item.refUrl}
-                                    onChange={(e) => updateItem(item.id, "refUrl", e.target.value)}
-                                    placeholder="예: https://www.musinsa.com/..."
-                                    type="url"
-                                    className={inputCls}
-                                />,
-                                "(선택)"
-                            )}
-
-                            <div>
-                                <label className="block text-sm font-medium text-foreground mb-2">
-                                    샘플 필요 여부 <span className="text-primary">*</span>
-                                </label>
-                                <div className="flex gap-3">
-                                    {(["Y", "N"] as const).map((v) => (
-                                        <label
-                                            key={v}
-                                            className={`flex-1 flex items-center justify-center gap-2 border rounded py-2.5 cursor-pointer text-sm font-medium transition-colors ${
-                                                item.needSample === v
-                                                    ? "border-primary bg-primary/5 text-primary"
-                                                    : "border-border text-muted-foreground hover:border-primary/50"
-                                            }`}
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="sample"
-                                                value={v}
-                                                checked={item.needSample === v}
-                                                onChange={() => updateItem(item.id, "needSample", v)}
-                                                className="accent-primary"
-                                            />
-                                            {v === "Y" ? "필요" : "불필요"}
-                                        </label>
-                                    ))}
-                                </div>
-                                {item.needSample === "Y" && (
-                                    <p className="text-xs text-muted-foreground mt-2">
-                                        샘플비는 바이어 부담이며 환불되지 않습니다.
-                                    </p>
-                                )}
-                            </div>
-
-                            {renderOptionRows("readyOptions", {
-                                required: true,
-                                rowLabel: "품목",
-                                addRowLabel: "품목 추가",
-                                pairPlaceholders: ["옵션명 예: 색상", "옵션값 예: 블랙"],
-                            })}
-
-                            <div>
-                                <label className="block text-sm font-medium text-foreground mb-1.5">
-                                    참고 이미지 <span className="text-muted-foreground font-normal text-xs">(선택 · PDF/이미지)</span>
-                                </label>
-                                <input
-                                    ref={imageRef}
-                                    type="file"
-                                    accept=".pdf,image/*"
-                                    className="hidden"
-                                    onChange={(e) => updateItem(item.id, "refImageFile", e.target.files?.[0] ?? null)}
-                                />
-                                {item.refImageFile ? (
-                                    <div className="flex items-center gap-3 border border-primary/40 bg-primary/5 rounded px-3 py-2">
-                                        <FileText size={16} className="text-primary flex-shrink-0" />
-                                        <span className="text-sm flex-1 truncate">{item.refImageFile.name}</span>
-                                        <button onClick={() => updateItem(item.id, "refImageFile", null)} className="text-muted-foreground hover:text-red-500 transition-colors">
-                                            <X size={14} />
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div
-                                        onClick={() => imageRef.current?.click()}
-                                        className="border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-primary/50 transition-colors cursor-pointer group"
-                                    >
-                                        <Upload size={18} className="mx-auto text-muted-foreground mb-1 group-hover:text-primary transition-colors" />
-                                        <div className="text-xs text-muted-foreground">클릭하여 파일 첨부 <span className="text-primary font-medium">파일 선택</span></div>
-                                    </div>
-                                )}
-                            </div>
-                        </>
-                    )}
-
-                    {item.type === "CUSTOM" && (
-                        <>
-                            {categoryField}
-
-                            {field("전체 예산", true,
-                                <div className="relative">
-                                    <input
-                                        value={item.totalBudget}
-                                        onChange={(e) => updateItem(item.id, "totalBudget", e.target.value)}
-                                        placeholder="예: 3,000,000"
-                                        type="number"
-                                        min="0"
-                                        className={`${inputCls} pr-8`}
-                                    />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span>
-                                </div>
-                            )}
-
-                            {field("주소재", false,
-                                <input
-                                    value={item.mainMaterial}
-                                    onChange={(e) => updateItem(item.id, "mainMaterial", e.target.value)}
-                                    placeholder="예: 울 혼방, 친환경 소재 선호 등 (작업지시서에 포함 시 생략 가능)"
-                                    className={inputCls}
-                                />,
-                                "(선택)"
-                            )}
-
-                            <div>
-                                <label className="block text-sm font-medium text-foreground mb-2">
-                                    샘플 필요 여부 <span className="text-primary">*</span>
-                                </label>
-                                <div className="flex gap-3">
-                                    {(["Y", "N"] as const).map((v) => (
-                                        <label
-                                            key={v}
-                                            className={`flex-1 flex items-center justify-center gap-2 border rounded py-2.5 cursor-pointer text-sm font-medium transition-colors ${
-                                                item.needSample === v
-                                                    ? "border-primary bg-primary/5 text-primary"
-                                                    : "border-border text-muted-foreground hover:border-primary/50"
-                                            }`}
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="sample"
-                                                value={v}
-                                                checked={item.needSample === v}
-                                                onChange={() => updateItem(item.id, "needSample", v)}
-                                                className="accent-primary"
-                                            />
-                                            {v === "Y" ? "필요" : "불필요"}
-                                        </label>
-                                    ))}
-                                </div>
-                                {item.needSample === "Y" && (
-                                    <p className="text-xs text-muted-foreground mt-2">
-                                        샘플비는 바이어 부담이며 환불되지 않습니다.
-                                    </p>
-                                )}
-                            </div>
-
-                            {renderOptionRows("customOptions", {
-                                required: false,
-                                rowLabel: "아이템",
-                                addRowLabel: "아이템 추가",
-                                pairPlaceholders: ["옵션명 예: 소재", "옵션값 예: A"],
-                                helperText: "작업지시서에 포함된 경우 생략 가능합니다.",
-                            })}
-
-                            <div>
-                                <label className="block text-sm font-medium text-foreground mb-1.5">
-                                    작업지시서 및 참고 파일 <span className="text-primary">*</span>
-                                    <span className="text-muted-foreground font-normal text-xs ml-1">(PDF/이미지 · 다중 첨부 가능)</span>
-                                </label>
-                                <p className="text-xs text-muted-foreground mb-2">
-                                    희망 소재·원단, 라벨/택 요구사항은 작업지시서에 포함해 주세요.
-                                </p>
-                                <input ref={workRef} type="file" accept=".pdf,image/*" multiple className="hidden" onChange={handleWorkFiles} />
-                                {item.workFiles.length > 0 && (
-                                    <div className="space-y-1.5 mb-2">
-                                        {item.workFiles.map((f, i) => (
-                                            <div key={i} className="flex items-center gap-3 border border-primary/40 bg-primary/5 rounded px-3 py-2">
-                                                <FileText size={14} className="text-primary flex-shrink-0" />
-                                                <span className="text-sm flex-1 truncate">{f.name}</span>
-                                                <button onClick={() => removeWorkFile(i)} className="text-muted-foreground hover:text-red-500 transition-colors">
-                                                    <X size={14} />
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                                <div
-                                    onClick={() => workRef.current?.click()}
-                                    className={`border-2 border-dashed rounded-lg p-4 text-center transition-colors cursor-pointer group ${
-                                        item.workFiles.length === 0 ? "border-red-300 hover:border-primary/50" : "border-border hover:border-primary/50"
-                                    }`}
-                                >
-                                    <Upload size={18} className="mx-auto text-muted-foreground mb-1 group-hover:text-primary transition-colors" />
-                                    <div className="text-xs text-muted-foreground">클릭하여 파일 추가 <span className="text-primary font-medium">파일 선택</span></div>
-                                </div>
-                                {item.workFiles.length === 0 && (
-                                    <p className="text-xs text-red-500 mt-1.5">작업지시서는 필수 첨부 항목입니다.</p>
-                                )}
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-foreground mb-1.5">
-                                    세부 요구사항 <span className="text-muted-foreground font-normal text-xs">(선택)</span>
-                                </label>
-                                <textarea
-                                    value={item.detail}
-                                    onChange={(e) => updateItem(item.id, "detail", e.target.value)}
-                                    rows={3}
-                                    placeholder={CUSTOM_DETAIL_PLACEHOLDER}
-                                    className={`${inputCls} resize-none`}
-                                />
-                            </div>
-                        </>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-4">
-                        {field("희망 납기일", false,
-                            <input
-                                value={item.deliveryDate}
-                                onChange={(e) => updateItem(item.id, "deliveryDate", e.target.value)}
-                                type="date"
-                                className={inputCls}
-                            />
-                        )}
-                        {field("요청 유효기간", false,
-                            <input
-                                value={item.expiryDate}
-                                onChange={(e) => updateItem(item.id, "expiryDate", e.target.value)}
-                                type="date"
-                                className={inputCls}
-                            />
-                        )}
-                    </div>
+                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "schedule" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "schedule"} onClick={() => openSection("schedule")} className="flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5"><span className="grid size-9 place-items-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">04</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">납기 일정</strong><small className="block truncate text-xs text-slate-500">{item.deliveryDate || item.expiryDate ? [item.deliveryDate, item.expiryDate].filter(Boolean).join(" · ") : "희망 납기일 · 요청 유효기간"}</small></span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{sectionState("schedule")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "schedule" ? "rotate-180" : ""}`} /></button>
+                        {activeSection === "schedule" && <div className="grid gap-4 border-t border-slate-100 p-4 sm:grid-cols-2 sm:p-6">{field("희망 납기일", false, <input value={item.deliveryDate} onChange={(e) => updateItem(item.id, "deliveryDate", e.target.value)} type="date" className={inputCls} />)}{field("요청 유효기간", false, <input value={item.expiryDate} onChange={(e) => updateItem(item.id, "expiryDate", e.target.value)} type="date" className={inputCls} />)}</div>}
+                    </section>
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600"><CheckCircle2 size={15} className="text-blue-600" /><span>{item.type === "READY" ? "기성품" : "주문제작"}</span><span>·</span><span>{item.productName || "상품명 미입력"}</span><span>·</span><span>필수 조건 {canSubmit ? "입력 완료" : "입력 중"}</span></div>
                 </div>
             </div>
 
