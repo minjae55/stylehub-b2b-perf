@@ -1,6 +1,6 @@
 const DEMO_ACCOUNTS = [
-    {label: "구매자로 둘러보기", email: "buyer@demo.test", password: "demo1234"},
-    {label: "판매자로 둘러보기", email: "seller@demo.test", password: "demo1234"},
+    {label: "구매자 로그인", email: "buyer@demo.test", password: "demo1234"},
+    {label: "판매자 로그인", email: "seller@demo.test", password: "demo1234"},
 ];
 
 const LOCAL_ACCOUNTS = [
@@ -24,12 +24,12 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
     if (accounts.length === 0) return null;
 
     return (
-        <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
+        <div className="mt-5 rounded-2xl border border-[#416fc6]/20 bg-[#416fc6]/5 p-4">
             <p className="text-sm font-bold text-slate-900">
                 {isDemoMode ? "데모 계정으로 바로 체험하기" : "로컬 개발용 바로 로그인"}
             </p>
             <p className="mt-1 text-xs leading-5 text-slate-500">
-                {isDemoMode ? "포트폴리오용 데모예요. 데이터는 매일 새벽 초기화돼요." : "개발 서버에서만 보여요. 로컬 시드 계정으로 로그인해요."}
+                {isDemoMode ? "포트폴리오용 데모입니다. 데이터는 매일 새벽 초기화됩니다." : "개발 서버에서만 보여요. 로컬 시드 계정으로 로그인해요."}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
                 {accounts.map((account) => (
@@ -38,7 +38,7 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
                         type="button"
                         disabled={disabled}
                         onClick={() => onLogin(account.email, account.password)}
-                        className="rounded-xl bg-blue-600 px-2 py-3 text-xs font-bold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                        className="rounded-xl bg-[#416fc6] px-2 py-3 text-xs font-bold text-white transition hover:bg-[#355ba5] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#416fc6]/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                     >
                         {account.label}
                     </button>
@@ -46,17 +46,11 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
             </div>
             {isDemoMode && (
                 <dl className="mt-3 space-y-1 text-xs text-muted-foreground">
-                    {accounts.map((account) => (
-                        <div key={account.email} className="flex flex-wrap gap-x-2">
-                            <dt className="font-medium text-foreground">{account.label.replace("로 둘러보기", "")}</dt>
-                            <dd className="select-all">{account.email}</dd>
-                        </div>
-                    ))}
                     <div className="flex gap-x-2">
                         <dt className="font-medium text-foreground">비밀번호</dt>
                         <dd className="select-all">{DEMO_ACCOUNTS[0].password}</dd>
                     </div>
-                    <p className="pt-1">비밀번호 재확인 화면에서도 이 비밀번호를 쓰면 돼요.</p>
+                    <p className="pt-1">비밀번호가 필요한 화면에서 이 비밀번호를 쓰면 됩니다.</p>
                 </dl>
             )}
         </div>

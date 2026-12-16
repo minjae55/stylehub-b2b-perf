@@ -1,10 +1,11 @@
 import api from "../../api/axios";
+import { demoProductEditorial } from "./demoProductEditorial";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
   ArrowLeft, ShoppingCart, Truck, Shield, CheckCircle,
   Award, MapPin, Phone, Mail, Plus, Minus, Leaf, RefreshCw,
-  Heart, Users, ShieldCheck, FileText, FolderOpen, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Heart, Users, ShieldCheck, FolderOpen, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
 } from "lucide-react";
 
 const styleHubTheme = {
@@ -142,6 +143,29 @@ interface ProductDetailData {
   }[];
 }
 
+function getDemoProductKey(urls: string[]): string | null {
+  for (const url of urls) {
+    const match = /^\/demo\/products\/((?:top|bottom|dress|outer|knit|bag|shoes|acc)-[1-5])\.jpg(?:[?#].*)?$/.exec(url);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+type GalleryImage = ProductDetailData["options"][number]["images"][number];
+
+function buildProductGallery(images: GalleryImage[]): GalleryImage[] {
+  const unique = images.filter((image, index) =>
+    images.findIndex(item => item.imageUrl === image.imageUrl) === index
+  );
+  const key = getDemoProductKey(unique.map(image => image.imageUrl));
+  const extras = key && demoProductEditorial[key]
+    ? [`/demo/products/${key}-model.jpg`, `/demo/products/${key}-detail.jpg`]
+    : [];
+  return [...unique, ...extras.filter(url => !unique.some(image => image.imageUrl === url)).map((url, index) => ({
+    productImageId: -index - 1, imageUrl: url, sortOrder: 999 + index, isMain: false
+  }))];
+}
+
 export function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -158,7 +182,7 @@ export function ProductDetail() {
   const [folders, setFolders] = useState<Folder[]>(loadFolderData);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
   const [allProducts, setAllProducts] = useState<{productId: number; mainImageUrl: string | null}[]>([]);
-  const [pdfExpanded, setPdfExpanded] = useState(false);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
 
   useEffect(() => {
     api.get("/products").then(res => setAllProducts(res)).catch(() => {});
@@ -170,13 +194,14 @@ export function ProductDetail() {
 
   // 자동 캐러셀 useEffect는 early return보다 반드시 위에 있어야 함 (Hook 개수/순서 일관성 유지)
   const allImagesForEffect = product?.options.flatMap(opt => opt.images).sort((a, b) => a.sortOrder - b.sortOrder) ?? [];
+  const galleryCount = buildProductGallery(allImagesForEffect).length;
   useEffect(() => {
-    if (allImagesForEffect.length <= 1) return;
+    if (galleryCount <= 1) return;
     const timer = setInterval(() => {
-      setSelectedImage(i => (i + 1) % allImagesForEffect.length);
+      setSelectedImage(i => (i + 1) % galleryCount);
     }, 5000);
     return () => clearInterval(timer);
-  }, [allImagesForEffect.length, selectedImage]);
+  }, [galleryCount, selectedImage]);
 
   useEffect(() => {
     if (!id) return;
@@ -270,7 +295,8 @@ export function ProductDetail() {
   const isPaused = product.isActive === false;
 
   const allImages = product.options.flatMap(opt => opt.images).sort((a, b) => a.sortOrder - b.sortOrder);
-  const mainImages = allImages.length > 0 ? allImages : [];
+  const demoKey = getDemoProductKey(allImages.map(image => image.imageUrl));
+  const mainImages = buildProductGallery(allImages);
 
   // 모든 옵션이 구조화된 optionValues를 갖고 있으면 그룹 선택 UI 사용, 아니면 기존 플랫 버튼 방식 폴백
   const hasStructuredOptions = product.options.length > 0 && product.options.every(o => o.optionValues && o.optionValues.length > 0);
@@ -437,9 +463,9 @@ export function ProductDetail() {
           <div className="min-w-0">
             <div className="group relative mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
               {mainImages.length > 0 ? (
-                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} className="aspect-square w-full object-contain p-4 transition-opacity duration-300 sm:p-8" />
+                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} className="block h-auto w-full" />
               ) : (
-                  <div className="flex aspect-square w-full items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
+                  <div className="flex aspect-[4/5] w-full items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
               )}
               {mainImages.length > 1 && (
                   <>
@@ -479,7 +505,7 @@ export function ProductDetail() {
                           aria-label={`${i + 1}번째 상품 이미지 보기`}
                           className={`overflow-hidden rounded-xl border transition-colors ${selectedImage === i ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-400"}`}
                       >
-                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="aspect-square w-full bg-slate-50 object-contain p-1.5" />
+                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="block aspect-square w-full bg-slate-50 object-contain" />
                       </button>
                   ))}
                 </div>
@@ -558,7 +584,7 @@ export function ProductDetail() {
                                         onClick={() => setSelectedValues(prev => ({ ...prev, [name]: value }))}
                                         className={`px-3 py-1.5 text-xs rounded border transition-colors ${
                                             isSelected
-                                        ? "border-blue-700 bg-blue-700 text-white"
+                                        ? "border-[#416fc6] bg-[#416fc6] text-white"
                                                 : exists
                                                     ? "border-slate-200 text-slate-700 hover:border-blue-500 hover:text-blue-700"
                                                     : "cursor-not-allowed border-slate-200 text-slate-400 opacity-40"
@@ -599,7 +625,7 @@ export function ProductDetail() {
                                     onClick={() => setSelectedOptionIdx(i)}
                                     className={`px-3 py-1.5 text-xs rounded border transition-colors ${
                                         selectedOptionIdx === i
-                                            ? "border-blue-700 bg-blue-700 text-white"
+                                            ? "border-[#416fc6] bg-[#416fc6] text-white"
                                             : "border-slate-200 text-slate-700 hover:border-blue-500 hover:text-blue-700"
                                     }`}
                                 >
@@ -666,7 +692,7 @@ export function ProductDetail() {
                           <ShoppingCart size={18} />
                           {isAddingToCart ? "담는 중..." : "장바구니 담기"}
                         </button>
-                        <Link to="/checkout" className="flex min-h-12 items-center justify-center rounded-xl bg-blue-700 py-3.5 font-semibold text-white transition hover:bg-blue-800">
+                        <Link to="/checkout" className="flex min-h-12 items-center justify-center rounded-xl bg-[#416fc6] py-3.5 font-semibold text-white transition hover:bg-[#355ba5]">
                           바로 구매하기
                         </Link>
                       </>
@@ -693,90 +719,101 @@ export function ProductDetail() {
 
         {/* Detail Section */}
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 px-5 py-5 sm:px-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Product information</p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">상품 상세 정보</h2>
+          <div className="border-b border-slate-200 px-5 py-4 sm:px-8">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-950">상품 상세 정보</h2>
           </div>
-          <div className="space-y-9 p-5 sm:p-8">
-
-            {/* 1. 제품 설명 */}
-            {product.description && (
-                <div>
-                  <h3 className="mb-3 font-bold text-slate-900">상품 설명</h3>
-                  <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{product.description}</p>
-                </div>
-            )}
-
-            {/* 2. 상세 설명 자료 (PDF) */}
-            {product.productUrl && (
-                <div>
-                  <button
-                      onClick={() => setPdfExpanded(v => !v)}
-                      className="w-full flex items-center justify-between mb-3 group"
-                  >
-                    <h3 className="flex items-center gap-2 font-bold text-slate-900">
-                      <FileText size={18} className="text-blue-700" />
-                      상세 설명 자료
-                    </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground group-hover:text-primary transition-colors">
-                      {pdfExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {demoKey && demoProductEditorial[demoKey] ? (
+            <div className="mx-auto max-w-[880px]">
+              <section className="px-6 py-10 sm:px-12 sm:py-14">
+                <h3 className="text-2xl font-semibold tracking-tight text-slate-950">상품 소개</h3>
+                {product.description?.trim() && (
+                  <p className="mt-5 max-w-2xl whitespace-pre-line text-base leading-8 text-slate-700">{product.description}</p>
+                )}
+                <p className="mt-4 max-w-2xl text-base leading-8 text-slate-700">
+                  {demoProductEditorial[demoKey]}
+                </p>
+              </section>
+              <img src={`/demo/products/${demoKey}-model.jpg`} alt={`${product.productName} 착용 참고 사진`} className="block h-auto w-full" />
+              <img src={`/demo/products/${demoKey}-detail.jpg`} alt={`${product.productName} 소재와 디자인 확대 참고 사진`} loading="lazy" className="block h-auto w-full" />
+              <section className="px-6 py-10 sm:px-12 sm:py-14">
+                <h3 className="text-2xl font-semibold tracking-tight text-slate-950">소재와 발주 정보</h3>
+                <dl className="mt-6 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+                  {[
+                    { label: "주요 소재", value: product.mainMaterial },
+                    { label: "시즌", value: product.season },
+                    { label: "최소 발주량", value: product.moq != null ? product.moq.toLocaleString() : null },
+                    { label: "납기", value: product.leadTimeDays ? `${product.leadTimeDays}일` : null },
+                    { label: "샘플 제공", value: product.sampleAvailable ? "가능" : "불가" },
+                    { label: "OEM/ODM", value: product.oemAvailable ? "가능" : "불가" },
+                  ].filter(item => item.value).map(({ label, value }) => (
+                    <div key={label} className="flex items-baseline justify-between gap-4 border-b border-slate-200 py-4">
+                      <dt className="text-sm text-slate-500">{label}</dt>
+                      <dd className="text-base font-medium text-slate-900">{value}</dd>
                     </div>
-                  </button>
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50" style={{ height: pdfExpanded ? "800px" : "256px", transition: "height 0.3s" }}>
-                    <iframe
-                        src={`${product.productUrl}#toolbar=0&navpanes=0`}
-                        className="w-full h-full"
-                        style={{ border: "none" }}
-                        title="상세 설명 PDF"
-                    />
+                  ))}
+                </dl>
+                {product.careInstruction && (
+                  <div className="mt-9">
+                    <h4 className="text-lg font-semibold text-slate-900">관리 방법</h4>
+                    <p className="mt-2 whitespace-pre-line text-base leading-8 text-slate-700">{product.careInstruction}</p>
                   </div>
-                  {!pdfExpanded && (
-                      <button
-                          onClick={() => setPdfExpanded(true)}
-                      className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-blue-300 py-2 text-sm text-blue-700 transition-colors hover:bg-blue-50"
-                      >
-                        <ChevronDown size={16} /> 전체 보기
-                      </button>
-                  )}
-                  {pdfExpanded && (
-                      <button
-                          onClick={() => setPdfExpanded(false)}
-                      className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 py-2 text-sm text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
-                      >
-                        <ChevronUp size={16} /> 접기
-                      </button>
-                  )}
-                </div>
-            )}
-
-            {/* 3. 제품 사양 */}
-            <div>
-              <h3 className="mb-4 font-bold text-slate-900">상품 사양</h3>
-              <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-                {[
-                  { label: "주요 소재", value: product.mainMaterial },
-                  { label: "시즌", value: product.season },
-                  { label: "리드타임", value: product.leadTimeDays ? `${product.leadTimeDays}일` : null },
-                  { label: "최소 발주량", value: product.moq.toLocaleString() },
-                  { label: "소재 인증", value: product.materialCert },
-                  { label: "카테고리", value: product.categoryName },
-                ].filter(item => item.value).map(({ label, value }) => (
-                    <div key={label} className="flex gap-4 border-b border-slate-100 py-3 first:pt-0">
-                      <span className="w-28 shrink-0 text-sm text-slate-500">{label}</span>
-                      <span className="text-sm font-medium text-slate-800">{value}</span>
-                    </div>
-                ))}
-              </div>
+                )}
+              </section>
             </div>
-
-            {/* 4. 세탁/관리 방법 */}
-            {product.careInstruction && (
-                <div>
-                  <h3 className="mb-3 font-bold text-slate-900">세탁 및 관리 방법</h3>
-                  <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{product.careInstruction}</p>
-                </div>
+          ) : (
+          <div className="mx-auto max-w-[760px]">
+            {mainImages.filter((image, index, images) =>
+              images.findIndex(item => item.imageUrl === image.imageUrl) === index
+            ).slice(0, detailsExpanded ? undefined : 2).map((image, index) => (
+              <img
+                key={image.imageUrl}
+                src={image.imageUrl}
+                alt={`${product.productName} 상세 사진 ${index + 1}`}
+                loading="lazy"
+                className="block h-auto w-full"
+              />
+            ))}
+            <button
+              type="button"
+              aria-expanded={detailsExpanded}
+              onClick={() => setDetailsExpanded(value => !value)}
+              className="flex w-full items-center justify-center gap-2 border-y border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              {detailsExpanded ? "상품 정보 접기" : "상품 정보 더보기"}
+              {detailsExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+            {detailsExpanded && (
+              <div className="space-y-6 px-5 py-6 sm:px-8">
+                {product.description?.trim() && (
+                  <p className="whitespace-pre-line text-sm leading-7 text-slate-700">{product.description}</p>
+                )}
+                <dl className="divide-y divide-slate-100 border-y border-slate-200 text-sm">
+                  {[
+                    { label: "주요 소재", value: product.mainMaterial },
+                    { label: "시즌", value: product.season },
+                    { label: "최소 발주량", value: product.moq != null ? product.moq.toLocaleString() : null },
+                    { label: "납기", value: product.leadTimeDays ? `${product.leadTimeDays}일` : null },
+                    { label: "샘플 제공", value: product.sampleAvailable ? "가능" : "불가" },
+                    { label: "OEM/ODM", value: product.oemAvailable ? "가능" : "불가" },
+                    { label: "관리 방법", value: product.careInstruction },
+                  ].filter(item => item.value).map(({ label, value }) => (
+                    <div key={label} className="flex gap-5 py-3">
+                      <dt className="w-24 shrink-0 text-slate-500">{label}</dt>
+                      <dd className="whitespace-pre-line text-slate-800">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {product.productUrl && (
+                  <details className="text-sm text-slate-700">
+                    <summary className="cursor-pointer font-medium">첨부 상품 자료</summary>
+                    <iframe src={product.productUrl} title="첨부 상품 자료" className="mt-3 h-[600px] w-full rounded-lg border border-slate-200" />
+                  </details>
+                )}
+              </div>
             )}
-
+          </div>
+          )}
+          <div className="border-t border-slate-200 p-5 sm:p-8">
             {/* 공급업체 정보 */}
             <div>
               <h3 className="mb-4 flex items-center gap-2 font-bold text-slate-900">
