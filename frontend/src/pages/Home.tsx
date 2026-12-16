@@ -3,6 +3,7 @@ import { productThumbnailUrl } from "@/utils/productImage";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router";
 import api from "../api/axios";
+import { useAuthStore } from "@/store/useAuthStore";
 import {
   ChevronRight,
   ArrowRight,
@@ -13,12 +14,12 @@ import {
   Plus,
   X,
   Package,
-  Store,
   MessagesSquare,
-  BadgeCheck,
   MoreHorizontal,
   Loader2,
   RefreshCw,
+  FileText,
+  Handshake,
 } from "lucide-react";
 
 const categories = [
@@ -62,6 +63,8 @@ function saveFolderData(folders: Folder[]) {
 }
 
 export function Home() {
+  const user = useAuthStore((state) => state.user);
+  const isSeller = user?.businessRole === "SELLER";
   const [hoveredProduct, setHoveredProduct] = useState<number | null>(null);
   const [newProducts, setNewProducts] = useState<ProductSummary[]>([]);
   const [popularProducts, setPopularProducts] = useState<ProductSummary[]>([]);
@@ -273,9 +276,9 @@ export function Home() {
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 lg:grid-cols-4">
           {[
             { title: "도매 상품 찾기", description: "MOQ와 단가를 비교해요", to: "/products", Icon: Package },
-            { title: "파트너 플랜", description: "판매사 상위 노출 안내", to: "/partner", Icon: Store },
-            { title: "소싱 요청", description: "원하는 상품을 요청해요", to: "/buyer/sourcing-request", Icon: MessagesSquare },
-            { title: "견적·협의 관리", description: "거래 진행 상황 확인", to: "/negotiations", Icon: BadgeCheck },
+            { title: "소싱 요청", description: isSeller ? "바이어 요청을 확인해요" : "찾는 상품을 요청해요", to: isSeller ? "/seller/sourcing-requests" : "/buyer/sourcing-request", Icon: MessagesSquare },
+            { title: "견적 관리", description: isSeller ? "보낸 견적을 관리해요" : "받은 견적을 확인해요", to: isSeller ? "/seller/quotes" : "/buyer/quotes?status=RECEIVED", Icon: FileText },
+            { title: "협의 관리", description: "거래 조건과 진행 상황을 확인해요", to: "/negotiations", Icon: Handshake },
           ].map(({ title, description, to, Icon }) => <Link key={title} to={to} className="group flex min-h-[74px] items-center gap-3 bg-white px-3 py-3 transition hover:bg-blue-50/60 sm:px-5">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-blue-600 transition group-hover:bg-blue-100"><Icon size={19} strokeWidth={1.8} /></span>
             <span className="min-w-0"><strong className="block text-sm font-bold text-slate-900">{title}</strong><span className="mt-0.5 block text-xs text-slate-500">{description}</span></span><ChevronRight size={15} className="ml-auto shrink-0 text-slate-400 group-hover:text-blue-600" />
