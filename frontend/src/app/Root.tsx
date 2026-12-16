@@ -677,6 +677,12 @@ export function Root() {
                                         <p className="mt-1 truncate text-sm font-semibold text-slate-900">{user?.name ?? "내 정보"}</p>
                                     </div>
                                     <Link to={dashboardPath} onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">대시보드</Link>
+                                    {user?.businessRole === "BUYER" || user?.businessRole === "BOTH" ? (
+                                        <Link to="/buyer/orders" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">주문 내역</Link>
+                                    ) : null}
+                                    {user?.businessRole === "SELLER" ? (
+                                        <Link to="/seller/orders" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">주문 관리</Link>
+                                    ) : null}
                                     <Link to="/mypage" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">내 정보</Link>
                                     <Link to="/support" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">고객센터</Link>
                                     <button onClick={handleLogout} className="block w-full border-t border-slate-100 px-4 py-2.5 text-left text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900">로그아웃</button>
@@ -691,7 +697,7 @@ export function Root() {
                 <Outlet/>
             </main>
 
-            <footer className="mt-16 flex-shrink-0 bg-[#416fc6] text-white">
+            <footer className="mt-16 flex-shrink-0 bg-[#0b1220] text-slate-300">
                 <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8 sm:py-14">
                     <div className="grid gap-10 border-b border-white/20 pb-10 md:grid-cols-[1.1fr_2fr] md:gap-16">
                         <div className="max-w-sm">

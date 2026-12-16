@@ -22,6 +22,8 @@ export const router = createBrowserRouter([{
                     {index: true, Component: Home},
                     {path: "products", lazy: async () => ({ Component: (await import("@/pages/product/AllProducts")).AllProducts })},
                     {path: "cart", lazy: async () => ({ Component: (await import("@/pages/order/Cart")).Cart })},
+                    {path: "orders", lazy: async () => ({ Component: (await import("@/pages/order/OrderHistoryDesignPreview")).OrderHistoryDesignPreview })},
+                    {path: "orders-existing", lazy: async () => ({ Component: (await import("@/pages/order/Orders")).Orders })},
                 ],
             },
             {path: "/preview/auth", Component: Login},
