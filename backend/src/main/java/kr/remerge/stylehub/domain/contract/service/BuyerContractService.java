@@ -5,6 +5,8 @@ import kr.remerge.stylehub.domain.contract.dto.BuyerContractListResponse;
 import kr.remerge.stylehub.domain.contract.dto.BuyerContractPreviewRequest;
 import kr.remerge.stylehub.domain.contract.dto.BuyerContractSignRequest;
 import kr.remerge.stylehub.domain.contract.entity.Contract;
+import kr.remerge.stylehub.domain.order.entity.Order;
+import kr.remerge.stylehub.domain.order.service.ContractOrderService;
 import kr.remerge.stylehub.domain.contract.entity.ContractItem;
 import kr.remerge.stylehub.domain.contract.entity.ContractSignature;
 import kr.remerge.stylehub.domain.contract.enumtype.ContractStatus;
@@ -29,6 +31,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+
+import static java.util.stream.Collectors.toMap;
 
 @Service
 @RequiredArgsConstructor
@@ -47,10 +52,23 @@ public class BuyerContractService {
     private final OrderLogRepository orderLogRepository;
 
     public List<BuyerContractListResponse> getContracts(Integer userId) {
-        return contractRepository
-                .findByQuote_Buyer_UserIdOrderByCreatedAtDesc(userId)
+        List<Contract> contracts = contractRepository.findByQuote_Buyer_UserIdOrderByCreatedAtDesc(userId);
+        if (contracts.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Integer, Order> activeOrderByContractId = orderRepository
+                .findActiveContractOrders(
+                        contracts.stream().map(Contract::getContractId).toList(),
+                        userId,
+                        ContractOrderService.ACTIVE_ORDER_STATUSES
+                )
                 .stream()
-                .map(BuyerContractListResponse::from)
+                .collect(toMap(order -> order.getContract().getContractId(), order -> order, (latest, older) -> latest));
+
+        return contracts.stream()
+                .map(contract -> BuyerContractListResponse.from(
+                        contract, activeOrderByContractId.get(contract.getContractId())))
                 .toList();
     }
 

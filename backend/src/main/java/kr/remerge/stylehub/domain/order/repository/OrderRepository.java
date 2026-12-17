@@ -87,6 +87,20 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             @Param("statuses") List<OrderStatus> statuses
     );
 
+    @Query("""
+    select o from Order o
+    where o.contract.contractId in :contractIds
+      and o.buyer.userId = :buyerId
+      and o.isSample = false
+      and o.status in :statuses
+    order by o.createdAt desc
+    """)
+    List<Order> findActiveContractOrders(
+            @Param("contractIds") Collection<Integer> contractIds,
+            @Param("buyerId") Integer buyerId,
+            @Param("statuses") List<OrderStatus> statuses
+    );
+
     // 결제 승인 전후로 주문 행을 잠가 자동 취소와 겹치지 않게 한다
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM Order o WHERE o.orderNo IN :orderNos AND o.buyer.userId = :buyerId ORDER BY o.orderId")
