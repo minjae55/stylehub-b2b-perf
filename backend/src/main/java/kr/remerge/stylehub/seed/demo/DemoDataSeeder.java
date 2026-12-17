@@ -541,7 +541,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             for (int b = 0; b < need.brands().size(); b++) {
                 Seller seller = sellers.get(need.brands().get(b));
                 long unitPrice = need.unitPrice() + (b * 1500L);
-                long subtotal = unitPrice * need.quantity();
+                long subtotal = unitPrice * need.quantity() + unitPrice * SAMPLE_QUANTITY;
                 int leadTimeDays = 7 + b * 3;
                 LocalDateTime now = LocalDateTime.now();
                 Quote quote = quoteRepository.save(Quote.builder()
@@ -571,9 +571,18 @@ public class DemoDataSeeder implements CommandLineRunner {
                         .optionSummary(QUOTE_OPTION_SUMMARY)
                         .quantity(need.quantity())
                         .unitPrice(unitPrice)
-                        .totalPrice(subtotal)
+                        .totalPrice(unitPrice * need.quantity())
                         .createdAt(now)
                         .isSample(false)
+                        .build());
+                quoteItemRepository.save(QuoteItem.builder()
+                        .quote(quote)
+                        .optionSummary(SAMPLE_OPTION_SUMMARY)
+                        .quantity(SAMPLE_QUANTITY)
+                        .unitPrice(unitPrice)
+                        .totalPrice(unitPrice * SAMPLE_QUANTITY)
+                        .createdAt(now)
+                        .isSample(true)
                         .build());
                 sourcingSupplierRepository.save(SourcingSupplier.builder()
                         .sourcingRequest(request)
@@ -591,6 +600,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     private static final String QUOTE_OPTION_SUMMARY = "색상: 블랙 / 사이즈: 혼합";
+    private static final String SAMPLE_OPTION_SUMMARY = "샘플: 블랙 / M";
+    private static final int SAMPLE_QUANTITY = 1;
 
     // NegotiationService의 협의 생성·응답·수락·거절과 같은 순서로 상태를 바꾼다
     private void createNegotiation(DemoQuote demoQuote, NegotiationStage stage) {
@@ -629,7 +640,10 @@ public class DemoDataSeeder implements CommandLineRunner {
                 quote.getShippingFee(),
                 LocalDateTime.now().plusDays(14),
                 sellerMemo,
-                List.of(new QuoteReviseItem(QUOTE_OPTION_SUMMARY, demoQuote.quantity(), revisedUnitPrice, false))
+                List.of(
+                        new QuoteReviseItem(QUOTE_OPTION_SUMMARY, demoQuote.quantity(), revisedUnitPrice, false),
+                        new QuoteReviseItem(SAMPLE_OPTION_SUMMARY, SAMPLE_QUANTITY, demoQuote.unitPrice(), true)
+                )
         );
         quoteRepository.save(quote);
         request.respondWithQuote(revisedQuote, sellerMemo);

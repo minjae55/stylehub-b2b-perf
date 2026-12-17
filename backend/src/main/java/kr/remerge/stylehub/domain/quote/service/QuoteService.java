@@ -111,6 +111,12 @@ public class QuoteService {
             List<QuoteReviseItem> items
     ) {
 
+        boolean sampleAvailable = "AVAILABLE".equals(original.getSampleAvailable());
+        boolean hasSampleItem = items.stream().anyMatch(item -> Boolean.TRUE.equals(item.sample()));
+        if (sampleAvailable != hasSampleItem) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
         LocalDateTime now = LocalDateTime.now();
 
         long subtotalAmount = items.stream()
@@ -362,8 +368,7 @@ public class QuoteService {
             }
         }
 
-        if (!Boolean.TRUE.equals(request.sampleAvailable())
-                && hasSampleItem) {
+        if (Boolean.TRUE.equals(request.sampleAvailable()) != hasSampleItem) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
 
