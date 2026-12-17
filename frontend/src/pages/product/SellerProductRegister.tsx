@@ -164,11 +164,16 @@ function ToggleChip({ label, selected, onToggle }: { label: string; selected: bo
   );
 }
 
-function SectionTitle({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+function SectionTitle({ icon, children, interactive = false, summary }: { icon: React.ReactNode; children: React.ReactNode; interactive?: boolean; summary?: string }) {
   return (
-      <h2 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-        <span className="text-primary">{icon}</span>{children}
-      </h2>
+      <summary
+          onClick={(event) => { if (!interactive) event.preventDefault(); }}
+          className={`list-none w-full text-sm font-semibold text-foreground flex items-center gap-2 ${interactive ? "cursor-pointer group-open:mb-4 after:ml-auto after:text-slate-400 after:content-['⌄'] group-open:after:content-['⌃']" : "mb-4 cursor-default"}`}
+      >
+        <span className="text-primary shrink-0">{icon}</span>
+        <span className="shrink-0">{children}</span>
+        {interactive && summary && <span className="ml-auto mr-3 min-w-0 truncate text-xs font-normal text-slate-500">{summary}</span>}
+      </summary>
   );
 }
 
@@ -471,6 +476,8 @@ export function SellerProductRegister() {
   const isEdit = !!id;
 
   const [submitted, setSubmitted] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewImageIndex, setPreviewImageIndex] = useState(0);
   const [loadingDetail, setLoadingDetail] = useState(isEdit);
   const [brands, setBrands] = useState<{ brandId: number; brandName: string }[]>([]);
   const [selectedBrandId, setSelectedBrandId] = useState<number | null>(null);
@@ -666,6 +673,28 @@ export function SellerProductRegister() {
 
   const currentSubList = form.mainCategory ? (subCategoryMap[form.mainCategory] ?? []) : [];
   const currentSubTypes = form.subCategory ? (subTypes[form.subCategory] ?? []) : [];
+  const selectedBrandName = brands.find((brand) => brand.brandId === selectedBrandId)?.brandName;
+  const previewImages = [...productImages].sort((a, b) => Number(b.isMain) - Number(a.isMain));
+  const optionStockTotal = combinations.reduce((total, combo) => {
+    const value = Number.parseInt(combinationInputs[comboKey(combo)]?.stockQuantity ?? "0", 10);
+    return total + (Number.isFinite(value) ? value : 0);
+  }, 0);
+  const supplyOptionsSummary = [
+    form.oemAvailable && "OEM/ODM",
+    form.sampleAvailable && "샘플",
+    form.whiteLabel && "화이트라벨",
+  ].filter(Boolean).join(" · ");
+  const editSectionSummaries = {
+    images: productImages.length ? `대표 이미지 포함 ${productImages.length}장` : "이미지 추가 필요",
+    category: form.mainCategory && form.subCategory ? `${form.mainCategory} · ${form.subCategory}` : "분류 선택 필요",
+    information: [form.productName || "상품명 입력 필요", selectedBrandName, selectedSeasons.join("/")].filter(Boolean).join(" · "),
+    options: combinations.length ? `${combinations.length}개 조합 · 총 재고 ${optionStockTotal.toLocaleString()}개` : "옵션 설정 필요",
+    details: [form.mainMaterial, form.description].filter(Boolean).join(" · ").slice(0, 70) || "소재와 상품 소개 입력 필요",
+    certifications: selectedCerts.length ? selectedCerts.join(" · ") : "등록된 인증 없음",
+    terms: [form.unitPrice ? `${Number(form.unitPrice).toLocaleString()}원` : "단가 미입력", form.moq ? `최소 ${form.moq}개` : "MOQ 미입력", form.leadTime ? `준비 ${form.leadTime}일` : "납기 미입력"].join(" · "),
+    supply: supplyOptionsSummary || "선택된 공급 옵션 없음",
+    returns: form.returnPolicy.trim() || detailPdfName || "반품 안내 없음",
+  };
 
   const addCustomSize = () => {
     const trimmed = customSizeInput.trim();
@@ -953,6 +982,100 @@ export function SellerProductRegister() {
     );
   }
 
+  if (showPreview) {
+    const formattedPrice = Number(form.unitPrice || 0).toLocaleString();
+    const formattedMoq = form.moq ? Number(form.moq).toLocaleString() : "미입력";
+    const previewOptionGroups = labelGroups.filter((group) => group.name.trim() && group.values.some((value) => value.trim()));
+
+    return (
+        <div className="min-h-screen bg-[#f4f7fb] pb-24" style={styleHubTheme}>
+          <header className="border-b border-slate-200 bg-white px-5 py-4">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+              <div className="text-lg font-black tracking-tight text-slate-950">Style<span className="text-blue-600">Hub</span></div>
+              <span className="rounded-md bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">등록 전 미리보기</span>
+            </div>
+          </header>
+          <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+            <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-slate-700">
+              구매자에게 보일 상품 상세 화면입니다. 입력 내용과 이미지가 잘 표시되는지 확인해 주세요.
+            </div>
+            <div className="grid items-start gap-7 lg:grid-cols-2">
+              <section className="lg:sticky lg:top-5">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  {previewImages.length > 0 ? (
+                    <img src={previewImages[previewImageIndex]?.previewUrl ?? previewImages[0].previewUrl} alt={`${form.productName || "상품"} 미리보기`} className="aspect-[4/4.6] w-full object-cover" />
+                  ) : (
+                    <div className="grid aspect-[4/4.6] place-items-center bg-slate-100 text-sm text-slate-400">상품 이미지를 등록하면 여기에 보여요</div>
+                  )}
+                </div>
+                {previewImages.length > 1 && (
+                  <div className="mt-3 flex gap-2 overflow-x-auto">
+                    {previewImages.map((image, index) => (
+                      <button key={`${image.previewUrl}-${index}`} type="button" onClick={() => setPreviewImageIndex(index)} className={`h-[76px] w-[66px] shrink-0 overflow-hidden rounded-lg border-2 ${previewImageIndex === index ? "border-blue-600" : "border-slate-200"}`}>
+                        <img src={image.previewUrl} alt={`상품 이미지 ${index + 1}`} className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+              <section>
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {form.sampleAvailable && <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">샘플 제공</span>}
+                  {form.oemAvailable && <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">OEM/ODM 가능</span>}
+                  {form.whiteLabel && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">화이트라벨</span>}
+                  {selectedCerts.map((cert) => <span key={cert} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{cert}</span>)}
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{form.productName || "상품명 입력 후 표시"}</h1>
+                {form.engName && <p className="mt-1 text-sm text-slate-500">{form.engName}</p>}
+                <p className="mt-2 text-sm text-slate-500">{[selectedBrandName, form.mainCategory, form.subCategory, selectedSeasons.join(", ")].filter(Boolean).join(" · ") || "브랜드 · 카테고리 · 시즌"}</p>
+
+                <div className="mt-6 rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/70 p-5 shadow-sm sm:p-6">
+                  <div className="text-3xl font-bold tracking-tight text-slate-950">₩{formattedPrice}<span className="ml-2 text-sm font-medium text-slate-500">도매 단가</span></div>
+                  <p className="mt-1 text-sm text-slate-500">최소 주문 수량 <b className="text-slate-800">{formattedMoq}</b></p>
+                  {previewOptionGroups.map((group) => (
+                    <div key={group.id} className="mt-5">
+                      <h2 className="mb-2 text-sm font-semibold text-slate-800">{group.name}</h2>
+                      <div className="flex flex-wrap gap-2">
+                        {group.values.filter((value) => value.trim()).map((value) => <span key={value} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">{value}</span>)}
+                      </div>
+                    </div>
+                  ))}
+                  {combinations.length > 0 && <p className="mt-4 text-xs text-slate-500">옵션 조합 {combinations.length}개 · 전체 재고 {optionStockTotal.toLocaleString()}개</p>}
+                  <div className="mt-5 border-t border-slate-200 pt-4 text-right text-sm text-slate-500">준비 기간 <b className="ml-2 text-slate-800">{form.leadTime ? `${form.leadTime}일` : "별도 문의"}</b></div>
+                </div>
+              </section>
+            </div>
+
+            <section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <h2 className="border-b border-slate-200 px-5 py-4 text-lg font-semibold text-slate-950">상품 상세 정보</h2>
+              <div className="mx-auto max-w-3xl px-6 py-9 sm:px-10">
+                <h3 className="text-xl font-semibold text-slate-950">상품 소개</h3>
+                <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-700">{form.description || "상품 소개를 입력하면 여기에 표시됩니다."}</p>
+                <dl className="mt-7 divide-y divide-slate-100 border-y border-slate-200 text-sm">
+                  {[
+                    ["주요 소재", form.mainMaterial], ["시즌", selectedSeasons.join(", ")],
+                    ["최소 발주량", form.moq ? `${formattedMoq}개` : ""], ["납기", form.leadTime ? `${form.leadTime}일` : ""],
+                    ["샘플 제공", form.sampleAvailable ? "가능" : "불가"], ["OEM/ODM", form.oemAvailable ? "가능" : "불가"],
+                    ["관리 방법", form.careInstruction],
+                  ].filter(([, value]) => value).map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-4 py-3"><dt className="text-slate-500">{label}</dt><dd className="text-right text-slate-800">{value}</dd></div>
+                  ))}
+                </dl>
+                {form.returnPolicy && <div className="mt-6"><h3 className="font-semibold text-slate-900">반품 정책</h3><p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{form.returnPolicy}</p></div>}
+                {detailPdfName && <p className="mt-5 text-sm text-blue-700">첨부 자료 · {detailPdfName}</p>}
+              </div>
+            </section>
+          </main>
+          <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-6px_20px_rgba(35,49,74,0.06)] backdrop-blur">
+            <div className="mx-auto flex max-w-6xl items-center justify-end gap-2 sm:gap-3">
+              <button type="button" onClick={() => setShowPreview(false)} className="rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700">수정으로 돌아가기</button>
+              <button type="button" onClick={handleRegisterSubmit} className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">{isEdit ? "이 내용으로 수정 완료" : "이 내용으로 상품 등록"}</button>
+            </div>
+          </footer>
+        </div>
+    );
+  }
+
   return (
       <div className="min-h-screen bg-[#f4f7fb] px-4 py-8" style={styleHubTheme}>
         <div className="mx-auto max-w-[1040px]">
@@ -994,8 +1117,8 @@ export function SellerProductRegister() {
         <div className="space-y-5">
 
           {/* 1. 이미지 업로드 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<Image size={17} />}>제품 이미지 업로드</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "images" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.images} icon={<Image size={17} />}>제품 이미지 업로드</SectionTitle>
             <input ref={imageInputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => handleImageFiles(e.target.files)} />
             <div
                 className={`bg-muted/30 border-2 border-dashed rounded-lg p-8 text-center transition-colors ${productImages.length < 8 ? "hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed"} border-border`}
@@ -1060,11 +1183,11 @@ export function SellerProductRegister() {
               <AlertCircle size={14} className="mt-0.5 flex-shrink-0" />
               ★ 버튼으로 대표 이미지를 직접 선택할 수 있습니다. 착장 컷 + 플랫레이 컷 혼용 권장 (1000×1000px 이상)
             </div>
-          </div>
+          </details>
 
           {/* 2. 카테고리 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<LayoutGrid size={17} />}>카테고리</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "category" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.category} icon={<LayoutGrid size={17} />}>카테고리</SectionTitle>
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">대분류 <span className="text-red-500">*</span></label>
@@ -1095,11 +1218,11 @@ export function SellerProductRegister() {
                   </div>
                 </div>
             )}
-          </div>
+          </details>
 
           {/* 3. 기본 제품 정보 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<Tag size={17} />}>기본 제품 정보</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "information" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.information} icon={<Tag size={17} />}>기본 제품 정보</SectionTitle>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className="block text-sm font-medium text-foreground mb-1.5">제품명 (한국어) <span className="text-red-500">*</span></label>
@@ -1130,11 +1253,11 @@ export function SellerProductRegister() {
                 </div>
               </div>
             </div>
-          </div>
+          </details>
 
           {/* 6. 상품 옵션 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<Palette size={17} />}>상품 옵션</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "options" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.options} icon={<Palette size={17} />}>상품 옵션</SectionTitle>
             <p className="text-xs text-muted-foreground mb-4">
               색상, 패턴 등 옵션 라벨과 값을 입력하면 가능한 모든 조합이 아래에 자동으로 생성됩니다. 각 조합마다 재고를 개별로 입력해야 상세페이지에서 해당 조합이 판매 가능으로 표시됩니다.
             </p>
@@ -1307,11 +1430,11 @@ export function SellerProductRegister() {
                   </div>
               )}
             </div>
-          </div>
+          </details>
 
           {/* 7. 제품 상세 설명 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<FileText size={17} />}>제품 상세 설명</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "details" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.details} icon={<FileText size={17} />}>제품 상세 설명</SectionTitle>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">주요 소재 <span className="text-red-500">*</span></label>
@@ -1352,11 +1475,11 @@ export function SellerProductRegister() {
                 )}
               </div>
             </div>
-          </div>
+          </details>
 
           {/* 7-1. 보유 인증 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<Award size={17} />}>보유 인증 / 컴플라이언스</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "certifications" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.certifications} icon={<Award size={17} />}>보유 인증 / 컴플라이언스</SectionTitle>
             <div className="space-y-4">
               {certGroups.map((group) => (
                   <div key={group.label}>
@@ -1408,11 +1531,11 @@ export function SellerProductRegister() {
                   </ul>
                 </div>
             )}
-          </div>
+          </details>
 
           {/* 8. 거래 조건 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<Store size={17} />}>거래 조건 및 재고 관리</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "terms" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.terms} icon={<Store size={17} />}>거래 조건 및 재고 관리</SectionTitle>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">최소 발주량 (MOQ) <span className="text-red-500">*</span></label>
@@ -1476,11 +1599,11 @@ export function SellerProductRegister() {
                 </div>
               </div>
             </div>
-          </div>
+          </details>
 
           {/* 9. 공급 옵션 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<Settings size={17} />}>공급 옵션</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "supply" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.supply} icon={<Settings size={17} />}>공급 옵션</SectionTitle>
             <div className="flex gap-4">
               {[
                 { field: "oemAvailable", label: "OEM/ODM 가능", desc: "바이어 브랜드로 생산 가능" },
@@ -1496,11 +1619,11 @@ export function SellerProductRegister() {
                   </label>
               ))}
             </div>
-          </div>
+          </details>
 
           {/* 10. 반품 정책 */}
-          <div className="bg-white border border-border rounded-lg p-6">
-            <SectionTitle icon={<RotateCcw size={17} />}>반품 정책</SectionTitle>
+          <details name={isEdit ? "product-edit-sections" : undefined} open={!isEdit || "returns" === "images"} className="group bg-white border border-border rounded-lg p-6">
+            <SectionTitle interactive={isEdit} summary={editSectionSummaries.returns} icon={<RotateCcw size={17} />}>반품 정책</SectionTitle>
             <textarea
                 value={form.returnPolicy}
                 onChange={(e) => update("returnPolicy", e.target.value)}
@@ -1508,7 +1631,7 @@ export function SellerProductRegister() {
                 placeholder="예: 단순 변심에 의한 반품은 상품 수령 후 7일 이내 가능하며, 왕복 배송비는 바이어 부담입니다. 불량/오배송의 경우 전액 셀러 부담으로 처리합니다."
                 className="w-full border border-border rounded px-3 py-2.5 text-sm outline-none focus:border-primary resize-none transition-colors"
             />
-          </div>
+          </details>
 
           {/* 하단 버튼 */}
           <div className="flex items-center justify-between pb-4">
@@ -1516,8 +1639,8 @@ export function SellerProductRegister() {
             <div className="flex gap-3">
               <button type="button" className="border border-primary text-primary hover:bg-secondary px-6 py-3 rounded text-sm font-semibold transition-colors">임시저장
               </button>
-              <button type="button" onClick={handleRegisterSubmit} className="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded text-sm font-semibold transition-colors flex items-center gap-2">
-                <Shirt size={16} /> {isEdit ? "수정 완료" : "제품 등록 신청"}
+              <button type="button" onClick={() => { setPreviewImageIndex(0); setShowPreview(true); }} className="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded text-sm font-semibold transition-colors flex items-center gap-2">
+                {isEdit ? "수정 미리보기" : "상품 미리보기"}
               </button>
             </div>
           </div>
