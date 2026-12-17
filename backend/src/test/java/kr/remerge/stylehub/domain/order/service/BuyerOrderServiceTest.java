@@ -41,6 +41,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
+import kr.remerge.stylehub.domain.order.dto.buyer.BuyerOrderListResponse;
+import kr.remerge.stylehub.domain.order.enumtype.OrderType;
+import kr.remerge.stylehub.domain.quote.entity.Quote;
+import kr.remerge.stylehub.domain.contract.enumtype.ContractStatus;
+import java.util.Set;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class BuyerOrderServiceTest {
@@ -318,5 +327,55 @@ class BuyerOrderServiceTest {
         assertThatThrownBy(() -> buyerOrderService.createOrder(10, request))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ADDRESS_NOT_FOUND);
+    }
+
+    // ===== geyBuyerOrderList: 판매사명 공개 =====
+
+    @Test
+    void geyBuyerOrderList_일반주문과_소싱본주문은_판매사명을_공개하고_계약조회를_하지_않는다() {
+        Order normal = listOrder(1, OrderType.NORMAL, false, null);
+        Order normalSample = listOrder(2, OrderType.NORMAL, true, null);
+        Order sourcingMain = listOrder(3, OrderType.CUSTOM, false, 70);
+        givenOrders(normal, normalSample, sourcingMain);
+
+        List<BuyerOrderListResponse> result = buyerOrderService.geyBuyerOrderList(10);
+
+        assertThat(result).extracting(BuyerOrderListResponse::sellerCompanyName)
+                .containsExactly("셀러회사", "셀러회사", "셀러회사");
+        verifyNoInteractions(contractRepository);
+    }
+
+    @Test
+    void geyBuyerOrderList_소싱샘플주문은_최신계약이_체결된_견적만_공개하고_계약은_한번에_조회한다() {
+        Order contracted = listOrder(1, OrderType.CUSTOM, true, 70);
+        Order notContracted = listOrder(2, OrderType.CUSTOM, true, 71);
+        givenOrders(contracted, notContracted);
+        given(contractRepository.findQuoteIdsWhoseLatestContractIs(List.of(70, 71), ContractStatus.COMPLETED))
+                .willReturn(Set.of(70));
+
+        List<BuyerOrderListResponse> result = buyerOrderService.geyBuyerOrderList(10);
+
+        assertThat(result).extracting(BuyerOrderListResponse::sellerCompanyName)
+                .containsExactly("셀러회사", null);
+        verify(contractRepository).findQuoteIdsWhoseLatestContractIs(any(), any());
+    }
+
+    private void givenOrders(Order... orders) {
+        given(orderRepository.findByBuyer_UserIdOrderByCreatedAtDesc(10)).willReturn(List.of(orders));
+        given(orderItemRepository.findByOrder_OrderIdInOrderByOrderItemIdAsc(any())).willReturn(List.of());
+    }
+
+    private Order listOrder(int orderId, OrderType type, boolean sample, Integer quoteId) {
+        Order order = mock(Order.class);
+        lenient().when(order.getOrderId()).thenReturn(orderId);
+        lenient().when(order.getOrderType()).thenReturn(type);
+        lenient().when(order.getIsSample()).thenReturn(sample);
+        lenient().when(order.getSellerCompanyName()).thenReturn("셀러회사");
+        if (quoteId != null) {
+            Quote quote = mock(Quote.class);
+            lenient().when(quote.getQuoteId()).thenReturn(quoteId);
+            lenient().when(order.getQuote()).thenReturn(quote);
+        }
+        return order;
     }
 }
