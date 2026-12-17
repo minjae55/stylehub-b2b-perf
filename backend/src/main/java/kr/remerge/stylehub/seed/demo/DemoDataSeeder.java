@@ -20,10 +20,13 @@ import kr.remerge.stylehub.domain.negotiation.repository.NegotiationRequestRepos
 import kr.remerge.stylehub.domain.negotiation.repository.NegotiationRepository;
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.entity.OrderItem;
+import kr.remerge.stylehub.domain.order.entity.OrderLog;
+import kr.remerge.stylehub.domain.order.enumtype.OrderLogMemo;
 import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 import kr.remerge.stylehub.domain.order.enumtype.OrderType;
 import kr.remerge.stylehub.domain.order.enumtype.PaymentMethod;
 import kr.remerge.stylehub.domain.order.repository.OrderItemRepository;
+import kr.remerge.stylehub.domain.order.repository.OrderLogRepository;
 import kr.remerge.stylehub.domain.order.repository.OrderRepository;
 import kr.remerge.stylehub.domain.product.entity.Product;
 import kr.remerge.stylehub.domain.product.entity.ProductImage;
@@ -40,6 +43,10 @@ import kr.remerge.stylehub.domain.quote.entity.QuoteItem;
 import kr.remerge.stylehub.domain.quote.repository.QuoteItemRepository;
 import kr.remerge.stylehub.domain.quote.repository.QuoteRepository;
 import kr.remerge.stylehub.domain.quote.service.QuoteService;
+import kr.remerge.stylehub.domain.contract.entity.Contract;
+import kr.remerge.stylehub.domain.contract.entity.ContractItem;
+import kr.remerge.stylehub.domain.contract.repository.ContractItemRepository;
+import kr.remerge.stylehub.domain.contract.repository.ContractRepository;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingSupplier;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingStatus;
@@ -93,6 +100,9 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final ProductImageRepository productImageRepository;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final OrderLogRepository orderLogRepository;
+    private final ContractRepository contractRepository;
+    private final ContractItemRepository contractItemRepository;
     private final CartRepository cartRepository;
     private final SourcingRequestRepository sourcingRequestRepository;
     private final SourcingSupplierRepository sourcingSupplierRepository;
@@ -128,7 +138,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         List<Buyer> buyers = createBuyers(password);
         List<SeededProduct> products = createProducts(categories, sellers);
 
-        createOrders(buyers, products);
+        createOrders(buyers, products, sellers.get(DEMO_SELLER_BRAND).company());
         createCart(buyers.get(0), products);
         createTrades(buyers.get(0), sellers, categories);
 
@@ -346,7 +356,9 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     // 데모 구매자 주문 8건, 다른 바이어 주문 4건. 같은 판매사 상품끼리 한 주문으로 묶는다.
-    private void createOrders(List<Buyer> buyers, List<SeededProduct> products) {
+    private static final String DEMO_SELLER_BRAND = "ATELIER ROWEN";
+
+    private void createOrders(List<Buyer> buyers, List<SeededProduct> products, Company demoSellerCompany) {
         List<OrderStatus> statuses = List.of(
                 OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.SHIPPED, OrderStatus.DELIVERED,
                 OrderStatus.COMPLETED, OrderStatus.COMPLETED, OrderStatus.SHIPPED, OrderStatus.CONFIRMED
@@ -358,6 +370,14 @@ public class DemoDataSeeder implements CommandLineRunner {
         for (int i = 0; i < 4; i++) {
             Buyer buyer = buyers.get(1 + i % 2);
             createOrder(buyer, products, i * 41 + 7, statuses.get(i), orderSeq++);
+        }
+        int demoSellerProduct = IntStream.range(0, products.size())
+                .filter(i -> products.get(i).product().getCompany().getCompanyId().equals(demoSellerCompany.getCompanyId()))
+                .findFirst()
+                .orElseThrow();
+        List<OrderStatus> demoSellerStatuses = List.of(OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.SHIPPED);
+        for (int i = 0; i < demoSellerStatuses.size(); i++) {
+            createOrder(buyers.get(1 + i % 2), products, demoSellerProduct, demoSellerStatuses.get(i), orderSeq++);
         }
     }
 
@@ -478,11 +498,13 @@ public class DemoDataSeeder implements CommandLineRunner {
     record NegotiationPlan(int quoteIndex, NegotiationStage stage) {
     }
 
+    static final int BUYER_SIGN_PENDING_QUOTE_INDEX = 9;
+
     // 데모 판매자(ATELIER ROWEN) 견적은 0, 9번. 0번은 판매자가 응답할 차례, 4번은 구매자가 수락·거절할 차례다
     static final List<NegotiationPlan> NEGOTIATION_PLANS = List.of(
             new NegotiationPlan(0, NegotiationStage.REQUESTED),
             new NegotiationPlan(4, NegotiationStage.RESPONDED),
-            new NegotiationPlan(9, NegotiationStage.RESPONDED),
+            new NegotiationPlan(9, NegotiationStage.AGREED),
             new NegotiationPlan(2, NegotiationStage.AGREED),
             new NegotiationPlan(6, NegotiationStage.CLOSED),
             new NegotiationPlan(11, NegotiationStage.REQUESTED)
@@ -507,7 +529,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     private void createTrades(Buyer buyer, Map<String, Seller> sellers, Map<String, Category> categories) {
-        Seller demoSeller = sellers.get("ATELIER ROWEN");
+        Seller demoSeller = sellers.get(DEMO_SELLER_BRAND);
         int sourcingSeq = 1;
         int quoteSeq = 1;
         List<DemoQuote> quotes = new ArrayList<>();
@@ -596,7 +618,87 @@ public class DemoDataSeeder implements CommandLineRunner {
             }
         }
 
-        NEGOTIATION_PLANS.forEach(plan -> createNegotiation(quotes.get(plan.quoteIndex()), plan.stage()));
+        int contractSeq = 1;
+        for (NegotiationPlan plan : NEGOTIATION_PLANS) {
+            DemoQuote demoQuote = quotes.get(plan.quoteIndex());
+            Quote agreedQuote = createNegotiation(demoQuote, plan.stage());
+            if (agreedQuote != null) {
+                boolean buyerSigned = plan.quoteIndex() != BUYER_SIGN_PENDING_QUOTE_INDEX;
+                createContract(agreedQuote, demoQuote.quote().getSourcingRequest(), buyer, buyerSigned, contractSeq++);
+            }
+        }
+    }
+
+    private void createContract(Quote quote, SourcingRequest request, Buyer buyer, boolean buyerSigned, int seq) {
+        List<QuoteItem> items = quoteItemRepository.findByQuote_QuoteId(quote.getQuoteId()).stream()
+                .filter(item -> !Boolean.TRUE.equals(item.getIsSample()))
+                .toList();
+        long contractAmount = items.stream().mapToLong(QuoteItem::getTotalPrice).sum() + quote.getShippingFee();
+        Contract contract = Contract.createDraftFromQuote(
+                quote,
+                String.format("DEMO-CT-%03d", seq),
+                quote.getProductName() + " 생산 계약",
+                contractAmount,
+                LocalDate.now().plusDays(quote.getLeadTimeDays() + 14L),
+                "계약 체결 후 전액 선결제",
+                "불량품은 수령 후 7일 안에 같은 수량으로 교환",
+                null
+        );
+        contract.sellerSign();
+        if (buyerSigned) {
+            contract.buyerSign();
+            contract.complete();
+        }
+        contractRepository.save(contract);
+        List<ContractItem> contractItems = contractItemRepository.saveAll(items.stream()
+                .map(item -> new ContractItem(contract, null, null, quote.getProductName(),
+                        item.getOptionSummary(), quote.getMaterial(), item.getQuantity(), item.getUnitPrice()))
+                .toList());
+        request.trade();
+        sourcingRequestRepository.save(request);
+        if (buyerSigned) {
+            createContractOrder(contract, contractItems, buyer, seq);
+        }
+    }
+
+    private void createContractOrder(Contract contract, List<ContractItem> contractItems, Buyer buyer, int seq) {
+        Company sellerCompany = contract.getCompany();
+        Order order = orderRepository.save(Order.builder()
+                .orderNo(String.format("DEMO-C%03d", seq))
+                .buyer(buyer.user())
+                .sellerCompany(sellerCompany)
+                .contract(contract)
+                .quote(contract.getQuote())
+                .orderType(OrderType.CUSTOM)
+                .status(OrderStatus.CONFIRMED)
+                .sellerCompanyName(contract.getSellerCompanyName())
+                .isSample(false)
+                .subtotalAmount(contract.getContractAmount() - contract.getShippingFee())
+                .shippingFee(contract.getShippingFee())
+                .totalAmount(contract.getContractAmount())
+                .paymentMethod(PaymentMethod.CORP_CARD)
+                .receiverName(buyer.user().getName())
+                .receiverPhone(buyer.user().getPhone())
+                .receiverZipcode(buyer.address().getZipcode())
+                .receiverAddress(buyer.address().getAddress())
+                .receiverAddressDetail(buyer.address().getAddressDetail())
+                .senderName(sellerCompany.getName())
+                .build());
+        orderItemRepository.saveAll(contractItems.stream()
+                .map(item -> OrderItem.builder()
+                        .order(order)
+                        .assignedUser(contract.getQuote().getSeller())
+                        .productName(item.getProductName())
+                        .optionSummary(item.getOptionSummary())
+                        .quantity(item.getQuantity())
+                        .unitPrice(item.getUnitPrice())
+                        .totalPrice(item.getTotalPrice())
+                        .build())
+                .toList());
+        orderLogRepository.saveAll(List.of(
+                OrderLog.createStatusLog(order, null, OrderStatus.PENDING, buyer.user(), OrderLogMemo.ORDER_CREATED),
+                OrderLog.createStatusLog(order, OrderStatus.PENDING, OrderStatus.CONFIRMED, buyer.user(), OrderLogMemo.PAYMENT_CONFIRMED)
+        ));
     }
 
     private static final String QUOTE_OPTION_SUMMARY = "색상: 블랙 / 사이즈: 혼합";
@@ -604,7 +706,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private static final int SAMPLE_QUANTITY = 1;
 
     // NegotiationService의 협의 생성·응답·수락·거절과 같은 순서로 상태를 바꾼다
-    private void createNegotiation(DemoQuote demoQuote, NegotiationStage stage) {
+    private Quote createNegotiation(DemoQuote demoQuote, NegotiationStage stage) {
         Quote quote = demoQuote.quote();
         Negotiation negotiation = negotiationRepository.save(new Negotiation(
                 "QUOTE",
@@ -628,7 +730,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         quote.changeStatus(QuoteStatusCode.NEGOTIATING);
         quoteRepository.save(quote);
         if (stage == NegotiationStage.REQUESTED) {
-            return;
+            return null;
         }
 
         long revisedUnitPrice = revisedUnitPrice(demoQuote.unitPrice(), desiredUnitPrice);
@@ -659,6 +761,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
         negotiationRequestRepository.save(request);
         negotiationRepository.save(negotiation);
+        return stage == NegotiationStage.AGREED ? revisedQuote : null;
     }
 
     // 견적 단가와 희망 단가의 중간을 500원 단위로 내린다
