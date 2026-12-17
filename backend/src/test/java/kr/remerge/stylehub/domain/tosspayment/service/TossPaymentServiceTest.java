@@ -22,6 +22,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import java.util.concurrent.TimeoutException;
 
 @ExtendWith(MockitoExtension.class)
 class TossPaymentServiceTest {
@@ -96,6 +99,26 @@ class TossPaymentServiceTest {
         assertError(ErrorCode.PAYMENT_GATEWAY_UNAVAILABLE);
         verify(paymentRecorder).abort(PAYMENT_KEY);
         verify(paymentRecorder, never()).complete(any(), any());
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void confirmPayment_토스_응답_없음은_스택_트레이스_없이_한_줄로_남긴다(CapturedOutput output) {
+        given(paymentRecorder.prepare(BUYER_ID, request)).willReturn(PaymentAttempt.newPayment());
+        given(paymentConfirmGuard.confirm(request)).willReturn(ConfirmOutcome.unknown(new TimeoutException("토스 응답 없음")));
+
+        assertError(ErrorCode.PAYMENT_IN_PROGRESS);
+        assertThat(output).contains("cause=TimeoutException: 토스 응답 없음").doesNotContain("\tat ");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void confirmPayment_예상하지_못한_예외는_스택_트레이스를_남긴다(CapturedOutput output) {
+        given(paymentRecorder.prepare(BUYER_ID, request)).willReturn(PaymentAttempt.newPayment());
+        given(paymentConfirmGuard.confirm(request)).willReturn(ConfirmOutcome.unknown(new IllegalStateException("응답 파싱 실패")));
+
+        assertError(ErrorCode.PAYMENT_IN_PROGRESS);
+        assertThat(output).contains("java.lang.IllegalStateException: 응답 파싱 실패").contains("\tat ");
     }
 
     private void assertError(ErrorCode code) {
