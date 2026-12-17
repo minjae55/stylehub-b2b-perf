@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -200,4 +201,13 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             @Param("statuses") Collection<OrderStatus> statuses,
             Pageable pageable
     );
+
+    @Query("select o.orderId as orderId, c.deliveryDate as deliveryDate from Order o join o.contract c where o.orderId in :orderIds")
+    List<ContractDeliveryDate> findContractDeliveryDates(Collection<Integer> orderIds);
+
+    interface ContractDeliveryDate {
+        Integer getOrderId();
+
+        LocalDate getDeliveryDate();
+    }
 }

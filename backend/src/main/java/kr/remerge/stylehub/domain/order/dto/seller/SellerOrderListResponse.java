@@ -5,6 +5,7 @@ import kr.remerge.stylehub.domain.order.entity.OrderItem;
 import kr.remerge.stylehub.domain.order.enumtype.OrderItemStatus;
 import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -23,13 +24,18 @@ public record SellerOrderListResponse(
 
         LocalDateTime createdAt,
         SellerOrderPreparationResponse preparation,
-        Long myWaitingItemCount
+        Long myWaitingItemCount,
+
+        LocalDate shipDeadline,
+        boolean overdue
 ) {
 
     public static SellerOrderListResponse from(
             Order order,
             List<OrderItem> visibleItems,
-            List<OrderItem> allOrderItems
+            List<OrderItem> allOrderItems,
+            LocalDate shipDeadline,
+            boolean overdue
     ) {
         String representativeProductName = visibleItems.isEmpty()
                 ? "담당 상품이 없습니다."
@@ -75,7 +81,9 @@ public record SellerOrderListResponse(
                 productAmount,
                 order.getCreatedAt(),
                 preparation,
-                myWaitingItemCount
+                myWaitingItemCount,
+                shipDeadline,
+                overdue
         );
     }
 }
