@@ -114,3 +114,6 @@ logs/
 /socketread.json
 /order_socketread.json
 /order_body.json
+
+# 배포 스크립트가 서버에서 만드는 현재 앱 색(blue/green)
+deploy/caddy/upstream.caddy
