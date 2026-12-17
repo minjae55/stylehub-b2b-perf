@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>견적 차수 비교 시안 · StyleHub</title>
+  <style>
+    :root{font-family:Inter,"Noto Sans KR",Arial,sans-serif;color:#111827;background:#f5f7fb;font-synthesis:none}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1120px;margin:0 auto;padding:38px 24px 64px}.eyebrow{color:#2563eb;font-size:11px;font-weight:800;letter-spacing:.16em}.page-title{margin:9px 0 8px;font-size:30px;letter-spacing:-.04em}.lead{margin:0;color:#64748b;font-size:14px}.tabs{display:flex;gap:8px;margin:26px 0 18px}.tabs button{padding:10px 16px;border:1px solid #dbe2ed;border-radius:999px;background:white;color:#475569;font-size:13px;font-weight:700;cursor:pointer}.tabs button.active{border-color:#2563eb;background:#2563eb;color:white}.canvas{display:none}.canvas.active{display:block}.card{border:1px solid #e2e8f0;border-radius:18px;background:#fff;box-shadow:0 10px 30px #1f29370a}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:24px 26px;border-bottom:1px solid #eef1f5}.kicker{margin:0 0 8px;color:#64748b;font-size:12px;font-weight:700}.title{margin:0;font-size:21px;letter-spacing:-.035em}.sub{margin:7px 0 0;color:#64748b;font-size:13px}.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 11px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:800;white-space:nowrap}.body{padding:24px 26px}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}.revision{padding:18px;border:1px solid #e5eaf1;border-radius:14px}.revision.latest{border-color:#bfdbfe;background:#f8fbff}.revtop{display:flex;justify-content:space-between;gap:8px}.revtop strong{font-size:13px}.revtop span{color:#94a3b8;font-size:11px}.price{margin:14px 0 4px;font-size:25px;font-weight:850;letter-spacing:-.04em}.muted{color:#64748b;font-size:12px}.delta{color:#0f766e;font-size:12px;font-weight:800}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.metric{border:1px solid #e9eef5;border-radius:12px;padding:14px}.metric label{display:block;color:#64748b;font-size:11px}.metric strong{display:block;margin-top:6px;font-size:15px}.metric small{display:block;margin-top:5px;color:#64748b;font-size:10px}.table{width:100%;border-collapse:collapse;margin-top:20px;font-size:12px}.table th,.table td{padding:12px;border-bottom:1px solid #edf0f4;text-align:left}.table th{color:#64748b;font-size:11px;font-weight:700}.table td:last-child{text-align:right}.good{color:#047857;font-weight:800}.same{color:#64748b;font-weight:700}.timeline{padding:22px 26px}.step{display:grid;grid-template-columns:30px 1fr;gap:14px;position:relative;padding-bottom:22px}.step:not(:last-child):before{content:"";position:absolute;left:14px;top:30px;bottom:0;width:1px;background:#dbe4f0}.dot{z-index:1;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#e2e8f0;color:#64748b;font-size:11px;font-weight:800}.step.current .dot{background:#2563eb;color:white}.stepcontent{padding:4px 0}.stephead{display:flex;justify-content:space-between;gap:10px}.stephead strong{font-size:14px}.stephead time{color:#94a3b8;font-size:11px}.stepdetails{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stepmetric{border-radius:10px;background:#f8fafc;padding:11px}.stepmetric label{display:block;color:#64748b;font-size:10px}.stepmetric b{display:block;margin-top:5px;font-size:13px}.change{display:inline-block;margin-left:5px;color:#047857;font-size:10px;font-weight:800}.bar{height:6px;overflow:hidden;border-radius:999px;background:#e2e8f0;margin-top:13px}.bar i{display:block;width:68%;height:100%;border-radius:inherit;background:#2563eb}.comparison{padding:24px 26px}.comparehead{display:grid;grid-template-columns:minmax(78px,.8fr) minmax(105px,1fr) minmax(90px,.8fr) minmax(105px,1fr);gap:10px;align-items:end}.comparehead>div:not(.spacer){padding:16px;border-radius:13px;background:#f8fafc}.comparehead .new{background:#eff6ff}.comparehead label{display:block;color:#64748b;font-size:11px}.comparehead strong{display:block;margin-top:6px;font-size:20px}.comparehead em{text-align:center;color:#94a3b8;font-size:10px;font-style:normal;padding-bottom:27px}.compare-row{display:grid;grid-template-columns:minmax(78px,.8fr) minmax(105px,1fr) minmax(90px,.8fr) minmax(105px,1fr);align-items:center;gap:10px;padding:16px 0;border-bottom:1px solid #edf0f4;font-size:13px}.compare-row span:first-child{color:#64748b}.compare-row b:last-child{text-align:right}.compare-row .change-col{text-align:center;color:#047857;font-size:11px;font-weight:800}.footnote{margin:16px 0 0;color:#94a3b8;font-size:11px}.badge{display:inline-block;border:1px solid #dbeafe;border-radius:7px;padding:4px 7px;color:#1d4ed8;font-size:10px;font-weight:800}.actions{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}.actions button{border:1px solid #dbe2ed;border-radius:10px;background:white;padding:10px 13px;color:#334155;font-size:12px;font-weight:700}.actions .primary{border-color:#2563eb;background:#2563eb;color:white}@media(max-width:700px){.wrap{padding:26px 14px}.page-title{font-size:25px}.head{padding:20px;flex-direction:column}.body,.timeline,.comparison{padding:18px}.split{grid-template-columns:1fr}.metric-grid{grid-template-columns:1fr}.stepdetails{grid-template-columns:1fr}.comparehead,.compare-row{grid-template-columns:minmax(55px,.7fr) minmax(65px,1fr) minmax(65px,.8fr) minmax(65px,1fr);gap:4px}.comparehead strong{font-size:13px}.comparehead>div:not(.spacer){padding:11px}.compare-row{font-size:10px}.compare-row .change-col{font-size:9px}.table{font-size:10px}.table th,.table td{padding:9px 5px}.tabs{overflow:auto}.tabs button{white-space:nowrap}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="eyebrow">STYLEHUB · QUOTE REVISION</p>
+    <h1 class="page-title">이전 견적과 무엇이 달라졌는지</h1>
+    <p class="lead">같은 공급사가 새 견적을 보내면 차수별 가격·납기·배송 조건을 비교하는 화면 시안입니다.</p>
+    <nav class="tabs" aria-label="비교 시안 선택">
+      <button class="active" data-tab="a">A · 변경 요약형</button>
+      <button data-tab="b">B · 차수 타임라인형</button>
+      <button data-tab="c">C · 나란히 비교형</button>
+    </nav>
+
+    <section class="canvas active" id="a">
+      <div class="card">
+        <header class="head"><div><p class="kicker">미니 레더 크로스백 · 공급사 A</p><h2 class="title">2차 견적이 도착했어요</h2><p class="sub">1차 견적과 달라진 조건만 먼저 확인할 수 있습니다.</p></div><span class="pill">2차 견적 · 2026.12.17</span></header>
+        <div class="body"><div class="split"><div class="revision"><div class="revtop"><strong>1차 견적</strong><span>2026.12.12</span></div><p class="price">₩2,600,000</p><span class="muted">배송비 ₩30,000 포함</span></div><div class="revision latest"><div class="revtop"><strong>2차 견적 <span class="badge">최신</span></strong><span>수정됨</span></div><p class="price">₩2,150,000</p><span class="delta">▼ ₩450,000 절감</span></div></div>
+          <div class="metric-grid"><div class="metric"><label>총 견적 금액</label><strong>₩2,150,000</strong><small class="delta">1차 대비 ₩450,000 감소</small></div><div class="metric"><label>예상 납기</label><strong>7일</strong><small class="delta">1차 대비 2일 단축</small></div><div class="metric"><label>샘플</label><strong>제공 가능</strong><small class="same">1차와 동일</small></div></div>
+          <table class="table"><thead><tr><th>항목</th><th>1차 견적</th><th>2차 견적</th><th>변경</th></tr></thead><tbody><tr><td>상품 금액</td><td>₩2,570,000</td><td>₩2,150,000</td><td class="good">▼ ₩420,000</td></tr><tr><td>배송비</td><td>₩30,000</td><td>무료</td><td class="good">▼ ₩30,000</td></tr><tr><td>납기</td><td>9일</td><td>7일</td><td class="good">▼ 2일</td></tr></tbody></table>
+          <div class="actions"><button>이전 견적 보기</button><button class="primary">2차 견적 상세</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="canvas" id="b">
+      <div class="card">
+        <header class="head"><div><p class="kicker">미니 레더 크로스백 · 공급사 A</p><h2 class="title">견적 변경 이력</h2><p class="sub">차수별 제출 시점과 핵심 조건 변화를 한 줄 흐름으로 확인합니다.</p></div><span class="pill">총 2회 제출</span></header>
+        <div class="timeline">
+          <article class="step"><span class="dot">1</span><div class="stepcontent"><div class="stephead"><strong>1차 견적 제출</strong><time>2026.12.12 · 14:32</time></div><div class="stepdetails"><div class="stepmetric"><label>총액</label><b>₩2,600,000</b></div><div class="stepmetric"><label>납기</label><b>9일</b></div><div class="stepmetric"><label>배송비</label><b>₩30,000</b></div></div></div></article>
+          <article class="step current"><span class="dot">2</span><div class="stepcontent"><div class="stephead"><strong>2차 수정 견적 <span class="badge">현재</span></strong><time>2026.12.17 · 10:08</time></div><div class="stepdetails"><div class="stepmetric"><label>총액 <span class="change">▼ ₩450,000</span></label><b>₩2,150,000</b></div><div class="stepmetric"><label>납기 <span class="change">▼ 2일</span></label><b>7일</b></div><div class="stepmetric"><label>배송비 <span class="change">무료</span></label><b>₩0</b></div></div><div class="bar"><i></i></div></div></article>
+          <div class="actions"><button>전체 견적 내용</button><button class="primary">최신 견적 확인</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="canvas" id="c">
+      <div class="card">
+        <header class="head"><div><p class="kicker">미니 레더 크로스백 · 공급사 A</p><h2 class="title">견적 조건 비교</h2><p class="sub">같은 항목을 좌우에 놓고 숫자 차이를 바로 읽는 구성입니다.</p></div><span class="pill">1차 대비 2차</span></header>
+        <div class="comparison">
+          <div class="comparehead"><div class="spacer"><label>항목별 비교</label></div><div><label>1차 · 2026.12.12</label><strong>₩2,600,000</strong></div><em>변경</em><div class="new"><label>2차 · 2026.12.17 · 최신</label><strong>₩2,150,000</strong></div></div>
+          <div class="compare-row"><span>상품 금액</span><b>₩2,570,000</b><span class="change-col">▼ ₩420,000</span><b>₩2,150,000</b></div>
+          <div class="compare-row"><span>배송비</span><b>₩30,000</b><span class="change-col">▼ ₩30,000</span><b>무료</b></div>
+          <div class="compare-row"><span>예상 납기</span><b>9일</b><span class="change-col">▼ 2일</span><b>7일</b></div>
+          <div class="compare-row"><span>샘플 제공</span><b>가능</b><span class="change-col">변경 없음</span><b>가능</b></div>
+          <div class="compare-row"><span>유효기간</span><b>2026.12.24</b><span class="change-col">연장</span><b>2026.12.31</b></div>
+          <p class="footnote">금액은 동일 공급사의 직전 견적과 비교한 값입니다.</p><div class="actions"><button>1차 견적 상세</button><button class="primary">최신 견적 선택</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    document.querySelectorAll(".tabs button").forEach((button) => button.addEventListener("click", () => {
+      document.querySelectorAll(".tabs button").forEach((tab) => tab.classList.toggle("active", tab === button));
+      document.querySelectorAll(".canvas").forEach((panel) => panel.classList.toggle("active", panel.id === button.dataset.tab));
+    }));
+  </script>
+</body>
+</html>
