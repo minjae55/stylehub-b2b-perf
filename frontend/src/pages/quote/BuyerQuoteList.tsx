@@ -914,7 +914,10 @@ export default function BuyerQuoteList() {
                                   {formatPrice(quote.totalAmount)}
                                 </p>
                                 {quote.previousTotalAmount !== null && (
-                                  <p className="mt-0.5">
+                                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1">
+                                    <span className="text-[10px] font-medium text-slate-400">
+                                      {quote.version - 1}차 대비
+                                    </span>
                                     <PriceDelta
                                       before={quote.previousTotalAmount}
                                       after={quote.totalAmount}
@@ -933,7 +936,10 @@ export default function BuyerQuoteList() {
                                   {quote.leadTimeDays}일
                                 </p>
                                 {quote.previousLeadTimeDays !== null && (
-                                  <p className="mt-0.5">
+                                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1">
+                                    <span className="text-[10px] font-medium text-slate-400">
+                                      {quote.version - 1}차 대비
+                                    </span>
                                     <PriceDelta
                                       before={quote.previousLeadTimeDays}
                                       after={quote.leadTimeDays}
