@@ -8,6 +8,9 @@ import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Duration;
 import java.util.List;
@@ -22,6 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+@ExtendWith(OutputCaptureExtension.class)
 class PaymentConfirmGuardTest {
 
     private static final int WINDOW = 10;
@@ -125,6 +129,28 @@ class PaymentConfirmGuardTest {
         bulkhead().onComplete();
         given(gateway.confirm(request)).willReturn(ConfirmOutcome.rejected());
         assertThat(guard.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.REJECTED);
+    }
+
+    @Test
+    void 열리면_바뀐_상태와_열린_이유를_로그로_남긴다(CapturedOutput output) {
+        given(gateway.confirm(request)).willReturn(ConfirmOutcome.unknown(new TimeoutException()));
+        repeat(WINDOW);
+
+        assertThat(output).contains("토스 승인 서킷 상태 변경: CLOSED → OPEN (실패율 100.0%, 느린 응답 비율 0.0%, 집계 호출 10건)");
+    }
+
+    @Test
+    void 반열림을_거쳐_다시_닫힐_때도_로그를_남긴다(CapturedOutput output) {
+        CircuitBreaker circuitBreaker = registry.circuitBreaker(PaymentConfirmGuard.NAME);
+        circuitBreaker.transitionToOpenState();
+        circuitBreaker.transitionToHalfOpenState();
+        given(gateway.confirm(request)).willReturn(ConfirmOutcome.rejected());
+
+        guard.confirm(request);
+
+        assertThat(output)
+                .contains("토스 승인 서킷 상태 변경: OPEN → HALF_OPEN")
+                .contains("토스 승인 서킷 상태 변경: HALF_OPEN → CLOSED");
     }
 
     private Bulkhead bulkhead() {
