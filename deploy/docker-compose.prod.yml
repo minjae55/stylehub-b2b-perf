@@ -24,11 +24,7 @@ services:
     mem_limit: 256m
 
   app:
-    build:
-      context: ..
-      dockerfile: Dockerfile
-      args:
-        VITE_TOSS_CLIENT_KEY: ${VITE_TOSS_CLIENT_KEY:-}
+    image: ${APP_IMAGE:-ghcr.io/minjae55/stylehub-b2b-perf:latest}
     restart: unless-stopped
     mem_limit: 1536m
     depends_on:
