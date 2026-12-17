@@ -25,6 +25,7 @@ services:
 
   app:
     image: ${APP_IMAGE:-ghcr.io/minjae55/stylehub-b2b-perf:latest}
+    stop_grace_period: 30s
     restart: unless-stopped
     mem_limit: 1536m
     depends_on:

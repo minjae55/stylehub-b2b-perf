@@ -4,6 +4,7 @@ import kr.remerge.stylehub.domain.tosspayment.service.PaymentRecoveryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,7 @@ public class PaymentRecoveryScheduler {
     private final PaymentRecoveryService paymentRecoveryService;
 
     @Scheduled(fixedDelay = 60 * 1000, initialDelay = 60 * 1000)
+    @SchedulerLock(name = "paymentRecovery", lockAtMostFor = "PT5M", lockAtLeastFor = "PT10S")
     public void recoverStuckPayments() {
         int resolved = paymentRecoveryService.recoverStuckPayments(
                 LocalDateTime.now().minusMinutes(STUCK_MINUTES), BATCH_SIZE);
