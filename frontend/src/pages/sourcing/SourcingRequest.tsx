@@ -212,6 +212,7 @@ export function SourcingRequest() {
     };
 
     const [item, setItem] = useState<SourcingItem>(makeInitialItem);
+    const [showPreview, setShowPreview] = useState(false);
     const [activeSection, setActiveSection] = useState("product");
     const [attemptedSections, setAttemptedSections] = useState<Set<string>>(() => new Set());
     const [isLoading, setIsLoading] = useState(false);
@@ -367,6 +368,101 @@ export function SourcingRequest() {
     const totalReadySampleQty = sumSampleQty(item.readyOptions);
     const totalCustomQty = sumQty(item.customOptions);
     const totalCustomSampleQty = sumSampleQty(item.customOptions);
+
+    const missingRequiredFields = [
+        !item.productName.trim() && "상품명",
+        !item.categoryId && "카테고리",
+        item.type === "READY" && !item.unitPrice && "희망 단가",
+        item.type === "CUSTOM" && !item.totalBudget && "전체 예산",
+        !item.needSample && "샘플 필요 여부",
+        item.type === "READY" && !readyOptionsComplete && "옵션별 수량",
+        item.type === "CUSTOM" && item.workFiles.length === 0 && "작업지시서 첨부",
+    ].filter(Boolean) as string[];
+
+    const previewCategory = categories.find((category) => category.id === item.categoryId)?.name;
+    const previewOptions = item.type === "READY" ? item.readyOptions : item.customOptions;
+    const previewTotalQuantity = item.type === "READY" ? totalReadyQty : totalCustomQty;
+    const previewSampleQuantity = item.type === "READY" ? totalReadySampleQty : totalCustomSampleQty;
+
+    if (showPreview) {
+        return (
+            <div className="min-h-screen bg-slate-50 px-4 pb-28 pt-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:py-12">
+                <main className="mx-auto max-w-4xl">
+                    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <p className="mb-2 text-xs font-bold tracking-[0.14em] text-blue-700">STYLEHUB · BUYER SOURCING</p>
+                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">요청 내용 미리보기</h1>
+                        </div>
+                        <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">제출 전 확인</span>
+                    </header>
+
+                    {missingRequiredFields.length > 0 && (
+                        <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
+                            <p className="text-sm font-bold text-amber-900">아직 작성이 필요한 항목이 있어요</p>
+                            <p className="mt-1 text-sm text-amber-800">{missingRequiredFields.join(" · ")}</p>
+                        </div>
+                    )}
+                    {error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+
+                    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                        <div className="border-b border-slate-100 px-5 py-5 sm:px-7">
+                            <div className="mb-3 flex flex-wrap gap-2">
+                                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{item.type === "READY" ? "기성품 찾기" : "주문 제작"}</span>
+                                {previewCategory && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{previewCategory}</span>}
+                            </div>
+                            <h2 className="text-xl font-bold text-slate-950">{item.productName || "상품명 미입력"}</h2>
+                            <p className="mt-2 text-sm text-slate-500">{[item.brandName, item.mainMaterial].filter(Boolean).join(" · ") || "브랜드·소재 정보 없음"}</p>
+                        </div>
+
+                        <div className="grid gap-0 divide-y divide-slate-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                            <div className="p-5 sm:p-7">
+                                <h3 className="mb-4 text-sm font-bold text-slate-900">구매 조건</h3>
+                                <dl className="space-y-3 text-sm">
+                                    <div className="flex justify-between gap-4"><dt className="text-slate-500">{item.type === "READY" ? "희망 단가" : "전체 예산"}</dt><dd className="font-semibold text-slate-900">{(item.type === "READY" ? item.unitPrice : item.totalBudget) ? `₩${Number(item.type === "READY" ? item.unitPrice : item.totalBudget).toLocaleString()}` : "미입력"}</dd></div>
+                                    <div className="flex justify-between gap-4"><dt className="text-slate-500">샘플</dt><dd className="font-semibold text-slate-900">{item.needSample === "Y" ? "필요" : item.needSample === "N" ? "불필요" : "미선택"}</dd></div>
+                                    <div className="flex justify-between gap-4"><dt className="text-slate-500">총 요청 수량</dt><dd className="font-semibold text-slate-900">{previewTotalQuantity.toLocaleString()}개</dd></div>
+                                    {item.needSample === "Y" && <div className="flex justify-between gap-4"><dt className="text-slate-500">샘플 수량</dt><dd className="font-semibold text-slate-900">{previewSampleQuantity.toLocaleString()}개</dd></div>}
+                                </dl>
+                            </div>
+                            <div className="p-5 sm:p-7">
+                                <h3 className="mb-4 text-sm font-bold text-slate-900">옵션 구성</h3>
+                                {previewOptions.some((row) => buildOptionSummary(row.pairs) || row.quantity) ? (
+                                    <ul className="space-y-3">
+                                        {previewOptions.filter((row) => buildOptionSummary(row.pairs) || row.quantity).map((row, index) => (
+                                            <li key={row.id} className="flex items-start justify-between gap-4 rounded-xl bg-slate-50 px-3.5 py-3 text-sm">
+                                                <span className="min-w-0"><span className="mr-2 text-xs font-semibold text-slate-400">{index + 1}</span>{buildOptionSummary(row.pairs) || "옵션 미입력"}</span>
+                                                <span className="shrink-0 text-right"><span className="block font-semibold text-slate-900">{Number(row.quantity || 0).toLocaleString()}개</span>{item.needSample === "Y" && Number(row.sampleQuantity) > 0 && <span className="mt-0.5 block text-xs text-slate-500">샘플 {Number(row.sampleQuantity).toLocaleString()}개</span>}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : <p className="text-sm text-slate-400">옵션 정보가 아직 없습니다.</p>}
+                            </div>
+                        </div>
+
+                        <div className="border-t border-slate-100 p-5 sm:p-7">
+                            <h3 className="mb-4 text-sm font-bold text-slate-900">참고 자료 및 일정</h3>
+                            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                                <div><dt className="mb-1 text-slate-500">참고 자료</dt><dd className="break-words font-medium text-slate-800">{item.type === "READY" ? item.refImageFile?.name || item.refUrl || "첨부 자료 없음" : item.workFiles.map((file) => file.name).join(" · ") || "작업지시서 미첨부"}</dd></div>
+                                <div><dt className="mb-1 text-slate-500">희망 납기일</dt><dd className="font-medium text-slate-800">{item.deliveryDate || "미지정"}</dd></div>
+                                <div><dt className="mb-1 text-slate-500">요청 유효기간</dt><dd className="font-medium text-slate-800">{item.expiryDate || "미지정"}</dd></div>
+                                {item.type === "CUSTOM" && <div className="sm:col-span-2"><dt className="mb-1 text-slate-500">세부 요구사항</dt><dd className="whitespace-pre-wrap font-medium leading-6 text-slate-800">{item.detail || "작성된 내용 없음"}</dd></div>}
+                                {item.type === "READY" && item.refUrl && <div className="sm:col-span-2"><dt className="mb-1 text-slate-500">레퍼런스 링크</dt><dd className="break-all font-medium text-blue-700">{item.refUrl}</dd></div>}
+                            </dl>
+                        </div>
+                    </section>
+                </main>
+
+                <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-6px_20px_rgba(35,49,74,0.06)] backdrop-blur">
+                    <div className="mx-auto flex max-w-4xl justify-end gap-2 sm:gap-3">
+                        <button type="button" onClick={() => setShowPreview(false)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700">작성으로 돌아가기</button>
+                        <button type="button" onClick={handleSubmit} disabled={!canSubmit} className={`rounded-xl px-5 py-3 text-sm font-bold ${canSubmit ? "bg-blue-600 text-white hover:bg-blue-700" : "cursor-not-allowed bg-slate-100 text-slate-400"}`}>
+                            {isLoading ? "제출 중..." : "이 내용으로 소싱 요청"}
+                        </button>
+                    </div>
+                </footer>
+            </div>
+        );
+    }
 
     // 옵션별 수량 카드 UI (READY/CUSTOM 공통)
     const renderOptionRows = (
@@ -622,13 +718,11 @@ export function SourcingRequest() {
             <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm sm:px-8">
                 <p className="hidden text-sm text-slate-500 sm:block">필수 항목을 확인한 뒤 요청서를 제출해 주세요.</p>
                 <button
-                    onClick={handleSubmit}
-                    disabled={!canSubmit}
-                    className={`ml-auto flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-colors ${
-                        canSubmit ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700" : "cursor-not-allowed bg-slate-100 text-slate-400"
-                    }`}
+                    type="button"
+                    onClick={() => setShowPreview(true)}
+                    className="ml-auto flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
                 >
-                    {isLoading ? "제출 중..." : <>제출하기 <ChevronRight size={15} /></>}
+                    미리보기 <ChevronRight size={15} />
                 </button>
             </div>
             </div>
