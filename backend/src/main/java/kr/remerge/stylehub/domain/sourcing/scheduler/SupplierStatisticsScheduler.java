@@ -3,6 +3,7 @@ package kr.remerge.stylehub.domain.sourcing.scheduler;
 import kr.remerge.stylehub.domain.sourcing.service.SupplierStatisticsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +21,7 @@ public class SupplierStatisticsScheduler {
      * 추후 sourcing_suppliers 테이블에서 실제 집계 쿼리로 교체 예정
      */
     @Scheduled(cron = "0 0 3 * * *")
+    @SchedulerLock(name = "supplierStatistics", lockAtMostFor = "PT1H", lockAtLeastFor = "PT1M")
     public void recalculateStatistics() {
         log.info("[Scheduler] 공급사 통계 재계산 시작");
 
