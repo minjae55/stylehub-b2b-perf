@@ -4,7 +4,9 @@ import io.github.resilience4j.bulkhead.Bulkhead;
 import io.github.resilience4j.bulkhead.BulkheadRegistry;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.circuitbreaker.event.CircuitBreakerOnStateTransitionEvent;
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.TimeUnit;
@@ -12,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 // 토스 승인 호출 앞을 지킨다.
 // 서킷 브레이커: 응답 없음·느린 응답이 많아지면 한동안 토스를 부르지 않는다. 거절(REJECTED)은 정상 응답이라 실패로 세지 않는다.
 // 벌크헤드: 동시에 토스를 기다리는 요청 수를 제한해, 서킷이 열리기 전에도 톰캣 스레드가 모두 묶이지 않게 한다.
+@Slf4j
 @Component
 public class PaymentConfirmGuard {
 
@@ -27,6 +30,14 @@ public class PaymentConfirmGuard {
         this.paymentGateway = paymentGateway;
         this.circuitBreaker = circuitBreakerRegistry.circuitBreaker(NAME);
         this.bulkhead = bulkheadRegistry.bulkhead(NAME);
+        this.circuitBreaker.getEventPublisher().onStateTransition(this::logTransition);
+    }
+
+    private void logTransition(CircuitBreakerOnStateTransitionEvent event) {
+        CircuitBreaker.Metrics metrics = circuitBreaker.getMetrics();
+        log.warn("토스 승인 서킷 상태 변경: {} → {} (실패율 {}%, 느린 응답 비율 {}%, 집계 호출 {}건)",
+                event.getStateTransition().getFromState(), event.getStateTransition().getToState(),
+                metrics.getFailureRate(), metrics.getSlowCallRate(), metrics.getNumberOfBufferedCalls());
     }
 
     public ConfirmOutcome confirm(PaymentConfirmRequest request) {
