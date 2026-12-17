@@ -62,6 +62,8 @@ type SellerOrderListResponse = {
     allItemsReady: boolean;
   };
   myWaitingItemCount: number;
+  shipDeadline: string | null;
+  overdue: boolean;
 };
 
 const initialOrders: SellerOrder[] = [
@@ -329,8 +331,8 @@ export function SellerOrders() {
               minute: "2-digit",
               hour12: false,
             }),
-            shipBy: "-",
-            isOverdue: false,
+            shipBy: order.shipDeadline ? order.shipDeadline.replaceAll("-", ".") : "-",
+            isOverdue: order.overdue,
             preparation: order.preparation,
             myWaitingItemCount: order.myWaitingItemCount,
           }))
