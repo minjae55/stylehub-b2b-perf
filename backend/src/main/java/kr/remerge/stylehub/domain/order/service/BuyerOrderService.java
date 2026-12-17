@@ -41,6 +41,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static java.util.stream.Collectors.groupingBy;
@@ -322,11 +323,14 @@ public class BuyerOrderService {
                         .stream()
                         .collect(groupingBy(orderItem -> orderItem.getOrder().getOrderId()));
 
+        Set<Integer> contractedQuoteIds = findContractedQuoteIds(orders);
+
         return orders
                 .stream()
                 .map(order -> BuyerOrderListResponse.from(
                         order,
-                        itemsByOrderId.getOrDefault(order.getOrderId(), List.of())
+                        itemsByOrderId.getOrDefault(order.getOrderId(), List.of()),
+                        disclosedSellerCompanyName(order, contractedQuoteIds)
                 ))
                 .toList();
     }
@@ -392,25 +396,32 @@ public class BuyerOrderService {
         return orderPdfGenerator.generate(orderDetail);
     }
 
-    // 셀러(공급사) 회사명은 1:1 직거래 우회 방지를 위해 원칙적으로 노출하지 않는다.
-    // - NORMAL(일반) 주문: 상품의 브랜드만 노출하고 셀러 회사명은 항상 비공개
-    // - CUSTOM(소싱) 주문: 계약이 체결(COMPLETED)된 뒤에만 공개
+    // 일반·기성 주문은 판매사를 공개하고, 소싱 주문은 직거래 우회를 막기 위해 계약 체결 뒤에만 공개한다.
+    // 소싱 본주문은 계약이 COMPLETED된 뒤에만 생기므로 항상 공개된다.
     private String resolveSellerCompanyName(Order order) {
+        return disclosedSellerCompanyName(order, findContractedQuoteIds(List.of(order)));
+    }
 
-        if (order.getOrderType() != OrderType.CUSTOM) {
-            return null;
-        }
-
-        if (!order.getIsSample()) {
-            // 계약이 COMPLETED된 뒤에만 생성되는 본주문이라 항상 공개 가능
+    private String disclosedSellerCompanyName(Order order, Set<Integer> contractedQuoteIds) {
+        if (!isSourcingSample(order)) {
             return order.getSellerCompanyName();
         }
+        return contractedQuoteIds.contains(order.getQuote().getQuoteId()) ? order.getSellerCompanyName() : null;
+    }
 
-        boolean contractCompleted = contractRepository
-                .findFirstByQuote_QuoteIdOrderByVersionDesc(order.getQuote().getQuoteId())
-                .map(contract -> contract.getStatus() == ContractStatus.COMPLETED)
-                .orElse(false);
+    private Set<Integer> findContractedQuoteIds(List<Order> orders) {
+        List<Integer> quoteIds = orders.stream()
+                .filter(this::isSourcingSample)
+                .map(order -> order.getQuote().getQuoteId())
+                .distinct()
+                .toList();
+        if (quoteIds.isEmpty()) {
+            return Set.of();
+        }
+        return contractRepository.findQuoteIdsWhoseLatestContractIs(quoteIds, ContractStatus.COMPLETED);
+    }
 
-        return contractCompleted ? order.getSellerCompanyName() : null;
+    private boolean isSourcingSample(Order order) {
+        return order.getOrderType() == OrderType.CUSTOM && order.getIsSample();
     }
 }

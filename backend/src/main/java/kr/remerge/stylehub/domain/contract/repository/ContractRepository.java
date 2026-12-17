@@ -2,12 +2,15 @@ package kr.remerge.stylehub.domain.contract.repository;
 
 import io.lettuce.core.dynamic.annotation.Param;
 import kr.remerge.stylehub.domain.contract.entity.Contract;
+import kr.remerge.stylehub.domain.contract.enumtype.ContractStatus;
 import org.apache.logging.log4j.simple.internal.SimpleProvider;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface ContractRepository extends JpaRepository<Contract, Integer> {
 
@@ -18,6 +21,14 @@ public interface ContractRepository extends JpaRepository<Contract, Integer> {
     Optional<Contract> findByContractIdAndQuote_Buyer_UserId(Integer contractId, Integer buyerId);
 
     List<Contract> findByQuote_QuoteIdIn(List<Integer> quoteIds);
+
+    @Query("""
+            select c.quote.quoteId from Contract c
+            where c.quote.quoteId in :quoteIds
+              and c.status = :status
+              and c.version = (select max(latest.version) from Contract latest where latest.quote = c.quote)
+            """)
+    Set<Integer> findQuoteIdsWhoseLatestContractIs(Collection<Integer> quoteIds, ContractStatus status);
 
     List<Contract> findByQuote_Buyer_UserIdOrderByCreatedAtDesc(
             Integer buyerId
