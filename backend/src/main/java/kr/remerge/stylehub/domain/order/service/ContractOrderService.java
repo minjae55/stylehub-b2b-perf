@@ -37,7 +37,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ContractOrderService {
 
-    private static final List<OrderStatus> ACTIVE_ORDER_STATUSES = List.of(
+    public static final List<OrderStatus> ACTIVE_ORDER_STATUSES = List.of(
             OrderStatus.PENDING,
             OrderStatus.CONFIRMED,
             OrderStatus.PREPARING,

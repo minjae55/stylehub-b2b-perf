@@ -1,6 +1,8 @@
 package kr.remerge.stylehub.domain.contract.dto;
 
 import kr.remerge.stylehub.domain.contract.entity.Contract;
+import kr.remerge.stylehub.domain.order.entity.Order;
+import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 import kr.remerge.stylehub.domain.contract.enumtype.ContractStatus;
 
 import java.time.LocalDateTime;
@@ -16,9 +18,11 @@ public record BuyerContractListResponse(
         ContractStatus status,
         LocalDateTime createdAt,
         LocalDateTime completedAt,
-        String pdfUrl
+        String pdfUrl,
+        Integer orderId,
+        OrderStatus orderStatus
 ) {
-    public static BuyerContractListResponse from(Contract contract) {
+    public static BuyerContractListResponse from(Contract contract, Order activeOrder) {
         return new BuyerContractListResponse(
                 contract.getContractId(),
                 contract.getContractNo(),
@@ -30,7 +34,9 @@ public record BuyerContractListResponse(
                 contract.getStatus(),
                 contract.getCreatedAt(),
                 contract.getCompletedAt(),
-                contract.getPdfUrl()
+                contract.getPdfUrl(),
+                activeOrder != null ? activeOrder.getOrderId() : null,
+                activeOrder != null ? activeOrder.getStatus() : null
         );
     }
 }
