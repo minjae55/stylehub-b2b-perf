@@ -9,6 +9,9 @@ import kr.remerge.stylehub.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
+
+import java.util.concurrent.TimeoutException;
 
 @Slf4j
 @Service
@@ -36,9 +39,24 @@ public class TossPaymentService {
                 throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_UNAVAILABLE);
             }
             case UNKNOWN -> {
-                log.warn("결제 승인 결과를 알 수 없어 복구 대상으로 남김: paymentKey={}", request.paymentKey(), outcome.cause());
+                logUnknown(request.paymentKey(), outcome.cause());
                 throw new BusinessException(ErrorCode.PAYMENT_IN_PROGRESS);
             }
         };
+    }
+
+    private void logUnknown(String paymentKey, Throwable cause) {
+        if (isExpectedGatewayFailure(cause)) {
+            log.warn("결제 승인 결과를 알 수 없어 복구 대상으로 남김: paymentKey={}, cause={}: {}",
+                    paymentKey, cause.getClass().getSimpleName(), cause.getMessage());
+            return;
+        }
+        log.warn("결제 승인 결과를 알 수 없어 복구 대상으로 남김: paymentKey={}", paymentKey, cause);
+    }
+
+    private boolean isExpectedGatewayFailure(Throwable cause) {
+        return cause instanceof TimeoutException
+                || cause instanceof WebClientRequestException
+                || cause instanceof BusinessException;
     }
 }
