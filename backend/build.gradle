@@ -43,6 +43,9 @@ repositories {
         // ── 자바용 인메모리 캐시  ───────────────────────────
         implementation 'com.github.ben-manes.caffeine:caffeine'
 
+        // ── 외부 결제 API 장애 차단 (서킷 브레이커)  ───────────────────────────
+        implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.3.0'
+
         // ── 서명 전용  ───────────────────────────
         implementation 'com.itextpdf:kernel:9.6.0'
         implementation 'com.itextpdf:layout:9.6.0'

@@ -1,7 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment.service;
 
 import kr.remerge.stylehub.domain.tosspayment.client.ConfirmOutcome;
-import kr.remerge.stylehub.domain.tosspayment.client.PaymentGateway;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentConfirmCircuitBreaker;
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentResponse;
 import kr.remerge.stylehub.global.exception.BusinessException;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 public class TossPaymentService {
 
     private final PaymentRecorder paymentRecorder;
-    private final PaymentGateway paymentGateway;
+    private final PaymentConfirmCircuitBreaker paymentConfirmCircuitBreaker;
 
     public PaymentResponse confirmPayment(Integer userId, PaymentConfirmRequest request) {
         PaymentAttempt attempt = paymentRecorder.prepare(userId, request);
@@ -24,12 +24,16 @@ public class TossPaymentService {
             return attempt.processedResponse();
         }
 
-        ConfirmOutcome outcome = paymentGateway.confirm(request);
+        ConfirmOutcome outcome = paymentConfirmCircuitBreaker.confirm(request);
         return switch (outcome.type()) {
             case APPROVED -> paymentRecorder.complete(request.paymentKey(), outcome.result());
             case REJECTED -> {
                 paymentRecorder.abort(request.paymentKey());
                 throw new BusinessException(ErrorCode.PAYMENT_CONFIRM_FAILED);
+            }
+            case NOT_ATTEMPTED -> {
+                paymentRecorder.abort(request.paymentKey());
+                throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_UNAVAILABLE);
             }
             case UNKNOWN -> {
                 log.warn("결제 승인 결과를 알 수 없어 복구 대상으로 남김: paymentKey={}", request.paymentKey(), outcome.cause());

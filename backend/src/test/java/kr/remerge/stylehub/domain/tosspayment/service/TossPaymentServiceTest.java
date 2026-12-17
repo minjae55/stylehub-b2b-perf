@@ -2,7 +2,7 @@ package kr.remerge.stylehub.domain.tosspayment.service;
 
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
 import kr.remerge.stylehub.domain.tosspayment.client.ConfirmOutcome;
-import kr.remerge.stylehub.domain.tosspayment.client.PaymentGateway;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentConfirmCircuitBreaker;
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentResponse;
 import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
@@ -32,7 +32,7 @@ class TossPaymentServiceTest {
     @Mock
     private PaymentRecorder paymentRecorder;
     @Mock
-    private PaymentGateway paymentGateway;
+    private PaymentConfirmCircuitBreaker paymentConfirmCircuitBreaker;
 
     @InjectMocks
     private TossPaymentService tossPaymentService;
@@ -45,14 +45,14 @@ class TossPaymentServiceTest {
         PaymentResult result = mock(PaymentResult.class);
         PaymentResponse response = new PaymentResponse(PAYMENT_KEY, "ORD-1", PaymentStatus.DONE, null);
         given(paymentRecorder.prepare(BUYER_ID, request)).willReturn(PaymentAttempt.newPayment());
-        given(paymentGateway.confirm(request)).willReturn(ConfirmOutcome.approved(result));
+        given(paymentConfirmCircuitBreaker.confirm(request)).willReturn(ConfirmOutcome.approved(result));
         given(paymentRecorder.complete(PAYMENT_KEY, result)).willReturn(response);
 
         PaymentResponse actual = tossPaymentService.confirmPayment(BUYER_ID, request);
 
-        InOrder inOrder = inOrder(paymentRecorder, paymentGateway);
+        InOrder inOrder = inOrder(paymentRecorder, paymentConfirmCircuitBreaker);
         inOrder.verify(paymentRecorder).prepare(BUYER_ID, request);
-        inOrder.verify(paymentGateway).confirm(request);
+        inOrder.verify(paymentConfirmCircuitBreaker).confirm(request);
         inOrder.verify(paymentRecorder).complete(PAYMENT_KEY, result);
         assertThat(actual).isEqualTo(response);
     }
@@ -65,13 +65,13 @@ class TossPaymentServiceTest {
         PaymentResponse actual = tossPaymentService.confirmPayment(BUYER_ID, request);
 
         assertThat(actual).isEqualTo(processed);
-        verify(paymentGateway, never()).confirm(any());
+        verify(paymentConfirmCircuitBreaker, never()).confirm(any());
     }
 
     @Test
     void confirmPayment_토스가_승인을_거절하면_결제를_ABORTED로_바꾸고_PAYMENT_CONFIRM_FAILED_예외() {
         given(paymentRecorder.prepare(BUYER_ID, request)).willReturn(PaymentAttempt.newPayment());
-        given(paymentGateway.confirm(request)).willReturn(ConfirmOutcome.rejected());
+        given(paymentConfirmCircuitBreaker.confirm(request)).willReturn(ConfirmOutcome.rejected());
 
         assertError(ErrorCode.PAYMENT_CONFIRM_FAILED);
         verify(paymentRecorder).abort(PAYMENT_KEY);
@@ -81,10 +81,20 @@ class TossPaymentServiceTest {
     @Test
     void confirmPayment_승인_결과를_모르면_승인요청중으로_남기고_PAYMENT_IN_PROGRESS_예외() {
         given(paymentRecorder.prepare(BUYER_ID, request)).willReturn(PaymentAttempt.newPayment());
-        given(paymentGateway.confirm(request)).willReturn(ConfirmOutcome.unknown(new RuntimeException("timeout")));
+        given(paymentConfirmCircuitBreaker.confirm(request)).willReturn(ConfirmOutcome.unknown(new RuntimeException("timeout")));
 
         assertError(ErrorCode.PAYMENT_IN_PROGRESS);
         verify(paymentRecorder, never()).abort(any());
+        verify(paymentRecorder, never()).complete(any(), any());
+    }
+
+    @Test
+    void confirmPayment_서킷이_열려_토스를_부르지_않았으면_결제를_ABORTED로_바꾸고_PAYMENT_GATEWAY_UNAVAILABLE_예외() {
+        given(paymentRecorder.prepare(BUYER_ID, request)).willReturn(PaymentAttempt.newPayment());
+        given(paymentConfirmCircuitBreaker.confirm(request)).willReturn(ConfirmOutcome.notAttempted());
+
+        assertError(ErrorCode.PAYMENT_GATEWAY_UNAVAILABLE);
+        verify(paymentRecorder).abort(PAYMENT_KEY);
         verify(paymentRecorder, never()).complete(any(), any());
     }
 
