@@ -1,7 +1,7 @@
 package kr.remerge.stylehub.domain.tosspayment.service;
 
 import kr.remerge.stylehub.domain.tosspayment.client.ConfirmOutcome;
-import kr.remerge.stylehub.domain.tosspayment.client.PaymentConfirmCircuitBreaker;
+import kr.remerge.stylehub.domain.tosspayment.client.PaymentConfirmGuard;
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentConfirmRequest;
 import kr.remerge.stylehub.domain.tosspayment.dto.PaymentResponse;
 import kr.remerge.stylehub.global.exception.BusinessException;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 public class TossPaymentService {
 
     private final PaymentRecorder paymentRecorder;
-    private final PaymentConfirmCircuitBreaker paymentConfirmCircuitBreaker;
+    private final PaymentConfirmGuard paymentConfirmGuard;
 
     public PaymentResponse confirmPayment(Integer userId, PaymentConfirmRequest request) {
         PaymentAttempt attempt = paymentRecorder.prepare(userId, request);
@@ -24,7 +24,7 @@ public class TossPaymentService {
             return attempt.processedResponse();
         }
 
-        ConfirmOutcome outcome = paymentConfirmCircuitBreaker.confirm(request);
+        ConfirmOutcome outcome = paymentConfirmGuard.confirm(request);
         return switch (outcome.type()) {
             case APPROVED -> paymentRecorder.complete(request.paymentKey(), outcome.result());
             case REJECTED -> {

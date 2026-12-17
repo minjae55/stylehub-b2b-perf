@@ -20,6 +20,8 @@ const PAY_RATE = parseInt(__ENV.PAY_RATE || '30');
 const READ_RPS = parseInt(__ENV.READ_RPS || '50');
 const DURATION = __ENV.DURATION || '60s';
 const PAY_MAX_VUS = Math.min(parseInt(__ENV.PAY_MAX_VUS || '600'), EMAILS.length);
+// PAY=off: 결제 없이 상품 상세만 보낸다 (장애 전 워밍업용)
+const PAY = __ENV.PAY !== 'off';
 
 const confirmStatus = {
   200: new Counter('confirm_200'),
@@ -30,8 +32,7 @@ const confirmOther = new Counter('confirm_other');
 
 export const options = {
   setupTimeout: '300s',
-  scenarios: {
-    payment: {
+  scenarios: Object.assign(PAY ? { payment: {
       executor: 'constant-arrival-rate',
       exec: 'payment',
       rate: PAY_RATE,
@@ -39,7 +40,7 @@ export const options = {
       duration: DURATION,
       preAllocatedVUs: Math.min(PAY_RATE * 12, PAY_MAX_VUS),
       maxVUs: PAY_MAX_VUS,
-    },
+    } } : {}, {
     browse: {
       executor: 'constant-arrival-rate',
       exec: 'browse',
@@ -49,14 +50,15 @@ export const options = {
       preAllocatedVUs: READ_RPS * 2,
       maxVUs: READ_RPS * 6,
     },
-  },
+  }),
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
-  thresholds: {
+  thresholds: Object.assign({
     'http_req_duration{name:product_detail}': ['p(95)<300'],
     'http_req_failed{name:product_detail}': ['rate<0.01'],
+  }, PAY ? {
     'http_req_duration{name:payment_confirm}': ['p(95)<1500'],
     confirm_other: ['count==0'],
-  },
+  } : {}),
 };
 
 function login(email) {
@@ -74,7 +76,7 @@ function login(email) {
 
 export function setup() {
   const tokens = [];
-  for (let i = 0; i < PAY_MAX_VUS; i++) {
+  for (let i = 0; i < (PAY ? PAY_MAX_VUS : 1); i++) {
     tokens.push(login(EMAILS[i]));
   }
   const auth = { headers: { Cookie: `accessToken=${tokens[0]}` } };

@@ -1,5 +1,8 @@
 package kr.remerge.stylehub.domain.tosspayment.client;
 
+import io.github.resilience4j.bulkhead.Bulkhead;
+import io.github.resilience4j.bulkhead.BulkheadConfig;
+import io.github.resilience4j.bulkhead.BulkheadRegistry;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -19,7 +22,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-class PaymentConfirmCircuitBreakerTest {
+class PaymentConfirmGuardTest {
 
     private static final int WINDOW = 10;
 
@@ -32,15 +35,20 @@ class PaymentConfirmCircuitBreakerTest {
             .slowCallDurationThreshold(Duration.ofMillis(50))
             .slowCallRateThreshold(50)
             .waitDurationInOpenState(Duration.ofMinutes(1))
+            .permittedNumberOfCallsInHalfOpenState(1)
             .build());
-    private final PaymentConfirmCircuitBreaker breaker = new PaymentConfirmCircuitBreaker(gateway, registry);
+    private final BulkheadRegistry bulkheadRegistry = BulkheadRegistry.of(BulkheadConfig.custom()
+            .maxConcurrentCalls(1)
+            .maxWaitDuration(Duration.ZERO)
+            .build());
+    private final PaymentConfirmGuard guard = new PaymentConfirmGuard(gateway, registry, bulkheadRegistry);
 
     @Test
     void 응답_없음이_절반을_넘으면_열리고_그_뒤로는_토스를_부르지_않는다() {
         given(gateway.confirm(request)).willReturn(ConfirmOutcome.unknown(new TimeoutException()));
         repeat(WINDOW);
 
-        ConfirmOutcome outcome = breaker.confirm(request);
+        ConfirmOutcome outcome = guard.confirm(request);
 
         assertThat(state()).isEqualTo(CircuitBreaker.State.OPEN);
         assertThat(outcome.type()).isEqualTo(ConfirmOutcome.Type.NOT_ATTEMPTED);
@@ -53,7 +61,7 @@ class PaymentConfirmCircuitBreakerTest {
         repeat(WINDOW);
 
         assertThat(state()).isEqualTo(CircuitBreaker.State.CLOSED);
-        assertThat(breaker.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.REJECTED);
+        assertThat(guard.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.REJECTED);
     }
 
     @Test
@@ -71,25 +79,65 @@ class PaymentConfirmCircuitBreakerTest {
     void 게이트웨이가_예외를_던지면_실패로_세고_예외는_그대로_던진다() {
         given(gateway.confirm(any())).willThrow(new IllegalStateException("boom"));
 
-        assertThatThrownBy(() -> breaker.confirm(request)).isInstanceOf(IllegalStateException.class);
-        assertThat(registry.circuitBreaker(PaymentConfirmCircuitBreaker.NAME).getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
+        assertThatThrownBy(() -> guard.confirm(request)).isInstanceOf(IllegalStateException.class);
+        assertThat(registry.circuitBreaker(PaymentConfirmGuard.NAME).getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
     }
 
     @Test
     void 열린_상태에서는_게이트웨이를_한_번도_부르지_않는다() {
-        registry.circuitBreaker(PaymentConfirmCircuitBreaker.NAME).transitionToOpenState();
+        registry.circuitBreaker(PaymentConfirmGuard.NAME).transitionToOpenState();
 
-        assertThat(breaker.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.NOT_ATTEMPTED);
+        assertThat(guard.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.NOT_ATTEMPTED);
         verify(gateway, never()).confirm(any());
+    }
+
+    @Test
+    void 벌크헤드가_가득_차면_토스를_부르지_않고_서킷_실패로도_세지_않는다() {
+        bulkhead().tryAcquirePermission();
+
+        ConfirmOutcome outcome = guard.confirm(request);
+
+        assertThat(outcome.type()).isEqualTo(ConfirmOutcome.Type.NOT_ATTEMPTED);
+        verify(gateway, never()).confirm(any());
+        assertThat(registry.circuitBreaker(PaymentConfirmGuard.NAME).getMetrics().getNumberOfBufferedCalls()).isZero();
+    }
+
+    @Test
+    void 호출이_끝나면_벌크헤드_자리를_돌려준다() {
+        given(gateway.confirm(request)).willReturn(ConfirmOutcome.unknown(new TimeoutException()));
+        guard.confirm(request);
+
+        given(gateway.confirm(any())).willThrow(new IllegalStateException("boom"));
+        assertThatThrownBy(() -> guard.confirm(request)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(bulkhead().getMetrics().getAvailableConcurrentCalls()).isEqualTo(1);
+    }
+
+    @Test
+    void 반열림_상태에서_벌크헤드에_막히면_시험_호출_기회를_돌려준다() {
+        CircuitBreaker circuitBreaker = registry.circuitBreaker(PaymentConfirmGuard.NAME);
+        circuitBreaker.transitionToOpenState();
+        circuitBreaker.transitionToHalfOpenState();
+        bulkhead().tryAcquirePermission();
+
+        assertThat(guard.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.NOT_ATTEMPTED);
+
+        bulkhead().onComplete();
+        given(gateway.confirm(request)).willReturn(ConfirmOutcome.rejected());
+        assertThat(guard.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.REJECTED);
+    }
+
+    private Bulkhead bulkhead() {
+        return bulkheadRegistry.bulkhead(PaymentConfirmGuard.NAME);
     }
 
     private void repeat(int times) {
         for (int i = 0; i < times; i++) {
-            breaker.confirm(request);
+            guard.confirm(request);
         }
     }
 
     private CircuitBreaker.State state() {
-        return registry.circuitBreaker(PaymentConfirmCircuitBreaker.NAME).getState();
+        return registry.circuitBreaker(PaymentConfirmGuard.NAME).getState();
     }
 }
