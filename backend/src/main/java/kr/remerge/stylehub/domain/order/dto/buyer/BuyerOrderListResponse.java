@@ -26,11 +26,14 @@ public record BuyerOrderListResponse(
 
         String canceledReason,
 
+        // 소싱 주문이 계약 체결 전이면 null
+        String sellerCompanyName,
+
         // 소싱(견적 기반) 주문의 재협의 요청 등에 사용. 일반 주문은 null.
         Integer quoteId
 
 ) {
-    public static BuyerOrderListResponse from(Order order, List<OrderItem> orderItems) {
+    public static BuyerOrderListResponse from(Order order, List<OrderItem> orderItems, String sellerCompanyName) {
         String representativeProductName = orderItems.isEmpty()
                 ? "주문 상품 정보 없음"
                 : orderItems.get(0).getProductName();
@@ -54,6 +57,8 @@ public record BuyerOrderListResponse(
                 order.getCanceledAt(),
 
                 order.getCanceledReason(),
+
+                sellerCompanyName,
 
                 order.getQuote() != null ? order.getQuote().getQuoteId() : null
         );
