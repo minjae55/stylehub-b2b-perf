@@ -9,7 +9,6 @@ import {
   Info,
   Package,
   Plus,
-  Send,
   Truck,
   X,
 } from "lucide-react";
@@ -394,6 +393,7 @@ export function SellerQuoteWrite() {
   const navigate = useNavigate();
 
   const [submitting, setSubmitting] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [submitErrors, setSubmitErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [initData, setInitData] = useState<QuoteInitData | null>(null);
@@ -639,6 +639,50 @@ export function SellerQuoteWrite() {
     return (
         <div className="flex min-h-screen items-center justify-center bg-slate-50">
           <p className="text-sm text-slate-500">소싱 요청 정보를 불러오는 중...</p>
+        </div>
+    );
+  }
+
+  if (showPreview) {
+    return (
+        <div className="min-h-screen bg-slate-50 pb-24 text-slate-900" style={quoteThemeStyle}>
+          <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+            <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+              <div><p className="text-[11px] font-extrabold tracking-[0.15em] text-blue-700">SELLER QUOTE</p><h1 className="mt-1 text-xl font-black sm:text-2xl">견적서 미리보기</h1></div>
+              <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">제출 전 확인</span>
+            </div>
+          </header>
+          <main className="mx-auto grid max-w-5xl items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="space-y-5">
+              {submitErrors.length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><p className="mb-1 font-bold">확인이 필요한 항목</p><ul className="list-inside list-disc space-y-1">{submitErrors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">{initData?.sourcingNo ?? `요청 ${requestId ?? ""}`}</span><span className="text-xs text-slate-500">{initData?.requestType === "CUSTOM" ? "주문 제작" : "기성품"}</span></div>
+                <h2 className="mt-3 text-xl font-black text-slate-950">{form.productName || "상품명 미입력"}</h2>
+                <p className="mt-1 text-sm text-slate-500">{[form.brandName, form.categoryName, form.material].filter(Boolean).join(" · ") || "브랜드·카테고리·소재 미입력"}</p>
+              </section>
+
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-100 px-5 py-4 sm:px-6"><h2 className="font-bold text-slate-950">견적 품목</h2><p className="mt-1 text-xs text-slate-500">{quoteItems.length}개 옵션 · 총 {totalQuantity.toLocaleString()}벌</p></div>
+                <div className="divide-y divide-slate-100">
+                  {quoteItemSnapshots.map((item, index) => <div key={`quote-${index}`} className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_90px_120px_130px] sm:items-center sm:px-6"><div><p className="text-[11px] font-semibold text-slate-400">일반 품목 {index + 1}</p><p className="mt-1 font-semibold text-slate-900">{item.optionSummary || "옵션 미입력"}</p></div><p className="text-sm text-slate-600">{item.quantity.toLocaleString()}벌</p><p className="text-sm text-slate-600">{formatPrice(item.unitPrice)} / 벌</p><p className="font-bold text-slate-950 sm:text-right">{formatPrice(item.quantity * item.unitPrice)}</p></div>)}
+                </div>
+                {form.sampleAvailable === "AVAILABLE" && <div className="border-t border-slate-100 bg-amber-50/50 px-5 py-4 sm:px-6"><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold text-slate-900">샘플 조건</h3><span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">제공 가능</span></div><div className="space-y-2">{sampleItemSnapshots.map((sample, index) => <div key={`sample-${index}`} className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-slate-700">{sample.optionSummary || "샘플명 미입력"} · {sample.quantity.toLocaleString()}개</span><span className="font-semibold text-slate-900">{formatPrice(sample.quantity * sample.unitPrice)}</span></div>)}</div></div>}
+              </section>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <h2 className="font-bold text-slate-950">납품 조건</h2>
+                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2"><div><dt className="text-slate-500">예상 출고</dt><dd className="mt-1 font-semibold text-slate-900">{form.leadTimeDays || "미입력"}일</dd></div><div><dt className="text-slate-500">배송 방법</dt><dd className="mt-1 font-semibold text-slate-900">{form.deliveryCompany || "미선택"}</dd></div><div><dt className="text-slate-500">배송비</dt><dd className="mt-1 font-semibold text-slate-900">{formatPrice(shippingFee)}</dd></div><div><dt className="text-slate-500">견적 유효기간</dt><dd className="mt-1 font-semibold text-slate-900">{validDaysForDisplay || "미입력"}일</dd></div></dl>
+                {sellerMemoWithSample.trim() && <div className="mt-5 border-t border-slate-100 pt-4"><h3 className="text-xs font-bold text-slate-500">공급사 메모 및 샘플 조건</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-800">{sellerMemoWithSample}</p></div>}
+              </section>
+            </div>
+
+            <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-5 sm:p-6">
+              <p className="text-xs font-black tracking-wide text-blue-700">견적 합계</p>
+              <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">{formatPrice(totalAmount)}</p>
+              <dl className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-500">일반 품목</dt><dd className="font-semibold">{formatPrice(regularSubtotalAmount)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">샘플</dt><dd className="font-semibold">{formatPrice(sampleSubtotalAmount)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">배송비</dt><dd className="font-semibold">{formatPrice(shippingFee)}</dd></div><div className="flex justify-between gap-3 border-t border-slate-100 pt-3"><dt className="font-bold text-slate-900">총 수량</dt><dd className="font-bold">{totalQuantity.toLocaleString()}벌</dd></div></dl>
+            </aside>
+          </main>
+          <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur"><div className="mx-auto flex max-w-5xl justify-end gap-2 sm:gap-3"><button type="button" onClick={() => setShowPreview(false)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 hover:border-blue-500 hover:text-blue-700">작성으로 돌아가기</button><button type="button" onClick={handleSubmit} disabled={submitting} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "제출 중..." : "이 내용으로 견적 제출"}</button></div></footer>
         </div>
     );
   }
@@ -1331,12 +1375,12 @@ export function SellerQuoteWrite() {
 
                 <button
                   type="button"
-                  onClick={handleSubmit}
+                  onClick={() => { setSubmitErrors([]); setShowPreview(true); }}
                   disabled={submitting}
                   className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-black text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Send size={16} />
-                  {submitting ? "제출 중..." : "견적서 제출"}
+                  <FileText size={16} />
+                  견적 미리보기
                 </button>
               </section>
 
