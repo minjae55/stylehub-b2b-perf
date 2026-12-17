@@ -9,16 +9,17 @@ cd "$(dirname "$0")"
 COMPOSE=(docker compose -f docker-compose.prod.yml --env-file "${ENV_FILE:-.env}")
 [ -n "${COMPOSE_PROJECT:-}" ] && COMPOSE+=(-p "$COMPOSE_PROJECT")
 
-echo "[$(date '+%F %T')] 데모 초기화 시작"
+app_service=$(grep -o 'app-[a-z]*' caddy/upstream.caddy)
+echo "[$(date '+%F %T')] 데모 초기화 시작 ($app_service)"
 
-"${COMPOSE[@]}" stop app
+"${COMPOSE[@]}" stop "$app_service"
 "${COMPOSE[@]}" exec -T mysql sh -c \
   'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE IF EXISTS stylehub; CREATE DATABASE stylehub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"' 2>/dev/null
 # 캐시에 남은 이전 데이터를 지우려고 Redis도 다시 띄운다 (저장소 없이 메모리만 쓴다)
 "${COMPOSE[@]}" restart redis
 started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-"${COMPOSE[@]}" start app
-app=$("${COMPOSE[@]}" ps -q app)
+"${COMPOSE[@]}" start "$app_service"
+app=$("${COMPOSE[@]}" ps -q "$app_service")
 
 # 헬스체크는 웹 서버가 뜨면 통과하고 시드는 그 뒤에 들어가므로, 시드 완료 로그까지 기다린다
 for _ in $(seq 1 60); do
