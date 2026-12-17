@@ -568,6 +568,52 @@ function buildTimeline(order: Order): TimelineStep[] {
   return steps;
 }
 
+function buildOrderProgress(order: Order): TimelineStep[] {
+  if (order.orderType !== "SAMPLE") return buildTimeline(order);
+
+  const sequence: OrderStatus[] = [
+    "PENDING",
+    "CONFIRMED",
+    "SAMPLE_PREPARING",
+    "SAMPLE_SHIPPED",
+    "SAMPLE_DELIVERED",
+  ];
+  const toSampleStatus = (status: OrderStatus) =>
+    status === "PREPARING"
+      ? "SAMPLE_PREPARING"
+      : status === "SHIPPED"
+        ? "SAMPLE_SHIPPED"
+        : status === "DELIVERED"
+          ? "SAMPLE_DELIVERED"
+          : status;
+  const currentStatus = toSampleStatus(order.status);
+  const currentIndex = sequence.indexOf(currentStatus);
+  const reachedIndex = order.logs.reduce((latestIndex, log) => {
+    const index = sequence.indexOf(toSampleStatus(log.newStatus));
+    return Math.max(latestIndex, index);
+  }, currentIndex);
+  const steps = sequence.map((status, index): TimelineStep => ({
+    status,
+    state:
+      status === currentStatus
+        ? "current"
+        : index <= reachedIndex
+          ? "completed"
+          : "upcoming",
+    log: [...order.logs].reverse().find((log) => toSampleStatus(log.newStatus) === status),
+  }));
+
+  if (order.status === "SAMPLE_RENEGOTIATING") {
+    steps.push({
+      status: order.status,
+      state: "current",
+      log: [...order.logs].reverse().find((log) => log.newStatus === order.status),
+    });
+  }
+
+  return steps;
+}
+
 const TRACKING_STATUS_LABELS: Record<string, string> = {
   INFORMATION_RECEIVED: "배송 정보 접수",
   AT_PICKUP: "상품 인수",
@@ -898,11 +944,7 @@ export function OrderDetail() {
                 {order.quoteNo && <Badge className="border-slate-200 bg-slate-50 text-slate-600">{order.quoteNo}</Badge>}
               </div>
               <h1 className="font-mono text-2xl font-black text-slate-950">{order.orderNo}</h1>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                {order.sellerName
-                  ? `${order.buyerName}와 ${order.sellerName} 사이의 주문 상세 정보입니다.`
-                  : `${order.buyerName}의 주문 상세 정보입니다.`}
-              </p>
+              <p className="mt-2 text-sm text-slate-500">주문일 {order.createdAt}</p>
             </div>
             {order.orderType === "GENERAL" && (
               <button
@@ -917,6 +959,42 @@ export function OrderDetail() {
             )}
           </div>
         </header>
+
+        <section className="mb-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-4 py-5 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:px-7">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-black text-slate-900">주문 진행</h2>
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${status.tone}`}>
+              {status.icon}{status.label}
+            </span>
+          </div>
+          <div className="mt-5 flex snap-x gap-0 overflow-x-auto pb-1">
+            {buildOrderProgress(order).map((step, index, steps) => {
+              const stepConfig = statusConfig[step.status];
+              const isDone = step.state === "completed";
+              const isCurrent = step.state === "current";
+
+              return (
+                <div key={`${step.status}-${index}`} className="relative min-w-[92px] flex-1 snap-start text-center sm:min-w-0">
+                  {index < steps.length - 1 && (
+                    <span className={`absolute left-[calc(50%+15px)] right-[calc(-50%+15px)] top-3 h-0.5 ${isDone ? "bg-blue-300" : "bg-slate-200"}`} />
+                  )}
+                  <span className={`relative z-10 mx-auto flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-black ${
+                    isDone
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : isCurrent
+                        ? "border-blue-600 bg-white text-blue-700 ring-4 ring-blue-50"
+                        : "border-slate-200 bg-white text-slate-400"
+                  }`}>
+                    {isDone ? <CheckCircle size={13} /> : index + 1}
+                  </span>
+                  <span className={`mt-2 block px-1 text-[10px] font-bold sm:text-xs ${isCurrent ? "text-blue-700" : isDone ? "text-slate-700" : "text-slate-400"}`}>
+                    {stepConfig.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
         <div className="space-y-5">
           <div>
@@ -935,24 +1013,10 @@ export function OrderDetail() {
                     <div className="min-w-0">
                       <p className="text-base font-black text-slate-950">{item.name}</p>
                       <p className="mt-1 text-sm leading-6 text-slate-500">{item.optionSummary}</p>
-                      {(item.productId > 0 || item.productOptionId || item.material) && (
-                        <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                          {item.productId > 0 && (
-                            <span className="rounded-full bg-slate-100 px-2 py-1 font-semibold text-slate-600">
-                              product_id {item.productId}
-                            </span>
-                          )}
-                          {item.productOptionId && (
-                          <span className="rounded-full bg-slate-100 px-2 py-1 font-semibold text-slate-600">
-                            option_id {item.productOptionId}
-                          </span>
-                          )}
-                          {item.material && (
-                            <span className="rounded-full bg-slate-100 px-2 py-1 font-semibold text-slate-600">
-                              {item.material}
-                            </span>
-                          )}
-                        </div>
+                      {item.material && (
+                        <p className="mt-2 text-xs font-medium text-slate-500">
+                          주요 소재 · {item.material}
+                        </p>
                       )}
                     </div>
                     <div className="text-right">
@@ -971,72 +1035,29 @@ export function OrderDetail() {
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
             <main className="space-y-5">
-            <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-              <SectionTitle icon={<Truck size={16} />} title="상태 이력" />
-              <div className="relative">
-                <div className="absolute left-[15px] top-2 bottom-2 w-px bg-slate-200" />
-                <div className="space-y-4">
-                  {buildTimeline(order).map((step) => {
-                    const stepConfig = statusConfig[step.status];
-                    const isUpcoming = step.state === "upcoming";
-                    const isCurrent = step.state === "current";
-
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:p-6">
+              <SectionTitle icon={<Truck size={16} />} title="진행 기록" />
+              {order.logs.length > 0 ? (
+                <div className="relative ml-1 border-l border-slate-200 pl-5">
+                  {[...order.logs].reverse().map((log, index) => {
+                    const logStatus = statusConfig[log.newStatus];
                     return (
-                      <div key={step.status} className="relative flex gap-4">
-                        <span
-                          className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
-                            isUpcoming
-                              ? "border-slate-200 bg-white text-slate-300"
-                              : stepConfig.tone
-                          } ${isCurrent ? "ring-4 ring-blue-100" : ""}`}
-                        >
-                          {isUpcoming ? <Clock size={14} /> : stepConfig.icon}
-                        </span>
-                        <div
-                          className={`flex-1 rounded-lg border px-4 py-3 ${
-                            isUpcoming
-                              ? "border-slate-200 bg-slate-50/60 text-slate-400"
-                              : isCurrent
-                                ? "border-blue-200 bg-blue-50"
-                                : "border-slate-200 bg-white"
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className={`font-black ${isUpcoming ? "text-slate-400" : "text-slate-950"}`}>
-                              {stepConfig.label}
-                              <span className="ml-2 text-xs font-bold">
-                                {step.state === "completed"
-                                  ? "완료"
-                                  : isCurrent
-                                    ? "현재 단계"
-                                    : "예정"}
-                              </span>
-                            </p>
-                            {step.log && (
-                              <p className="font-mono text-xs text-slate-500">
-                                {step.log.createdAt}
-                              </p>
-                            )}
-                          </div>
-                          <p className={`mt-1 text-sm leading-6 ${isUpcoming ? "text-slate-400" : "text-slate-600"}`}>
-                            {step.log?.memo ??
-                              (step.state === "completed"
-                                ? "처리 완료된 단계입니다."
-                                : isCurrent
-                                  ? "현재 진행 중인 단계입니다."
-                                  : "이전 단계 완료 후 진행됩니다.")}
-                          </p>
-                          {step.log && (
-                            <p className="mt-1 text-xs font-semibold text-slate-400">
-                              처리자: {step.log.changedBy}
-                            </p>
-                          )}
+                      <article key={`${log.newStatus}-${log.createdAt}-${index}`} className="relative pb-5 last:pb-0">
+                        <span className={`absolute -left-[25px] top-1 flex h-3 w-3 items-center justify-center rounded-full border-2 ${index === 0 ? "border-blue-600 bg-blue-600 ring-4 ring-blue-50" : "border-slate-300 bg-white"}`} />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-sm font-extrabold text-slate-900">{logStatus.label}</h3>
+                          <time className="text-xs font-medium text-slate-400">{log.createdAt}</time>
                         </div>
-                      </div>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">{log.memo}</p>
+                      </article>
                     );
                   })}
                 </div>
-              </div>
+              ) : (
+                <p className="rounded-xl bg-slate-50 px-4 py-5 text-sm text-slate-500">
+                  아직 주문 처리 기록이 없습니다.
+                </p>
+              )}
             </section>
 
             {order.issueMemo && (
