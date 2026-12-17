@@ -32,6 +32,17 @@ if [ "$status" != healthy ]; then
   exit 1
 fi
 
+"${COMPOSE[@]}" exec -T "app-$next" bash -c '
+for _ in $(seq 1 20); do
+  for path in / /api/categories/main /api/products/new; do
+    exec 3<>/dev/tcp/localhost/8080
+    printf "GET %s HTTP/1.0\r\nHost: localhost\r\n\r\n" "$path" >&3
+    cat <&3 > /dev/null
+    exec 3>&-
+  done
+done' || echo "워밍업 요청 일부가 실패했지만 배포는 계속합니다"
+echo "워밍업 완료: app-$next"
+
 previous=$(cat "$UPSTREAM" 2>/dev/null || true)
 printf 'reverse_proxy app-%s:8080\n' "$next" > "$UPSTREAM.tmp"
 mv "$UPSTREAM.tmp" "$UPSTREAM"
