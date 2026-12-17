@@ -12,7 +12,9 @@ import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 import kr.remerge.stylehub.domain.order.enumtype.OrderType;
 import kr.remerge.stylehub.domain.order.repository.OrderItemRepository;
 import kr.remerge.stylehub.domain.order.repository.OrderLogRepository;
+import kr.remerge.stylehub.domain.order.repository.OrderLogRepository.OrderStatusChangedAt;
 import kr.remerge.stylehub.domain.order.repository.OrderRepository;
+import kr.remerge.stylehub.domain.order.repository.OrderRepository.ContractDeliveryDate;
 import kr.remerge.stylehub.domain.user.entity.User;
 import kr.remerge.stylehub.domain.user.enumtype.UserRole;
 import kr.remerge.stylehub.domain.user.support.UserReader;
@@ -23,14 +25,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toMap;
 
 @Service
 @RequiredArgsConstructor
@@ -103,20 +109,54 @@ public class SellerOrderService {
                     ));
         }
 
+        Map<Integer, LocalDate> shipDeadlines = findShipDeadlines(orders, user.getCompany().getAvgLeadTimeDays());
+        LocalDate today = LocalDate.now();
+
         return orders.stream()
-                .map(order -> SellerOrderListResponse.from(
-                        order,
-                        itemsByOrderId.getOrDefault(
-                                order.getOrderId(),
-                                List.of()
-                        ),
-                        allItemsByOrderId.getOrDefault(
-                                order.getOrderId(),
-                                List.of()
-                        )
-                ))
+                .map(order -> {
+                    LocalDate shipDeadline = shipDeadlines.get(order.getOrderId());
+                    return SellerOrderListResponse.from(
+                            order,
+                            itemsByOrderId.getOrDefault(
+                                    order.getOrderId(),
+                                    List.of()
+                            ),
+                            allItemsByOrderId.getOrDefault(
+                                    order.getOrderId(),
+                                    List.of()
+                            ),
+                            shipDeadline,
+                            ShipDeadlines.isOverdue(order.getStatus(), shipDeadline, today)
+                    );
+                })
                 .toList();
 
+    }
+
+    private Map<Integer, LocalDate> findShipDeadlines(List<Order> orders, Integer shipLeadDays) {
+        List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
+
+        Map<Integer, LocalDateTime> paidAtByOrderId = orderLogRepository
+                .findFirstChangedAt(orderIds, OrderStatus.CONFIRMED)
+                .stream()
+                .collect(toMap(OrderStatusChangedAt::getOrderId, OrderStatusChangedAt::getChangedAt));
+
+        List<Integer> contractOrderIds = orders.stream()
+                .filter(order -> order.getContract() != null)
+                .map(Order::getOrderId)
+                .toList();
+        Map<Integer, LocalDate> deliveryDateByOrderId = contractOrderIds.isEmpty()
+                ? Map.of()
+                : orderRepository.findContractDeliveryDates(contractOrderIds)
+                        .stream()
+                        .collect(toMap(ContractDeliveryDate::getOrderId, ContractDeliveryDate::getDeliveryDate));
+
+        Map<Integer, LocalDate> deadlines = new HashMap<>();
+        for (Integer orderId : orderIds) {
+            deadlines.put(orderId, ShipDeadlines.of(
+                    paidAtByOrderId.get(orderId), deliveryDateByOrderId.get(orderId), shipLeadDays));
+        }
+        return deadlines;
     }
 
     @Transactional

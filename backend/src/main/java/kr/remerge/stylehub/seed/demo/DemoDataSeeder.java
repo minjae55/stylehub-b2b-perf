@@ -67,8 +67,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -103,6 +105,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final OrderLogRepository orderLogRepository;
     private final ContractRepository contractRepository;
     private final ContractItemRepository contractItemRepository;
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
     private final CartRepository cartRepository;
     private final SourcingRequestRepository sourcingRequestRepository;
     private final SourcingSupplierRepository sourcingSupplierRepository;
@@ -210,6 +214,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .storeType(CompanyStoreType.ONLINE)
                 .baseShippingFee(BASE_SHIPPING_FEE)
                 .freeShippingThreshold(FREE_SHIPPING_THRESHOLD)
+                .avgLeadTimeDays(seller ? 1 + seq % 3 : null)
                 .address("서울특별시 성동구 데모로 " + (10 + seq))
                 .createdAt(LocalDateTime.now())
                 .build());
@@ -436,6 +441,16 @@ public class DemoDataSeeder implements CommandLineRunner {
                     .build());
         }
         orderItemRepository.saveAll(items);
+        backdatePayment(order, buyer, LocalDateTime.now().minusDays(orderSeq * 3L % 7));
+    }
+
+    private void backdatePayment(Order order, Buyer buyer, LocalDateTime paidAt) {
+        OrderLog log = orderLogRepository.save(OrderLog.createStatusLog(
+                order, OrderStatus.PENDING, OrderStatus.CONFIRMED, buyer.user(), OrderLogMemo.PAYMENT_CONFIRMED));
+        transactionTemplate.executeWithoutResult(status -> {
+            jdbcTemplate.update("UPDATE order_logs SET created_at = ? WHERE order_log_id = ?", paidAt, log.getOrderLogId());
+            jdbcTemplate.update("UPDATE orders SET created_at = ? WHERE order_id = ?", paidAt, order.getOrderId());
+        });
     }
 
     private boolean isShipped(OrderStatus status) {
