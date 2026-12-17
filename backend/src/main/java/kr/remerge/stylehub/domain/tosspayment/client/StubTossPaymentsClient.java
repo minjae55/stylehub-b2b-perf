@@ -36,6 +36,7 @@ public class StubTossPaymentsClient implements PaymentGateway {
                     result(request.paymentKey(), request.orderId(), request.amount(), PaymentStatus.DONE));
             case REJECTED -> ConfirmOutcome.rejected();
             case UNKNOWN -> ConfirmOutcome.unknown(new TimeoutException("토스 응답 없음 (부하 테스트 스텁)"));
+            case NOT_ATTEMPTED -> throw new IllegalStateException("NOT_ATTEMPTED는 서킷 브레이커가 정하는 결과라 스텁 설정으로 쓸 수 없다");
         };
     }
 
