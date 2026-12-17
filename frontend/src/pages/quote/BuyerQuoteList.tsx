@@ -1594,7 +1594,7 @@ function QuoteRevisionModal({
             </button>
           )}
           {canRespond && (
-            <button type="button" onClick={() => onChooseAction("APPROVED")} disabled={isUpdating} className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50">
+            <button type="button" onClick={() => onChooseAction("APPROVED")} disabled={isUpdating} className="rounded-lg bg-[#4f6fad] px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#425f9d] disabled:opacity-50">
               최종 확정
             </button>
           )}
