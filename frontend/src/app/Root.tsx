@@ -285,6 +285,15 @@ export function Root() {
             .slice(0, 6);
     })();
 
+    const submitSearch = (value: string) => {
+        const q = value.trim();
+        if (!q) return;
+        const firstCategory = searchTab === "category" ? (searchResults as SearchCategory[])[0] : undefined;
+        navigate(firstCategory ? `/products?category=${firstCategory.id}` : `/products?q=${encodeURIComponent(q)}`, {state: {headerSearch: true}});
+        setResultDropOpen(false);
+        setSearchQuery("");
+    };
+
     return (
         <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
             <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200 bg-white/95 py-3 backdrop-blur-xl lg:py-3.5">
@@ -333,6 +342,9 @@ export function Root() {
                                     setTabDropOpen(false);
                                 }}
                                 onFocus={handleSearchFocus}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") submitSearch(e.currentTarget.value);
+                                }}
                                 placeholder={
                                     searchTab === "product" ? "상품명으로 검색" :
                                         searchTab === "category" ? "카테고리명으로 검색" : "브랜드명으로 검색"
@@ -340,7 +352,7 @@ export function Root() {
                                 className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
                             />
                             <button
-                                onClick={() => setResultDropOpen(searchQuery.trim().length > 0)}
+                                onClick={() => submitSearch(searchQuery)}
                                 className="flex h-9 items-center gap-2 rounded-full bg-[#416fc6] px-4 text-sm font-semibold text-white transition hover:bg-[#355ba5] sm:px-5">
                                 검색
                             </button>
