@@ -343,7 +343,18 @@ export function Root() {
                                 }}
                                 onFocus={handleSearchFocus}
                                 onKeyDown={(e) => {
-                                    if (e.key === "Enter") submitSearch(e.currentTarget.value);
+                                    if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) return;
+                                    e.preventDefault();
+                                    if (searchTab === "product" && searchResults.length > 0) {
+                                        const products = searchResults as SearchProduct[];
+                                        const q = e.currentTarget.value.trim().toLocaleLowerCase();
+                                        const product = products.find((p) => p.productName.toLocaleLowerCase() === q) ?? products[0];
+                                        navigate(`/products/${product.productId}`);
+                                        setResultDropOpen(false);
+                                        setSearchQuery("");
+                                        return;
+                                    }
+                                    submitSearch(e.currentTarget.value);
                                 }}
                                 placeholder={
                                     searchTab === "product" ? "상품명으로 검색" :
