@@ -49,6 +49,12 @@ export INCIDENT_DB_NAME=stylehub
 
 - exporter 계정 권한: `SELECT, PROCESS, REPLICATION CLIENT ON *.*` (확인됨). 조회·`EXPLAIN`·`performance_schema`는 되고, `sys` 스키마 뷰 일부는 권한 부족으로 실패한다.
 - 실행 전에 Docker Desktop과 두 compose(`docker-compose.local.yml`, `monitoring/docker-compose.monitoring.yml`)가 떠 있어야 한다.
+- 자동 감시(`kit watch`)는 아래 API별 p95 목표(6절)와 에러율을 넘으면 알린다.
+
+```bash
+export WATCH_TARGETS=GET:/api/negotiations=300,POST:/api/buyer/orders=800,POST:/api/v1/payments/confirm=1500
+export WATCH_ERROR_RATE=1
+```
 
 ## 4. 로그
 
