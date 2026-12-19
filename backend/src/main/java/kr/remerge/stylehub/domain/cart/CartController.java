@@ -22,13 +22,11 @@ public class CartController {
     private final CartService cartService;
 
     @PostMapping
-    public ResponseEntity<ApiResponse<Void>> addItem(
+    public ResponseEntity<ApiResponse<Integer>> addItem(
             @LoginUser AuthUser authUser,
             @Valid @RequestBody CartAddRequest request
     ) {
-
-        cartService.addToCart(authUser.userId(), request);
-        return ResponseEntity.ok(ApiResponse.success());
+        return ResponseEntity.ok(ApiResponse.success(cartService.addToCart(authUser.userId(), request)));
     }
 
     @GetMapping

@@ -361,16 +361,20 @@ export function ProductDetail() {
     setSelectedImage(next);
   };
 
-  const handleAddToCart = async () => {
+  const addSelectedOptionToCart = async (buyNow: boolean) => {
     if (isPaused || isAddingToCart || !selectedOption) return;
     try {
       setIsAddingToCart(true);
-      await api.post("/carts", {
+      const cartItemId = await api.post<number>("/carts", {
         productOptionId: selectedOption.productOptionId,
         quantity,
         cartType: "NORMAL",
       });
-      navigate("/cart");
+      if (buyNow) {
+        navigate("/checkout", { state: { cartItemIds: [cartItemId], cartType: "NORMAL" } });
+      } else {
+        navigate("/cart");
+      }
     } catch (error) {
       console.error("장바구니 추가 실패", error);
       window.alert("장바구니에 담지 못했습니다. 로그인 상태와 상품 옵션을 확인해주세요.");
@@ -378,6 +382,9 @@ export function ProductDetail() {
       setIsAddingToCart(false);
     }
   };
+
+  const handleAddToCart = () => addSelectedOptionToCart(false);
+  const handleBuyNow = () => addSelectedOptionToCart(true);
 
   return (
       <div className="mx-auto max-w-[1320px] px-4 py-6 font-[Inter,sans-serif] text-slate-900 sm:px-6 sm:py-8 lg:px-8" style={styleHubTheme}>
@@ -696,9 +703,14 @@ export function ProductDetail() {
                           <ShoppingCart size={18} />
                           {isAddingToCart ? "담는 중..." : "장바구니 담기"}
                         </button>
-                        <Link to="/checkout" className="flex min-h-12 items-center justify-center rounded-xl bg-[#416fc6] py-3.5 font-semibold text-white transition hover:bg-[#355ba5]">
+                        <button
+                            type="button"
+                            onClick={handleBuyNow}
+                            disabled={isAddingToCart || !selectedOption}
+                            className="flex min-h-12 items-center justify-center rounded-xl bg-[#416fc6] py-3.5 font-semibold text-white transition hover:bg-[#355ba5] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
                           바로 구매하기
-                        </Link>
+                        </button>
                       </>
                   )}
                 </div>
