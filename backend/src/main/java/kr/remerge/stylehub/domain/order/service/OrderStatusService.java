@@ -4,12 +4,14 @@ import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.entity.OrderLog;
 import kr.remerge.stylehub.domain.order.enumtype.OrderLogMemo;
 import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
+import kr.remerge.stylehub.domain.order.event.OrderConfirmedEvent;
 import kr.remerge.stylehub.domain.order.repository.OrderLogRepository;
 import kr.remerge.stylehub.domain.order.repository.OrderRepository;
 import kr.remerge.stylehub.domain.user.entity.User;
 import kr.remerge.stylehub.domain.user.enumtype.UserRole;
 import kr.remerge.stylehub.global.exception.BusinessException;
 import kr.remerge.stylehub.global.exception.ErrorCode;
+import kr.remerge.stylehub.global.outbox.OutboxAppender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ public class OrderStatusService {
 
     private final OrderRepository orderRepository;
     private final OrderLogRepository orderLogRepository;
+    private final OutboxAppender outboxAppender;
 
     @Transactional
     public void confirmPayments(
@@ -55,6 +58,12 @@ public class OrderStatusService {
                 .toList();
 
         orderLogRepository.saveAll(logs);
+
+        orders.forEach(order -> outboxAppender.append(
+                OrderConfirmedEvent.TOPIC,
+                order.getOrderNo(),
+                new OrderConfirmedEvent(order.getOrderId(), order.getOrderNo(), order.getSellerCompany().getCompanyId())
+        ));
     }
 
     @Transactional

@@ -11,6 +11,8 @@ import java.util.List;
 
 public interface NotificationRepository extends JpaRepository<Notification, Integer> {
 
+    boolean existsByEventId(String eventId);
+
     @Query("""
             SELECT n FROM Notification n
             WHERE (n.targetUserId = :userId
