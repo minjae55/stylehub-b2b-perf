@@ -57,6 +57,9 @@ public class Notification {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "event_id", unique = true, length = 36)
+    private String eventId;
+
     public void markAsRead() {
         this.isRead = true;
     }

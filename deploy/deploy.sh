@@ -14,7 +14,7 @@ active=$(grep -o 'app-[a-z]*' "$UPSTREAM" 2>/dev/null | sed 's/^app-//' || true)
 if [ "$active" = blue ]; then next=green; else next=blue; fi
 echo "현재: ${active:-없음} → 새 버전: $next ($APP_IMAGE)"
 
-"${COMPOSE[@]}" up -d mysql redis
+"${COMPOSE[@]}" up -d mysql redis kafka
 "${COMPOSE[@]}" pull "app-$next"
 "${COMPOSE[@]}" up -d --no-deps --force-recreate "app-$next"
 container=$("${COMPOSE[@]}" ps -q "app-$next")

@@ -33,8 +33,22 @@ public class NotificationService {
     // 알림 저장 + Redis 발행 (SSE로 실시간 전송)
     @Transactional
     public void send(NotificationMessage message) {
-        // DB 저장
-        Notification notification = Notification.builder()
+        notificationRepository.save(toEntity(message, null));
+        publish(message);
+    }
+
+    @Transactional
+    public boolean sendOnce(String eventId, NotificationMessage message) {
+        if (notificationRepository.existsByEventId(eventId)) {
+            return false;
+        }
+        notificationRepository.save(toEntity(message, eventId));
+        publish(message);
+        return true;
+    }
+
+    private Notification toEntity(NotificationMessage message, String eventId) {
+        return Notification.builder()
                 .type(message.getType())
                 .message(message.getMessage())
                 .referenceId(message.getReferenceId())
@@ -44,10 +58,11 @@ public class NotificationService {
                 .targetRole(message.getTargetRole())
                 .isRead(false)
                 .createdAt(LocalDateTime.now())
+                .eventId(eventId)
                 .build();
-        notificationRepository.save(notification);
+    }
 
-        // Redis 발행 → SSE 브로드캐스트
+    private void publish(NotificationMessage message) {
         try {
             String payload = objectMapper.writeValueAsString(message);
             redisTemplate.convertAndSend(REDIS_CHANNEL, payload);
