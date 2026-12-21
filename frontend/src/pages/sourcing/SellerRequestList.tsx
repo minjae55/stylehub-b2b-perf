@@ -400,53 +400,39 @@ function RequestRow({ req, myBids, onDecline, onDetail }: {
   const isCustom = req.type === "CUSTOM";
   const dday = getDday(req.deliveryDate);
   const latestBid = myBids[0];
-  const hasSamplePaid = myBids.some((b) => b.status === "샘플결제됨");
+  const hasSamplePaid = myBids.some((bid) => bid.status === "샘플결제됨");
 
   return (
-      <div className="bg-white border border-border rounded-lg overflow-hidden hover:border-primary/50 transition-colors">
-        <div className="px-5 py-4 flex items-center gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <span className="text-[10px] text-muted-foreground font-mono">{req.sourcingNo}</span>
-              <span className={`flex items-center gap-1 text-[10px] border rounded-full px-2 py-0.5 font-semibold ${ddayColorCls[dday.level]}`}>
-                {dday.level === "urgent" ? <Zap size={10} /> : dday.level === "soon" ? <AlertTriangle size={10} /> : <Calendar size={10} />} {dday.label}
-              </span>
-              {latestBid && <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${BID_STATUS_STYLE[latestBid.status]}`}>견적 {latestBid.status}</span>}
-              {isCustom && hasSamplePaid && <span className="text-[10px] bg-amber-50 text-amber-600 border border-amber-200 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1"><FlaskConical size={9} /> 샘플결제됨</span>}
-              {isCustom && req.supplierStatus === "QUOTED" && <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${SOURCING_STATUS_STYLE[req.sourcingStatus]}`}>{SOURCING_STATUS_LABEL[req.sourcingStatus]}</span>}
-            </div>
-            <div className="font-semibold text-foreground text-sm truncate cursor-pointer hover:text-primary transition-colors" onClick={() => onDetail(req)}>{req.productName}</div>
-          </div>
-          <div className="hidden md:flex items-center gap-5 text-center flex-shrink-0">
-            <div>
-              <div className="font-mono font-bold text-sm text-foreground">
-                {isCustom ? (req.totalBudget ? `${(req.totalBudget / 10000).toLocaleString()}만원` : "-") : (req.unitPrice ? `${req.unitPrice.toLocaleString()}원` : "-")}
-              </div>
-              <div className="text-[10px] text-muted-foreground">{isCustom ? "전체예산" : "희망단가"}</div>
-            </div>
-            <div><div className="font-mono font-bold text-sm text-foreground">{req.deliveryDate.slice(5)}</div><div className="text-[10px] text-muted-foreground">희망납기</div></div>
-            {isCustom && <div className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${req.needSample === "Y" ? "bg-amber-50 text-amber-600 border-amber-200" : "bg-secondary text-muted-foreground border-border"}`}>샘플 {req.needSample === "Y" ? "필요" : "불필요"}</div>}
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {myBids.length === 0 && (
-                <>
-                  <button
-                      onClick={() => onDecline(req)}
-                      className="flex items-center gap-1 px-3 py-2 border border-red-200 text-red-500 hover:bg-red-50 rounded text-xs font-semibold transition-colors"
-                  >
-                    <XCircle size={12} /> 거절
-                  </button>
-                  <button
-                      onClick={() => navigate(`/seller/sourcing/${req.sourcingRequestId}/quote`, { state: { request: req } })}
-                      className="flex items-center gap-1 px-3 py-2 bg-primary hover:bg-primary/90 text-white rounded text-xs font-semibold transition-colors"
-                  >
-                    <Zap size={12} /> 견적 제출
-                  </button>
-                </>
-            )}
-          </div>
+    <div className="grid gap-3 border-b border-slate-100 px-4 py-4 transition-colors last:border-b-0 hover:bg-slate-50/70 sm:grid-cols-[minmax(220px,1.7fr)_90px_minmax(100px,.8fr)_100px_80px_190px] sm:items-center sm:gap-4 sm:px-5">
+      <div className="min-w-0">
+        <div className="mb-1 flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-[10px] text-muted-foreground">{req.sourcingNo}</span>
+          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ddayColorCls[dday.level]}`}>
+            {dday.level === "urgent" ? <Zap size={10} /> : dday.level === "soon" ? <AlertTriangle size={10} /> : <Calendar size={10} />}
+            {dday.label}
+          </span>
+          {latestBid && <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${BID_STATUS_STYLE[latestBid.status]}`}>견적 {latestBid.status}</span>}
+          {isCustom && hasSamplePaid && <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700"><FlaskConical size={9} />샘플 결제</span>}
+          {isCustom && req.supplierStatus === "QUOTED" && <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SOURCING_STATUS_STYLE[req.sourcingStatus]}`}>{SOURCING_STATUS_LABEL[req.sourcingStatus]}</span>}
         </div>
+        <button type="button" onClick={() => onDetail(req)} className="block max-w-full truncate text-left text-sm font-bold text-foreground transition-colors hover:text-primary">{req.productName}</button>
+        <p className="mt-1 truncate text-[11px] text-muted-foreground">{[req.brandName, req.mainMaterial].filter(Boolean).join(" · ") || "상세 조건 확인"}</p>
       </div>
+      <div className="hidden text-xs font-semibold text-slate-600 sm:block">{isCustom ? "주문제작" : "기성품"}</div>
+      <div className="flex items-baseline gap-1 sm:block">
+        <span className="text-[10px] text-muted-foreground sm:hidden">{isCustom ? "희망 예산" : "희망 단가"}</span>
+        <strong className="text-xs font-bold text-foreground">{isCustom ? (req.totalBudget ? `${(req.totalBudget / 10000).toLocaleString()}만원` : "예산 미정") : (req.unitPrice ? `${req.unitPrice.toLocaleString()}원` : "단가 미정")}</strong>
+      </div>
+      <div className="flex items-baseline gap-1 sm:block"><span className="text-[10px] text-muted-foreground sm:hidden">희망 납기</span><strong className="text-xs font-semibold text-slate-700">{req.deliveryDate.slice(5)}</strong></div>
+      <div className="flex items-baseline gap-1 sm:block"><span className="text-[10px] text-muted-foreground sm:hidden">샘플</span><strong className={`text-xs font-semibold ${req.needSample === "Y" ? "text-amber-700" : "text-slate-600"}`}>{req.needSample === "Y" ? "필요" : "불필요"}</strong></div>
+      <div className="flex items-center gap-2 sm:justify-end">
+        <button type="button" onClick={() => onDetail(req)} className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:text-blue-700">상세</button>
+        {myBids.length === 0 ? <>
+          <button type="button" onClick={() => onDecline(req)} className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:text-rose-700"><XCircle size={12} />거절</button>
+          <button type="button" onClick={() => navigate(`/seller/sourcing/${req.sourcingRequestId}/quote`, { state: { request: req } })} className="inline-flex h-9 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary/90"><Zap size={12} />견적 제출</button>
+        </> : req.myQuote?.status === "NEGOTIATING" ? <button type="button" onClick={() => navigate("/negotiations", { state: { quoteId: req.myQuote?.quoteId, requestId: req.sourcingRequestId, mode: "select" } })} className="inline-flex h-9 items-center rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700">협의 확인</button> : null}
+      </div>
+    </div>
   );
 }
 
@@ -623,7 +609,8 @@ export function SellerRequestList() {
 
         <div className="min-h-screen bg-[#f7f8fc]">
         <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
-          <div className="mb-5 flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="mb-5 flex flex-wrap items-center gap-4">
+          <div className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             {(["READY", "CUSTOM"] as const).map((tab) => (
                 <button key={tab} onClick={() => handleTabChange(tab)}
                         className={`px-5 py-2 rounded text-sm font-semibold transition-colors ${activeTab === tab ? "bg-white text-foreground shadow-sm border border-border" : "text-muted-foreground hover:text-foreground"}`}
@@ -631,6 +618,13 @@ export function SellerRequestList() {
                   {tab === "READY" ? "🏷️ 기성품" : "✂️ 주문제작"}
                 </button>
             ))}
+          </div>
+          {(subTab === "current" || subTab === "my") && (
+            <button type="button" aria-pressed={urgentOnly} onClick={() => setUrgentOnly((value) => !value)} className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors ${urgentOnly ? "border-amber-300 bg-amber-50 text-amber-800" : "border-slate-200 bg-white text-slate-600 hover:border-amber-200 hover:text-amber-700"}`}>
+              <span className={`relative h-5 w-9 rounded-full transition-colors ${urgentOnly ? "bg-amber-500" : "bg-slate-200"}`}><span className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${urgentOnly ? "translate-x-4" : "translate-x-0.5"}`} /></span>
+              마감 임박만 보기
+            </button>
+          )}
           </div>
 
           <div className="flex gap-0 border-b border-border mb-6">
@@ -655,12 +649,6 @@ export function SellerRequestList() {
                     <Search size={15} className="text-muted-foreground" />
                     <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="상품명, 요구사항 검색..." className="text-sm outline-none flex-1" />
                   </div>
-                  <label className="flex items-center gap-2 cursor-pointer text-sm text-muted-foreground">
-                    <div onClick={() => setUrgentOnly(!urgentOnly)} className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer ${urgentOnly ? "bg-red-500" : "bg-[#ddd]"}`}>
-                      <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${urgentOnly ? "translate-x-4" : "translate-x-0.5"}`} />
-                    </div>
-                    <Zap size={13} className={urgentOnly ? "text-red-500" : ""} /> 마감임박만
-                  </label>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 ml-auto">
                     <Filter size={12} /> {filtered.length}건
                   </div>
@@ -694,7 +682,10 @@ export function SellerRequestList() {
           ) : (
               <>
                 {(subTab === "current" || subTab === "my") && (
-                    <div className="space-y-3">
+                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                      <div className="hidden grid-cols-[minmax(220px,1.7fr)_90px_minmax(100px,.8fr)_100px_80px_190px] gap-4 border-b border-slate-200 bg-slate-50 px-5 py-3 text-[11px] font-semibold text-slate-500 sm:grid">
+                        <span>요청 / 상품</span><span>유형</span><span>희망 조건</span><span>희망 납기</span><span>샘플</span><span className="text-right">관리</span>
+                      </div>
                       {filtered.map((req) => (
                           <RequestRow
                               key={req.sourcingRequestId} req={req}
