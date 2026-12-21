@@ -4,6 +4,7 @@ import kr.remerge.stylehub.domain.order.service.OrderCancellationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +24,7 @@ public class PendingOrderExpiryScheduler {
     private final OrderCancellationService orderCancellationService;
 
     @Scheduled(fixedDelay = 5 * 60 * 1000, initialDelay = 60 * 1000)
+    @SchedulerLock(name = "pendingOrderExpiry", lockAtMostFor = "PT4M", lockAtLeastFor = "PT10S")
     public void expirePendingOrders() {
         int canceled = orderCancellationService.expirePendingOrders(
                 LocalDateTime.now().minusMinutes(EXPIRE_MINUTES), BATCH_SIZE);

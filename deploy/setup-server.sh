@@ -65,6 +65,6 @@ cat <<EOF
 준비 끝. 다음 순서로 진행한다.
 1. 다시 로그인한다 (docker 그룹 권한 적용): exit 후 ssh 재접속
 2. 값을 채운다: nano $APP_DIR/deploy/.env
-3. 시작한다: cd $APP_DIR && docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+3. 시작한다: cd $APP_DIR && APP_IMAGE=ghcr.io/minjae55/stylehub-b2b-perf:latest bash deploy/deploy.sh
 4. 확인한다: docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env ps
 EOF

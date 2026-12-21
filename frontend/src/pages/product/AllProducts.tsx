@@ -1,6 +1,6 @@
 import { productThumbnailUrl } from "@/utils/productImage";
 import { useState, useEffect, useRef } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import api from "../../api/axios";
 import { Search, Heart, Grid3x3, List, ChevronDown, X, FolderOpen, Check, Plus, Loader2, PackageSearch, RefreshCw } from "lucide-react";
 
@@ -117,6 +117,7 @@ const PAGE_SIZE = 20;
 
 export function AllProducts() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get("category") || "all");
   const [selectedSubCategory, setSelectedSubCategory] = useState(searchParams.get("sub") || "");
   const [expandedCategory, setExpandedCategory] = useState<string | null>(searchParams.get("category") || null);
@@ -127,7 +128,7 @@ export function AllProducts() {
   const [brandVisibleCount, setBrandVisibleCount] = useState(10);
   const brandPanelRef = useRef<HTMLDivElement>(null);
   const brandScrollRef = useRef<HTMLDivElement>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
   const [searchTab, setSearchTab] = useState<"product" | "category" | "brand">("product");
   const [tabDropOpen, setTabDropOpen] = useState(false);
   const [resultDropOpen, setResultDropOpen] = useState(false);
@@ -190,7 +191,12 @@ export function AllProducts() {
     const sub = searchParams.get("sub") || "";
     setSelectedCategory(cat);
     setSelectedSubCategory(sub);
-  }, [searchParams]);
+    const q = searchParams.get("q");
+    if (q !== null || location.state?.headerSearch) {
+      setSearchQuery(q ?? "");
+      setCurrentPage(1);
+    }
+  }, [searchParams, location.state]);
 
   useEffect(() => {
     const mousedownHandler = (e: MouseEvent) => {

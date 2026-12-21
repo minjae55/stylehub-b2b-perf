@@ -45,6 +45,10 @@ repositories {
 
         // ── 외부 결제 API 장애 차단 (서킷 브레이커)  ───────────────────────────
         implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.3.0'
+        implementation 'net.javacrumbs.shedlock:shedlock-spring:6.11.0'
+        implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:6.11.0'
+
+        implementation 'org.springframework.kafka:spring-kafka'
 
         // ── 서명 전용  ───────────────────────────
         implementation 'com.itextpdf:kernel:9.6.0'
