@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowRight,
   Bell,
+  Building2,
   CheckSquare,
   ChevronRight,
   CreditCard,
@@ -617,7 +618,7 @@ export function BuyerDashboard() {
   const userName = user?.name ?? "구매자";
 
   const {
-    sourcingRequests, quotes, negotiations, payments, shippings, receipts, disputes,
+    sourcingRequests, quotes, negotiations, contracts, payments, shippings, receipts, disputes,
     isLoading, error,
   } = useBuyerDashboardData();
 
