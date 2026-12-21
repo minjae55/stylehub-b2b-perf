@@ -295,14 +295,14 @@ export function Root() {
     };
 
     return (
-        <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
+        <div className="min-h-screen flex flex-col bg-[#f2f5fa] font-sans text-slate-900">
             <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200 bg-white/95 py-3 backdrop-blur-xl lg:py-3.5">
-                <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:grid-cols-[minmax(220px,1fr)_minmax(0,2.4fr)_minmax(220px,1fr)] lg:gap-x-5">
+                <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:grid-cols-[minmax(200px,1fr)_minmax(0,510px)_minmax(200px,1fr)] lg:gap-x-5">
                     <Link to="/" className="group col-start-1 row-start-1 flex shrink-0 items-center" aria-label="StyleHub 홈">
                         <span className="text-[22px] font-extrabold leading-none tracking-[-0.065em] text-slate-950 sm:text-[26px]">Style<span className="text-[#416fc6]">Hub</span></span>
                     </Link>
                     <div className="relative col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
-                        <div className="flex min-w-0 items-center rounded-full border border-slate-200 bg-[#f0f4fa] p-1.5 pl-3 transition focus-within:border-[#416fc6]/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#416fc6]/10">
+                        <div className="flex min-w-0 items-center rounded-xl border border-slate-200 bg-[#f5f7fb] p-1.5 pl-3 transition focus-within:border-[#416fc6]/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#416fc6]/10">
                             <div className="relative" ref={tabDropRef}>
                                 <button
                                     onClick={() => setTabDropOpen((v) => !v)}
