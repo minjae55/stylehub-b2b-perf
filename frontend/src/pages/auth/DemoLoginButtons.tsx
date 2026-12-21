@@ -17,7 +17,7 @@ export const hasQuickLogin = accounts.length > 0;
 
 const roleEntries = [
     {label: "구매자로 둘러보기", description: "상품 소싱 · 받은 견적 · 주문 관리"},
-    {label: "판매자로 둘러보기", description: "소싱 요청 · 견적 제출 · 출고 관리"},
+    {label: "판매자로 둘러보기", description: "견적 제출 · 주문·출고 관리"},
 ];
 
 export const devLoginAccount = (as: "buyer" | "seller") =>
@@ -54,15 +54,6 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
                         </button>
                     ))}
                 </div>
-                {isDemoMode && (
-                    <div className="mt-3 text-xs leading-5 text-slate-500">
-                        <p>체험 계정의 데이터는 매일 초기화됩니다.</p>
-                        <details className="mt-1.5">
-                            <summary className="w-fit cursor-pointer hover:text-blue-700">체험 계정 비밀번호</summary>
-                            <p className="mt-1">비밀번호가 필요한 화면에서는 <code className="select-all font-semibold text-slate-700">{DEMO_ACCOUNTS[0].password}</code>를 사용하세요.</p>
-                        </details>
-                    </div>
-                )}
             </div>
         </section>
     );

@@ -91,11 +91,6 @@ export function Login() {
                     <Link to="/" aria-label="StyleHub 홈" className="text-2xl font-extrabold tracking-tighter">
                         Style<span className="text-blue-600">Hub</span>
                     </Link>
-                    <nav aria-label="서비스 메뉴" className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-xs font-semibold text-slate-600 sm:gap-x-6 sm:text-sm">
-                        <Link to="/products" className="hover:text-blue-700">도매 상품</Link>
-                        <Link to="/suppliers" className="hover:text-blue-700">공급업체</Link>
-                        <Link to="/support" className="hover:text-blue-700">고객 지원</Link>
-                    </nav>
                 </div>
             </header>
 
@@ -182,11 +177,6 @@ export function Login() {
                                         />
                                         로그인 상태 유지
                                     </label>
-                                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                                        <Link to="/auth/find-id" className="transition hover:text-blue-700">아이디 찾기</Link>
-                                        <span className="text-slate-300">·</span>
-                                        <Link to="/auth/find-pw" className="transition hover:text-blue-700">비밀번호 찾기</Link>
-                                    </div>
                                 </div>
 
                                 <button
@@ -198,11 +188,13 @@ export function Login() {
                                     {!loading && <ArrowRight size={16}/>}
                                 </button>
 
-                                <div className="mt-4 text-center text-sm">
-                                    <Link to="/auth/register" className="font-semibold text-slate-600 transition hover:text-blue-700">
-                                        회원가입
-                                    </Link>
-                                </div>
+                                <nav aria-label="계정 도움" className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm font-medium text-slate-600">
+                                    <Link to="/auth/find-id" className="transition hover:text-blue-700">아이디 찾기</Link>
+                                    <span aria-hidden="true" className="text-slate-300">·</span>
+                                    <Link to="/auth/find-pw" className="transition hover:text-blue-700">비밀번호 찾기</Link>
+                                    <span aria-hidden="true" className="text-slate-300">·</span>
+                                    <Link to="/auth/register" className="transition hover:text-blue-700">회원가입</Link>
+                                </nav>
                             </form>
                         </section>
                         <DemoLoginButtons
@@ -212,13 +204,6 @@ export function Login() {
                     </div>
                 </div>
             </main>
-
-            <footer className="mx-auto w-full max-w-7xl px-4 pb-5 text-xs text-slate-500 sm:px-8">
-                <div className="flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-4">
-                    <span>© StyleHub</span>
-                    <span><a href="#" className="hover:text-slate-700">이용약관</a> · <a href="#" className="hover:text-slate-700">개인정보처리방침</a></span>
-                </div>
-            </footer>
         </div>
     );
 }
