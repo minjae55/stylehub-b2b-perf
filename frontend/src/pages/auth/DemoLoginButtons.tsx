@@ -16,8 +16,8 @@ const accounts = isDemoMode ? DEMO_ACCOUNTS : import.meta.env.DEV ? LOCAL_ACCOUN
 export const hasQuickLogin = accounts.length > 0;
 
 const roleEntries = [
-    {label: "구매자로 둘러보기", description: "상품 소싱 · 받은 견적 · 주문 관리"},
-    {label: "판매자로 둘러보기", description: "견적 제출 · 계약서 작성 · 출고 관리"},
+    {label: "구매자로 둘러보기", description: "상품 소싱 · 견적 비교 · 주문 확인"},
+    {label: "판매자로 둘러보기", description: "견적 제출 · 상품 관리 · 출고 관리"},
 ];
 
 export const devLoginAccount = (as: "buyer" | "seller") =>
@@ -34,9 +34,14 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
     return (
         <section aria-labelledby="quick-login-heading" className="flex items-center border-t border-slate-200 px-5 py-7 sm:px-10 lg:border-l lg:border-t-0 lg:px-14">
             <div className="w-full">
-                <h2 id="quick-login-heading" className="mb-4 text-xl font-extrabold tracking-tight text-slate-950">
+                <h2 id="quick-login-heading" className={`${isDemoMode ? "mb-2" : "mb-4"} text-xl font-extrabold tracking-tight text-slate-950`}>
                     {isDemoMode ? "처음이신가요?" : "로컬 개발용 바로 로그인"}
                 </h2>
+                {isDemoMode && (
+                    <p className="mb-4 text-sm leading-6 text-slate-600">
+                        견적을 주고받고, 거래 조건을 협의해 계약까지 진행해 보세요.
+                    </p>
+                )}
                 <div className="grid gap-2.5">
                     {accounts.map((account, index) => (
                         <button
