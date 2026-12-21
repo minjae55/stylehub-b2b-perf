@@ -14,10 +14,12 @@ type Props = {
   disputes: BuyerDispute[];
 };
 
+const initialTradeCount = 5;
 const groups = ["전체", "견적", "협의", "계약·주문"] as const;
 
 export function BuyerDashboardOverview({quotes, negotiations, contracts, payments, shippings, receipts, disputes}: Props) {
   const [filter, setFilter] = useState<(typeof groups)[number]>("전체");
+  const [expanded, setExpanded] = useState(false);
   const [news, setNews] = useState<NotificationResponse[]>([]);
   const [newsStatus, setNewsStatus] = useState("loading");
 
@@ -57,6 +59,9 @@ export function BuyerDashboardOverview({quotes, negotiations, contracts, payment
   ];
   const visible = filter === "전체" ? trades : trades.filter(t => t.group === filter);
 
+  const shownTrades = expanded ? visible : visible.slice(0, initialTradeCount);
+  const hiddenCount = Math.max(0, visible.length - initialTradeCount);
+
   return <>
     <section aria-label="구매 현황 요약" className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 lg:grid-cols-4">
       {metrics.map(m => <Link key={m.label} to={m.href} className="bg-white p-5 hover:bg-slate-50 sm:p-6">
@@ -71,13 +76,13 @@ export function BuyerDashboardOverview({quotes, negotiations, contracts, payment
       <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="text-lg font-bold text-slate-950">확인할 거래</h2>
         <div className="mt-3 flex gap-4 overflow-x-auto border-b border-slate-100" role="group" aria-label="거래 종류">
-          {groups.map(group => <button key={group} type="button" aria-pressed={filter === group} onClick={() => setFilter(group)}
+          {groups.map(group => <button key={group} type="button" aria-pressed={filter === group} onClick={() => { setFilter(group); setExpanded(false); }}
             className={`whitespace-nowrap border-b-2 py-3 text-sm font-semibold ${filter === group ? "border-blue-500 text-slate-950" : "border-transparent text-slate-500"}`}>
             {group} <span className="text-xs">{group === "전체" ? trades.length : trades.filter(t => t.group === group).length}</span>
           </button>)}
         </div>
-        <ul className="divide-y divide-slate-100">
-          {visible.map(t => <li key={t.key}><Link to={t.href} className="group grid gap-2 py-5 sm:grid-cols-[65px_minmax(0,1fr)_auto] sm:items-center">
+        <ul id="buyer-dashboard-trades" className="divide-y divide-slate-100">
+          {shownTrades.map(t => <li key={t.key}><Link to={t.href} className="group grid gap-2 py-5 sm:grid-cols-[65px_minmax(0,1fr)_auto] sm:items-center">
             <span className="text-xs text-slate-500">{t.group}</span>
             <div className="min-w-0">
               <h3 className="truncate text-sm font-bold text-slate-900">{t.title}</h3>
@@ -86,6 +91,15 @@ export function BuyerDashboardOverview({quotes, negotiations, contracts, payment
             <span className="flex items-center gap-2 text-xs font-semibold text-slate-600 group-hover:text-blue-600">{t.action}<ArrowRight size={14}/></span>
           </Link></li>)}
         </ul>
+        {hiddenCount > 0 && <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="buyer-dashboard-trades"
+          onClick={() => setExpanded(value => !value)}
+          className="mt-2 w-full rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          {expanded ? "거래 접기" : `거래 ${hiddenCount}건 더 보기`}
+        </button>}
         {!visible.length && <p className="py-12 text-center text-sm text-slate-500">확인할 거래가 없습니다.</p>}
       </section>
       <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
