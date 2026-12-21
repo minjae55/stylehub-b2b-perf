@@ -138,21 +138,40 @@ export function Root() {
     const [resultDropOpen, setResultDropOpen] = useState(false);
     const tabDropRef = useRef<HTMLDivElement>(null);
     const resultDropRef = useRef<HTMLDivElement>(null);
-    const searchProductsRequestedRef = useRef(false);
+    const [searchFocusCount, setSearchFocusCount] = useState(0);
+    const loadedSearchUser = useRef<number | null>(null);
     const navigate = useNavigate();
 
     const user = useAuthStore((state) => state.user);
     const clearUser = useAuthStore((state) => state.clearUser);
 
+    const searchUserId = user?.userId;
+    useEffect(() => {
+        loadedSearchUser.current = null;
+        setSearchProducts([]);
+    }, [searchUserId]);
+
+    useEffect(() => {
+        if (searchUserId == null || !searchFocusCount || loadedSearchUser.current === searchUserId) return;
+        const controller = new AbortController();
+        setIsSearchProductsLoading(true);
+        api.get<SearchProduct[]>("/products", {signal: controller.signal})
+            .then(products => {
+                if (controller.signal.aborted) return;
+                loadedSearchUser.current = searchUserId;
+                setSearchProducts(products);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setSearchProducts([]);
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setIsSearchProductsLoading(false);
+            });
+        return () => controller.abort();
+    }, [searchUserId, searchFocusCount]);
+
     const handleSearchFocus = () => {
-        if (user && !searchProductsRequestedRef.current) {
-            searchProductsRequestedRef.current = true;
-            setIsSearchProductsLoading(true);
-            api.get<SearchProduct[]>("/products")
-                .then(setSearchProducts)
-                .catch(() => setSearchProducts([]))
-                .finally(() => setIsSearchProductsLoading(false));
-        }
+        setSearchFocusCount(count => count + 1);
         if (searchQuery.trim()) setResultDropOpen(true);
     };
 
@@ -343,7 +362,7 @@ export function Root() {
                                 }}
                                 onFocus={handleSearchFocus}
                                 onKeyDown={(e) => {
-                                    if (e.key === "Enter") submitSearch(e.currentTarget.value);
+                                    if (e.key === "Enter" && !e.nativeEvent.isComposing) submitSearch(e.currentTarget.value);
                                 }}
                                 placeholder={
                                     searchTab === "product" ? "상품명으로 검색" :
