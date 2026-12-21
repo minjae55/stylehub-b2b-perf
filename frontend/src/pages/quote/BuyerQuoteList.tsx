@@ -8,6 +8,7 @@ import {
   CreditCard,
   FileText,
   FlaskConical,
+  LoaderCircle,
   MessageSquareText,
   Search,
   X,
@@ -69,6 +70,42 @@ type BuyerQuote = {
   parentQuoteId: number | null;
   previousTotalAmount: number | null;
   previousLeadTimeDays: number | null;
+};
+
+type QuoteRevisionItem = {
+  quoteItemId: number;
+  optionSummary: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  isSample: boolean;
+};
+
+type QuoteRevisionDetail = {
+  quoteId: number;
+  quoteNo: string;
+  productName: string;
+  version: number;
+  parentQuoteId: number | null;
+  totalAmount: number;
+  subtotalAmount: number;
+  shippingFee: number;
+  leadTimeDays: number;
+  sampleAvailable: boolean;
+  status: QuoteStatus;
+  submittedAt: string;
+  canManage: boolean;
+  items: QuoteRevisionItem[];
+  previousTotalAmount: number | null;
+  previousSubtotalAmount: number | null;
+  previousShippingFee: number | null;
+  previousLeadTimeDays: number | null;
+};
+
+type QuoteRevisionComparison = {
+  quote: BuyerQuote;
+  current: QuoteRevisionDetail;
+  previous: QuoteRevisionDetail;
 };
 
 type QuoteFilter = "ALL" | "REVIEW" | "APPROVED" | "CLOSED";
@@ -265,6 +302,9 @@ export default function BuyerQuoteList() {
   const [actionError, setActionError] = useState("");
   const [negotiationContent, setNegotiationContent] = useState("");
   const [negotiationType, setNegotiationType] = useState("");
+  const [revisionComparison, setRevisionComparison] =
+    useState<QuoteRevisionComparison | null>(null);
+  const [revisionLoadingId, setRevisionLoadingId] = useState<number | null>(null);
   // 소싱 요청별 견적 그룹은 기본적으로 접혀 있고, 헤더를 눌러야 펼쳐진다.
   // 다만 견적서 상세 페이지에서 "견적 목록"으로 돌아온 경우엔, 방금 보고 온 견적서가 속한
   // 소싱 요청 그룹은 접히지 않고 계속 펼쳐진 채로 보여야 하므로 URL의 expandedGroup 값으로
@@ -312,6 +352,17 @@ export default function BuyerQuoteList() {
 
     void loadQuotes();
   }, []);
+
+  useEffect(() => {
+    if (!revisionComparison) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRevisionComparison(null);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [revisionComparison]);
 
   // expandedGroup 쿼리 파라미터는 초기 펼침 상태를 잡는 용도로만 한 번 쓰고,
   // 이후엔 주소창에 남아있지 않도록 정리한다 (계속 남아있으면 새로고침할 때마다
@@ -503,6 +554,29 @@ export default function BuyerQuoteList() {
       );
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const openRevisionComparison = async (quote: BuyerQuote) => {
+    if (quote.parentQuoteId === null || revisionLoadingId !== null) return;
+
+    setRevisionLoadingId(quote.quoteId);
+    setActionError("");
+    try {
+      const [current, previous] = await Promise.all([
+        api.get<QuoteRevisionDetail>(`/quotes/${quote.quoteId}`),
+        api.get<QuoteRevisionDetail>(`/quotes/${quote.parentQuoteId}`),
+      ]);
+      setRevisionComparison({ quote, current, previous });
+    } catch (error) {
+      console.error("견적 변경 내역 조회 실패", error);
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "견적 변경 내역을 불러오지 못했습니다.",
+      );
+    } finally {
+      setRevisionLoadingId(null);
     }
   };
 
@@ -1000,6 +1074,24 @@ export default function BuyerQuoteList() {
                                       {sampleOrderDisplay.label}
                                     </span>
                                   )}
+                                  {quote.parentQuoteId !== null && (
+                                    <button
+                                      type="button"
+                                      disabled={revisionLoadingId !== null}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        void openRevisionComparison(quote);
+                                      }}
+                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 disabled:opacity-50"
+                                    >
+                                      {revisionLoadingId === quote.quoteId ? (
+                                        <LoaderCircle size={14} className="animate-spin" />
+                                      ) : (
+                                        <Clock3 size={14} className="text-blue-600" />
+                                      )}
+                                      변경 비교
+                                    </button>
+                                  )}
                                   {canOpenNegotiation && (
                                     <button
                                       type="button"
@@ -1257,7 +1349,281 @@ export default function BuyerQuoteList() {
             </div>
           </div>
         )}
+
+        {revisionComparison && (
+          <QuoteRevisionModal
+            comparison={revisionComparison}
+            groupHasApprovedQuote={quotes.some(
+              (quote) =>
+                quote.sourcingRequestId ===
+                  revisionComparison.quote.sourcingRequestId &&
+                quote.status === "APPROVED",
+            )}
+            onDismiss={() => setRevisionComparison(null)}
+            onChooseAction={(status) => {
+              setRevisionComparison(null);
+              setNegotiationContent("");
+              setActionError("");
+              setPendingAction({ quote: revisionComparison.quote, status });
+            }}
+            onSamplePayment={() => {
+              setRevisionComparison(null);
+              void handleSamplePayment(revisionComparison.quote);
+            }}
+            isUpdating={isUpdating}
+          />
+        )}
       </main>
+    </div>
+  );
+}
+
+function QuoteRevisionModal({
+  comparison,
+  groupHasApprovedQuote,
+  onDismiss,
+  onChooseAction,
+  onSamplePayment,
+  isUpdating,
+}: {
+  comparison: QuoteRevisionComparison;
+  groupHasApprovedQuote: boolean;
+  onDismiss: () => void;
+  onChooseAction: (status: PendingAction["status"]) => void;
+  onSamplePayment: () => void;
+  isUpdating: boolean;
+}) {
+  const { current, previous } = comparison;
+  const itemMap = new Map(
+    previous.items
+      .filter((item) => !item.isSample)
+      .map((item) => [item.optionSummary, item]),
+  );
+  const currentItems = current.items.filter((item) => !item.isSample);
+  const itemRows = [
+    ...currentItems.map((item) => ({
+      option: item.optionSummary,
+      before: itemMap.get(item.optionSummary) ?? null,
+      after: item,
+    })),
+    ...previous.items
+      .filter(
+        (item) =>
+          !item.isSample &&
+          !currentItems.some(
+            (currentItem) => currentItem.optionSummary === item.optionSummary,
+          ),
+      )
+      .map((item) => ({ option: item.optionSummary, before: item, after: null })),
+  ];
+  const subtotalBefore = current.previousSubtotalAmount ?? previous.subtotalAmount;
+  const shippingBefore = current.previousShippingFee ?? previous.shippingFee;
+  const totalBefore = current.previousTotalAmount ?? previous.totalAmount;
+  const subtotalDiff = current.subtotalAmount - subtotalBefore;
+  const shippingDiff = current.shippingFee - shippingBefore;
+  const totalDiff = current.totalAmount - totalBefore;
+  const canManage = current.canManage && !groupHasApprovedQuote;
+  const canRespond =
+    canManage &&
+    (current.status === "SUBMITTED" || current.status === "SAMPLE_REQUESTED");
+  const canNegotiate =
+    canManage &&
+    (current.status === "SUBMITTED" ||
+      current.status === "NEGOTIATING" ||
+      current.status === "SAMPLE_REQUESTED");
+  const canSamplePay =
+    canManage &&
+    current.sampleAvailable &&
+    (current.status === "SUBMITTED" || current.status === "SAMPLE_REQUESTED") &&
+    (comparison.quote.sampleOrderStatus === null ||
+      comparison.quote.sampleOrderStatus === "CANCELED" ||
+      comparison.quote.sampleOrderStatus === "REFUNDED");
+
+  const deltaText = (value: number, unit: string) => {
+    if (value === 0) return "변동 없음";
+    return `${value > 0 ? "▲" : "▼"} ${Math.abs(value).toLocaleString("ko-KR")}${unit}`;
+  };
+  const deltaTone = (value: number) =>
+    value > 0 ? "text-red-600" : value < 0 ? "text-blue-700" : "text-slate-400";
+  const changeWord = (value: number) =>
+    value > 0 ? "올랐고" : value < 0 ? "내렸고" : "변동 없고";
+  const finalChangeWord = (value: number) =>
+    value > 0 ? "인상됐어요." : value < 0 ? "내렸어요." : "변동 없어요.";
+  const renderComparedValue = (
+    before: number | null,
+    after: number | null,
+    unit: string,
+  ) => {
+    if (before === null && after === null) return <span>—</span>;
+    if (before === null) return <span>{after!.toLocaleString("ko-KR")}{unit}</span>;
+    if (after === null) return <span>{before.toLocaleString("ko-KR")}{unit} → 미포함</span>;
+    const diff = after - before;
+    return (
+      <div className="flex flex-col items-end text-right">
+        <span>
+          {before.toLocaleString("ko-KR")}{unit}
+          <span className="px-1.5 text-slate-400">→</span>
+          <strong className="text-slate-950">{after.toLocaleString("ko-KR")}{unit}</strong>
+        </span>
+        <small className={`mt-1 text-[10px] font-extrabold ${deltaTone(diff)}`}>
+          {deltaText(diff, unit)}
+        </small>
+      </div>
+    );
+  };
+
+  return (
+    <div
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onDismiss();
+      }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-3 sm:p-6"
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quote-revision-title"
+        className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+      >
+        <header className="border-b border-slate-100 px-5 py-5 sm:px-7">
+          <p className="text-xs font-bold text-slate-500">
+            {current.quoteNo} · {current.version}차 견적
+          </p>
+          <h2 id="quote-revision-title" className="mt-1 text-xl font-black tracking-tight text-slate-950">
+            {current.productName} 견적 변경
+          </h2>
+        </header>
+        <div className="space-y-5 px-5 py-5 sm:px-7">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[previous, current].map((quote, index) => (
+              <article
+                key={quote.quoteId}
+                className={`rounded-xl border p-4 ${index === 1 ? "border-blue-200 bg-blue-50/40" : "border-slate-200 bg-white"}`}
+              >
+                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                  <span>{quote.version}차 견적</span>
+                  <span>{formatDate(quote.submittedAt)}</span>
+                </div>
+                <p className="mt-3 text-2xl font-black tracking-tight text-slate-950">
+                  {formatPrice(quote.totalAmount)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  상품 {formatPrice(quote.subtotalAmount)} · 배송 {formatPrice(quote.shippingFee)}
+                </p>
+                {index === 1 && (
+                  <p className={`mt-2 text-xs font-extrabold ${deltaTone(totalDiff)}`}>
+                    {deltaText(totalDiff, "원")}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700">
+            상품 금액은 <strong className={deltaTone(subtotalDiff)}>{Math.abs(subtotalDiff).toLocaleString("ko-KR")}원 {changeWord(subtotalDiff)}</strong>, 배송비는 <strong className={deltaTone(shippingDiff)}>{Math.abs(shippingDiff).toLocaleString("ko-KR")}원 {changeWord(shippingDiff)}</strong> 최종 금액은 <strong className={deltaTone(totalDiff)}>{Math.abs(totalDiff).toLocaleString("ko-KR")}원 {finalChangeWord(totalDiff)}</strong>
+          </p>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <RevisionMetric label="주문 수량" value={`${currentItems.reduce((sum, item) => sum + item.quantity, 0).toLocaleString("ko-KR")}개`} />
+            <RevisionMetric label="상품 금액" value={formatPrice(current.subtotalAmount)} change={subtotalDiff} />
+            <RevisionMetric label="예상 납기" value={`${current.leadTimeDays}일`} change={current.leadTimeDays - previous.leadTimeDays} unit="일" />
+            <RevisionMetric label="샘플" value={current.sampleAvailable ? "제공 가능" : "제공 불가"} />
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead className="bg-slate-50 text-left text-xs font-bold text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">옵션</th>
+                  <th className="px-4 py-3 text-right">수량</th>
+                  <th className="px-4 py-3 text-right">단가 (1차 → 2차)</th>
+                  <th className="px-4 py-3 text-right">상품 금액 (1차 → 2차)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {itemRows.map(({ option, before, after }) => (
+                  <tr key={option}>
+                    <td className="px-4 py-3 font-semibold text-slate-800">{option || "옵션"}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {renderComparedValue(before?.quantity ?? null, after?.quantity ?? null, "개")}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {renderComparedValue(before?.unitPrice ?? null, after?.unitPrice ?? null, "원")}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {renderComparedValue(before?.totalPrice ?? null, after?.totalPrice ?? null, "원")}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="border-t-2 border-slate-300 bg-slate-50 font-extrabold">
+                  <td className="px-4 py-3">상품 금액 합계</td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {currentItems.reduce((sum, item) => sum + item.quantity, 0).toLocaleString("ko-KR")}개
+                  </td>
+                  <td className="px-4 py-3 text-right">—</td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {renderComparedValue(subtotalBefore, current.subtotalAmount, "원")}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid gap-3 rounded-xl border border-slate-200 p-4 text-sm sm:grid-cols-3">
+            <div className="flex items-start justify-between gap-3 font-bold text-slate-700"><span>배송비</span>{renderComparedValue(shippingBefore, current.shippingFee, "원")}</div>
+            <div className="flex items-start justify-between gap-3 font-bold text-slate-700"><span>납기</span>{renderComparedValue(previous.leadTimeDays, current.leadTimeDays, "일")}</div>
+            <div className="flex items-center justify-between gap-3 font-bold text-slate-700"><span>샘플</span><span>{current.sampleAvailable ? "제공 가능" : "제공 불가"}</span></div>
+          </div>
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-7">
+          {canRespond && (
+            <button type="button" onClick={() => onChooseAction("REJECTED")} disabled={isUpdating} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50">
+              거절
+            </button>
+          )}
+          {canNegotiate && (
+            <button type="button" onClick={() => onChooseAction("NEGOTIATING")} disabled={isUpdating} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50">
+              협의 요청
+            </button>
+          )}
+          {canSamplePay && (
+            <button type="button" onClick={onSamplePayment} disabled={isUpdating} className="rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50 disabled:opacity-50">
+              샘플 결제
+            </button>
+          )}
+          {canRespond && (
+            <button type="button" onClick={() => onChooseAction("APPROVED")} disabled={isUpdating} className="rounded-lg bg-[#4f6fad] px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#425f9d] disabled:opacity-50">
+              최종 확정
+            </button>
+          )}
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+function RevisionMetric({
+  label,
+  value,
+  change,
+  unit = "원",
+}: {
+  label: string;
+  value: string;
+  change?: number;
+  unit?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200 px-3 py-3">
+      <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+      <p className="mt-1 font-bold text-slate-900">{value}</p>
+      {change !== undefined && (
+        <p className={`mt-1 text-[10px] font-extrabold ${change > 0 ? "text-red-600" : change < 0 ? "text-blue-700" : "text-slate-400"}`}>
+          {change > 0 ? "▲" : change < 0 ? "▼" : "—"} {Math.abs(change).toLocaleString("ko-KR")}{unit}
+        </p>
+      )}
     </div>
   );
 }
