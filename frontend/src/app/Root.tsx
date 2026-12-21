@@ -568,7 +568,10 @@ export function Root() {
                                     </div>
                                     <Link to={dashboardPath} onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">대시보드</Link>
                                     {user?.businessRole === "BUYER" || user?.businessRole === "BOTH" ? (
-                                        <Link to="/buyer/orders" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">주문 내역</Link>
+                                        <>
+                                            <Link to="/buyer/orders" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">주문 내역</Link>
+                                            <Link to="/buyer/contracts" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">계약 관리</Link>
+                                        </>
                                     ) : null}
                                     {user?.businessRole === "SELLER" ? (
                                         <Link to="/seller/orders" onClick={() => setAccountOpen(false)} className="block px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50">주문 관리</Link>
