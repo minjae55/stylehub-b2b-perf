@@ -77,6 +77,11 @@ export interface BuyerOrder {
     trackingNo?: string;      // 추가됨 (s.trackingNo 송장번호)
 }
 
+export interface BuyerContractSummary {
+    contractId: number;
+    status: string;
+}
+
 // 5. 수령 확인 임박 (긴급) 타입
 export interface UrgentReceipt {
     orderId: number;

@@ -92,6 +92,7 @@ interface BuyerDashboardData {
   sourcingRequests: BuyerSourcingResponse;
   quotes: BuyerQuoteResponse;
   negotiations: BuyerNegotiationResponse;
+  contracts: { contractId: number; status: string }[] | null;
   payments: BuyerOrderResponse;
   shippings: BuyerOrderResponse;
   receipts: UrgentReceipt[]; // 아직 배열 규격 유지
@@ -102,6 +103,7 @@ const EMPTY_DATA: BuyerDashboardData = {
   sourcingRequests: {totalCount: 0, list: []},
   quotes: {totalCount: 0, list: []},
   negotiations: {totalCount: 0, list: []},
+  contracts: [],
   payments: {totalCount: 0, list: []},
   shippings: {totalCount: 0, list: []},
   receipts: [],
@@ -124,6 +126,7 @@ function useBuyerDashboardData() {
           sourcingRequests,
           quotes,
           negotiations,
+          contracts,
           payments,
           shippings,
           disputes,
@@ -132,13 +135,14 @@ function useBuyerDashboardData() {
           buyerService.getSourcingRequests(),
           buyerService.getReceivedQuotes(),
           buyerService.getNegotiations(),
+          buyerService.getContracts().catch(() => null),
           buyerService.getPendingPayments(),
           buyerService.getShippingOrders(),
           buyerService.getActiveDisputes(),
           buyerService.getUrgentReceipts(),
         ]);
         if (!mounted) return;
-        setData({sourcingRequests, quotes, negotiations, payments, shippings, disputes, receipts});
+        setData({sourcingRequests, quotes, negotiations, contracts, payments, shippings, disputes, receipts});
       } catch (e) {
         if (!mounted) return;
         console.error("Failed to load buyer dashboard data", e);
@@ -156,113 +160,69 @@ function useBuyerDashboardData() {
   return {...data, isLoading, error};
 }
 
-// ── Alert Banner ──────────────────────────────────────────────────────────────
+// ── Workspace Menu ───────────────────────────────────────────────────────────
 
-function AlertBanner({
-                       urgentReceipts, urgentSourcing, disputes,
-                     }: { urgentReceipts: number; urgentSourcing: number; disputes: number }) {
-  const alerts: string[] = [];
-  if (urgentReceipts > 0)
-    alerts.push(`수령 확인 ${urgentReceipts}건 (D+5 이상, 자동 확정 임박)`);
-  if (urgentSourcing > 0)
-    alerts.push(`견적 만료 임박 ${urgentSourcing}건`);
-  if (disputes > 0)
-    alerts.push(`이의제기 답변 필요 ${disputes}건`);
-
-  if (alerts.length === 0) return null;
-
-  return (
-      <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3 mb-5">
-        <AlertCircle size={15} className="text-red-500 shrink-0"/>
-        <p className="text-sm font-semibold text-red-700">
-          🔴 {alerts.join(" · ")}
-        </p>
-      </div>
-  );
-}
-
-// ── Stat Cards ────────────────────────────────────────────────────────────────
-
-function StatCards({
-                     sourcingRequests, quotes, negotiations, payments, disputes, receipts,
+function BuyerWorkspaceMenu({
+                     sourcingRequests, quotes, negotiations, contracts, payments, shippings,
                    }: {
   sourcingRequests: BuyerSourcingResponse;
   quotes: BuyerQuoteResponse;
   negotiations: BuyerNegotiationResponse;
+  contracts: { contractId: number; status: string }[] | null;
   payments: BuyerOrderResponse;
-  disputes: BuyerDispute[];
-  receipts: UrgentReceipt[];
+  shippings: BuyerOrderResponse;
 }) {
+  const urgentQuotes = quotes.list.filter((quote) => quote.isUrgent).length;
+  const unreadNegotiations = negotiations.list.filter((item) => item.hasUnread).length;
   const cards = [
     {
-      // 💡 count 출력 및 filter를 돌릴 때 모두 .totalCount 및 .list로 차분하게 접근하도록 변경
-      label: "소싱 요청", count: sourcingRequests.totalCount,
+      label: "소싱 요청", summary: `${sourcingRequests.totalCount}건 진행 중`,
       icon: <Plus size={16}/>,
       href: "/buyer/my-sourcing",
-      urgent: sourcingRequests.list?.filter((r) => r.daysUntilExpiry <= 2).length,
-      urgentLabel: "만료 임박",
     },
     {
-      label: "견적 수신", count: quotes.totalCount,
+      label: "견적 관리", summary: `${quotes.totalCount}건 도착 · 오늘 확인할 견적 ${urgentQuotes}건`,
       icon: <FileText size={16}/>,
       href: "/buyer/quotes?status=RECEIVED",
-      urgent: quotes.list?.filter((q) => q.isUrgent).length,
-      urgentLabel: "만료 임박",
     },
     {
-      label: "협의 진행", count: negotiations.totalCount,
+      label: "협의 관리", summary: `${negotiations.totalCount}건 진행 중 · 새 답변 ${unreadNegotiations}건`,
       icon: <MessageSquare size={16}/>,
       href: "/negotiations",
-      urgent: negotiations.list?.filter((n) => n.hasUnread).length,
-      urgentLabel: "미확인 메시지",
     },
     {
-      label: "결제 대기", count: payments.totalCount,
-      icon: <CreditCard size={16}/>,
-      href: "/buyer/orders?status=PAYMENT_PENDING",
-      urgent: 0, urgentLabel: "",
-    },
-    {
-      label: "이의 제기", count: disputes.length,
-      icon: <Scale size={16}/>,
-      href: "orders/disputes",
-      urgent: disputes.filter((d) => d.status === "RECEIVED").length,
-      urgentLabel: "답변 필요",
-    },
-    {
-      label: "주문 관리", count: receipts.length,
+      label: "계약 관리", summary: contracts === null ? "계약 목록을 열어 확인" : `${contracts.length}건 · 계약서 확인`,
       icon: <CheckSquare size={16}/>,
+      href: "/buyer/contracts",
+    },
+    {
+      label: "주문 내역", summary: `결제 대기 ${payments.totalCount}건 · 배송 중 ${shippings.totalCount}건`,
+      icon: <ShoppingBag size={16}/>,
       href: "/buyer/orders",
-      urgent: receipts.filter((r) => r.daysElapsed >= 5).length,
-      urgentLabel: "자동확정 임박",
     },
   ];
 
   return (
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <nav aria-label="구매 메뉴" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((c) => (
             <Link
                 key={c.label}
                 to={c.href}
-                className="group rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+                className="group flex min-h-[112px] items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
             >
-              <div className="flex items-start justify-between mb-3">
-            <span className="text-slate-400 transition-colors group-hover:text-blue-600">
-              {c.icon}
-            </span>
-                <ArrowRight size={12}
-                            className="mt-0.5 text-slate-300 transition-colors group-hover:text-blue-600"/>
+              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-600 group-hover:text-white">
+                {c.icon}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-900">{c.label}</span>
+                  <ArrowRight size={14} className="shrink-0 text-slate-300 transition group-hover:text-blue-600"/>
+                </div>
+                <p className="mt-2 text-[11px] leading-5 text-slate-500">{c.summary}</p>
               </div>
-              <p className="text-2xl font-black text-foreground mb-0.5">{c.count}</p>
-              <p className="text-xs text-muted-foreground font-medium">{c.label}</p>
-              {c.urgent > 0 && (
-                  <p className="text-[10px] font-bold text-red-500 mt-1.5 flex items-center gap-1">
-                    <AlertCircle size={10}/> {c.urgentLabel} {c.urgent}건
-                  </p>
-              )}
             </Link>
         ))}
-      </div>
+      </nav>
   );
 }
 
@@ -654,7 +614,7 @@ export function BuyerDashboard() {
   const jobRole = user?.role as JobRole | undefined;
   const companyName = user?.companyName ?? "회사 미등록";
   const logoUrl = user?.logoUrl;
-  const userName = user?.name;
+  const userName = user?.name ?? "구매자";
 
   const {
     sourcingRequests, quotes, negotiations, payments, shippings, receipts, disputes,
@@ -666,10 +626,6 @@ export function BuyerDashboard() {
       () => sourcingRequests.totalCount + quotes.totalCount + negotiations.totalCount + payments.totalCount + receipts.length + disputes.length,
       [sourcingRequests, quotes, negotiations, payments, receipts, disputes],
   );
-
-  // 💡 상단 만료 임박 추출 필터링도 .list 내부 배열을 타깃으로 잡도록 수정
-  const urgentSourcingCount = useMemo(() => sourcingRequests.list?.filter((r) => r.daysUntilExpiry <= 2).length, [sourcingRequests]);
-  const urgentReceiptsCount = useMemo(() => receipts.filter((r) => r.daysElapsed >= 5).length, [receipts]);
 
   return (
       <div
@@ -687,17 +643,11 @@ export function BuyerDashboard() {
       >
       <div className="mx-auto max-w-[1280px]">
         {/* ── 헤더 ── */}
-        <header className="mb-6 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 p-5 shadow-sm sm:p-7">
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-
-            {/* 좌: 회사명 + 타이틀 */}
+        <header className="mb-5 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 p-5 shadow-sm sm:p-7">
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
-              <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              <span
-                  className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
-                <ShoppingBag size={12}/>
-                구매관리
-              </span>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-extrabold tracking-[0.14em] text-blue-700">BUYER WORKSPACE</span>
                 {jobRole && (
                     <span
                         className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${JOB_ROLE_BADGE[jobRole].className}`}>
@@ -712,23 +662,19 @@ export function BuyerDashboard() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
-                {logoUrl && (
-                    <img src={logoUrl} alt={companyName} className="w-6 h-6 rounded object-cover"/>
-                )}
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
-                  {companyName}
-                </h1>
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-blue-100 bg-white text-blue-600 shadow-sm">
+                  {logoUrl ? <img src={logoUrl} alt={companyName} className="h-full w-full object-cover"/> : <Building2 size={21}/>}
+                </span>
+                <div className="min-w-0">
+                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                    {companyName}
+                  </h1>
+                  <p className="mt-1 text-xs font-medium text-slate-500">안녕하세요, {userName}님</p>
+                </div>
               </div>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                {userName}님, 소싱 요청부터 견적 검토와 주문·배송까지 구매 현황을 한곳에서 확인하세요.
-              </p>
             </div>
-            {/* 우: 2행 레이아웃 */}
-            <div className="flex shrink-0 flex-row flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-2.5">
-
-              <div className="flex items-center gap-2">
+            <div className="flex shrink-0 flex-row flex-wrap items-center gap-2">
                 {businessRole === "BOTH" && (
                     <button
                         onClick={() => navigate("/seller")}
@@ -754,24 +700,16 @@ export function BuyerDashboard() {
                   )}
                 </div>
 
-                <Link
-                    to="/settings"
-                    className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                    aria-label="설정"
-                >
-                  <Settings size={16}/>
-                </Link>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Link
-                    to="../buyer/sourcing-request"
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700"
-                >
-                  <MessageSquare size={13}/> 새 소싱 요청
-                </Link>
-              </div>
-
+                {jobRole === "PRESIDENT" && (
+                    <Link
+                        to="/settings"
+                        className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                        aria-label="회사 설정"
+                    >
+                      <Settings size={14}/>
+                      회사 설정
+                    </Link>
+                )}
             </div>
           </div>
         </header>
@@ -789,19 +727,13 @@ export function BuyerDashboard() {
             </div>
         ) : (
             <>
-              <AlertBanner
-                  urgentReceipts={urgentReceiptsCount}
-                  urgentSourcing={urgentSourcingCount}
-                  disputes={disputes.length}
-              />
-
-              <StatCards
+              <BuyerWorkspaceMenu
                   sourcingRequests={sourcingRequests}
                   quotes={quotes}
                   negotiations={negotiations}
+                  contracts={contracts}
                   payments={payments}
-                  disputes={disputes}
-                  receipts={receipts}
+                  shippings={shippings}
               />
 
               {receipts.length > 0 && <ReceiptPanel receipts={receipts}/>}

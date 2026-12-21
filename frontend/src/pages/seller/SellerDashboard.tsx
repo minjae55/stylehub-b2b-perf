@@ -4,6 +4,7 @@
         ArrowRight,
         Banknote,
         Bell,
+        Building2,
         CheckCircle,
         ChevronRight,
         ClipboardList,
@@ -28,6 +29,7 @@
         SellerShipment,
         SellerSourcingRequest,
     } from "@/api/seller/seller.type"; // 실제 경로에 맞게 조정하세요
+    import {useAuthStore} from "@/store/useAuthStore";
 
     // ── Shared helpers ────────────────────────────────────────────────────────────
     const formatCurrency = (value: number | null | undefined) => {
@@ -155,31 +157,6 @@
         return {...data, isLoading, error};
     }
 
-    // ── Alert Banner ──────────────────────────────────────────────────────────────
-
-    function AlertBanner({
-                             overdueShipments, disputes, overdueDrafts,
-                         }: { overdueShipments: number; disputes: number; overdueDrafts: number }) {
-        const alerts: string[] = [];
-        if (overdueShipments > 0)
-            alerts.push(`출고 기한 초과 ${overdueShipments}건 (즉시 처리 필요)`);
-        if (disputes > 0)
-            alerts.push(`이의제기 처리 필요 ${disputes}건`);
-        if (overdueDrafts > 0)
-            alerts.push(`견적 마감 초과 ${overdueDrafts}건`);
-
-        if (alerts.length === 0) return null;
-
-        return (
-            <div className="flex items-center gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3 mb-5">
-                <AlertCircle size={15} className="text-red-500 shrink-0"/>
-                <p className="text-sm font-semibold text-red-700">
-                    🔴 {alerts.join(" · ")}
-                </p>
-            </div>
-        );
-    }
-
     // ── Stat Cards ────────────────────────────────────────────────────────────────
 
     function StatCards({
@@ -191,13 +168,6 @@
         shipments: SellerShipment[];
         disputes: SellerDispute[];
     }) {
-
-        // 소싱 요청에 들어있는 상품명들을 중복 제거하여 등록된 총 상품 수 계산 (실제 데이터에 맞게 활용 가능)
-        // 소싱 요청에 들어있는 상품명들을 중복 제거하여 등록된 총 상품 수 계산
-        const totalProductsCount = useMemo(() => {
-            const productNames = Array.from(new Set(sourcingRequests.map(req => req.productName))).filter(Boolean);
-            return productNames.length;
-        }, [sourcingRequests]);
 
         const cards = [
             {
@@ -237,8 +207,8 @@
             },
             {
                 label: "상품 관리",
-                count: totalProductsCount,
-                icon: <ShoppingBag size={16}/>, // 다른 아이콘들과 동일한 컴포넌트 형태 사용
+                count: "보기",
+                icon: <ShoppingBag size={16}/>,
                 href: "/seller/products",
                 urgent: 0,
                 urgentLabel: "",
@@ -260,7 +230,7 @@
                             <ArrowRight size={12}
                                         className="text-muted-foreground/30 group-hover:text-blue-600 transition-colors mt-0.5"/>
                         </div>
-                        <p className="text-2xl font-black text-foreground mb-0.5">{c.count}</p>
+                        <p className={`font-black text-foreground mb-0.5 ${typeof c.count === "number" ? "text-2xl" : "text-lg"}`}>{c.count}</p>
                         <p className="text-xs text-muted-foreground font-medium">{c.label}</p>
                         {c.urgent > 0 && (
                             <p className="text-[10px] font-bold text-red-500 mt-1.5 flex items-center gap-1">
@@ -280,18 +250,18 @@
         if (overdueItems.length === 0) return null;
 
         return (
-            <div className="bg-white border-2 border-red-300 rounded-xl overflow-hidden mb-5">
-                <div className="flex items-center justify-between px-4 py-3 border-b border-red-200 bg-red-50/60">
+            <div className="bg-white border border-border rounded-xl overflow-hidden mb-5">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                     <div className="flex items-center gap-2">
-                        <AlertCircle size={15} className="text-red-600"/>
-                        <span className="text-sm font-bold text-red-800">출고 기한 초과 — 즉시 처리 필요</span>
-                        <span className="text-xs font-bold text-white bg-red-500 px-1.5 py-0.5 rounded-full">
+                        <Truck size={15} className="text-amber-600"/>
+                        <span className="text-sm font-bold text-foreground">기한이 지난 출고</span>
+                        <span className="text-xs font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-full">
                 {overdueItems.length}
               </span>
                     </div>
                     <Link
                         to="/seller/orders?status=SHIPMENT_PENDING&filter=overdue"
-                        className="flex items-center gap-1 text-xs text-red-600 hover:text-red-800 transition-colors font-medium"
+                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors font-medium"
                     >
                         전체 보기 <ChevronRight size={12}/>
                     </Link>
@@ -305,7 +275,7 @@
                                     <Badge variant="urgent">출고 초과</Badge>
                                 </div>
                                 <p className="text-[11px] text-muted-foreground">{s.buyerName} · {s.qty}</p>
-                                <p className="text-[10px] font-bold text-red-600 mt-1 flex items-center gap-1">
+                                <p className="text-[10px] font-bold text-amber-700 mt-1 flex items-center gap-1">
                                     <Clock size={9}/> 출고 기한 {s.shipByDate} 초과
                                 </p>
                             </div>
@@ -314,7 +284,7 @@
                             </div>
                             <Link
                                 to={`/seller/orders/${s.orderId}`}
-                                className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg transition-colors whitespace-nowrap bg-red-500 hover:bg-red-600 text-white"
+                                className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg transition-colors whitespace-nowrap bg-slate-900 hover:bg-slate-700 text-white"
                             >
                                 <Truck size={12}/> 송장 등록
                             </Link>
@@ -644,13 +614,15 @@
 
     // ── Main Export ───────────────────────────────────────────────────────────────
 
-    type UserRole = "buyer" | "seller";
     type BusinessRole = "BUYER" | "SELLER" | "BOTH";
 
     export function SellerDashboard() {
         const navigate = useNavigate();
-        const businessRole: BusinessRole = "BOTH"; // DB에서 가져올 값
-        const [role] = useState<UserRole>("seller");
+        const user = useAuthStore((state) => state.user);
+        const businessRole = user?.businessRole as BusinessRole | undefined;
+        const companyName = user?.companyName ?? "회사 미등록";
+        const userName = user?.name ?? "판매자";
+        const logoUrl = user?.logoUrl;
 
         const {
             sourcingRequests, quoteDrafts, negotiations, shipments, disputes, settlements,
@@ -661,47 +633,49 @@
             () => sourcingRequests.length + quoteDrafts.length + negotiations.length + shipments.length + disputes.length,
             [sourcingRequests, quoteDrafts, negotiations, shipments, disputes],
         );
-        const overdueShipmentsCount = useMemo(() => shipments.filter((s) => s.isOverdue).length, [shipments]);
-        const overdueDraftsCount = useMemo(() => quoteDrafts.filter((d) => d.isOverdue).length, [quoteDrafts]);
-
         return (
             <div className="max-w-[1280px] mx-auto px-4 py-8 font-[Inter,sans-serif]">
                 {/* ── 헤더 ── */}
-                <header className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <div className="flex items-start justify-between gap-4">
-
-                        {/* 좌: 브랜드 + 타이틀 */}
+                <header className="mb-6 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 p-5 shadow-sm sm:p-7">
+                    <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                         <div className="min-w-0 flex-1">
-                            <div
-                                className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-                                <Layers size={12}/>
-                                공급현황
+                            <div className="mb-3 flex flex-wrap items-center gap-2">
+                                <span className="text-[10px] font-extrabold tracking-[0.14em] text-blue-700">SELLER WORKSPACE</span>
+                                {user?.role && (
+                                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                                        {user.role === "PRESIDENT" ? "대표" : user.role === "EMPLOYEE" ? "직원" : "관리자"}
+                                    </span>
+                                )}
+                                {businessRole && (
+                                    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                        {businessRole === "BOTH" ? "통합 권한" : "판매 권한"}
+                                    </span>
+                                )}
                             </div>
-                            <h1 className="text-xl font-black text-slate-950">
-                                ATELIER ROWEN
-                            </h1>
-                            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                                공급 현황을 한눈에 소싱 요청 응대, 견적 작성, 출고 관리, 정산 현황을 통합 관리할 수 있습니다.
-                            </p>
+                            <div className="flex items-center gap-3">
+                                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-blue-100 bg-white text-blue-600 shadow-sm">
+                                    {logoUrl ? <img src={logoUrl} alt={companyName} className="h-full w-full object-cover"/> : <Building2 size={21}/>}
+                                </span>
+                                <div className="min-w-0">
+                                    <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{companyName}</h1>
+                                    <p className="mt-1 text-xs font-medium text-slate-500">안녕하세요, {userName}님</p>
+                                </div>
+                            </div>
                         </div>
 
-                        {/* 우: 2행 레이아웃 */}
-                        <div className="flex shrink-0 flex-col items-end gap-2.5">
-
-                            {/* 윗줄: 구매관리 전환 · 알림 · 설정 */}
-                            <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 flex-row flex-wrap items-center gap-2">
                                 {businessRole === "BOTH" && (
                                     <button
-                                        onClick={() => navigate(role === "seller" ? "/buyer" : "/seller")}
-                                        className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+                                        onClick={() => navigate("/buyer")}
+                                        className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50"
                                     >
-                                        {role === "seller" ? <ShoppingBag size={13}/> : <Layers size={13}/>}
-                                        {role === "seller" ? "구매관리로 전환" : "공급관리로 전환"}
+                                        <ShoppingBag size={13}/>
+                                        구매관리로 전환
                                     </button>
                                 )}
                                 <div className="relative">
                                     <button
-                                        className="flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100"
+                                        className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                                         aria-label={`알림 ${totalCount}건`}
                                     >
                                         <Bell size={16}/>
@@ -713,25 +687,22 @@
           </span>
                                     )}
                                 </div>
-                                <Link
-                                    to="/settings"
-                                    className="flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100"
-                                    aria-label="설정"
-                                >
-                                    <Settings size={16}/>
-                                </Link>
-                            </div>
-
-                            {/* 아랫줄: 처리할 업무 · 제품 등록 */}
-                            <div className="flex items-center gap-2">
+                                {user?.role === "PRESIDENT" && (
+                                    <Link
+                                        to="/settings"
+                                        className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                                        aria-label="회사 설정"
+                                    >
+                                        <Settings size={14}/>
+                                        회사 설정
+                                    </Link>
+                                )}
                                 <Link
                                     to="/seller/products/new"
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-primary/90"
+                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-bold text-white transition hover:bg-primary/90"
                                 >
                                     <Plus size={13}/> 제품 등록
                                 </Link>
-                            </div>
-
                         </div>
                     </div>
                 </header>
@@ -773,14 +744,7 @@
                     </div>
                 ) : (
                     <>
-                        {/* ── 긴급 알림 배너 ── */}
-                        <AlertBanner
-                            overdueShipments={overdueShipmentsCount}
-                            disputes={disputes.length}
-                            overdueDrafts={overdueDraftsCount}
-                        />
-
-                        {/* ── KPI 카드 (5칸: 정산 제거, 이의제기 추가) ── */}
+                        {/* ── 업무 요약 ── */}
                         <StatCards
                             sourcingRequests={sourcingRequests}
                             quoteDrafts={quoteDrafts}
@@ -792,18 +756,26 @@
                         {/* ── 출고 기한 초과 (긴급, full-width, 있을 때만) ── */}
                         <OverdueShipmentBanner shipments={shipments}/>
 
-                        {/* ── 신규요청 + 견적작성 + 협의진행 ── */}
-                        <div className="grid grid-cols-3 gap-4 mb-4">
-                            <SettlementPanel settlements={settlements}/>
+                        {/* ── 거래 업무 ── */}
+                        <div className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800">
+                            <Inbox size={15} className="text-blue-600"/>
+                            요청 및 협의
+                        </div>
+                        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
                             <RequestPanel sourcingRequests={sourcingRequests}/>
                             <QuoteDraftPanel quoteDrafts={quoteDrafts}/>
+                            <NegotiationPanel negotiations={negotiations}/>
                         </div>
 
-                        {/* ── 출고대기 + 이의제기 + 정산 현황 ── */}
-                        <div className="grid grid-cols-3 gap-4 mb-4">
-                            <NegotiationPanel negotiations={negotiations}/>
+                        {/* ── 주문 및 정산 ── */}
+                        <div className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800">
+                            <Truck size={15} className="text-emerald-600"/>
+                            주문 및 정산
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                             <ShipmentPanel shipments={shipments}/>
                             <DisputePanel disputes={disputes}/>
+                            <SettlementPanel settlements={settlements}/>
                         </div>
                     </>
                 )}
