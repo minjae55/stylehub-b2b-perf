@@ -10,6 +10,7 @@ import {
   Layers,
   MessageSquare,
   Plus,
+  Search,
   Settings,
   ShoppingBag,
 } from "lucide-react";
@@ -140,14 +141,14 @@ function BuyerWorkspaceMenu({
   ];
 
   return (
-      <nav aria-label="구매 메뉴" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <nav aria-label="구매 메뉴" className="mb-5 grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white md:grid-cols-5">
         {cards.map((c) => (
             <Link
                 key={c.label}
                 to={c.href}
-                className="group flex min-h-[112px] items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+                className="group flex items-center gap-2.5 border-b border-r border-slate-100 p-3.5 transition last:border-r-0 hover:bg-slate-50 md:border-b-0 lg:p-4"
             >
-              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-600 group-hover:text-white">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-700 transition group-hover:bg-blue-50 group-hover:text-blue-700">
                 {c.icon}
               </span>
               <div className="min-w-0 flex-1">
@@ -155,7 +156,7 @@ function BuyerWorkspaceMenu({
                   <span className="text-sm font-bold text-slate-900">{c.label}</span>
                   <ArrowRight size={14} className="shrink-0 text-slate-300 transition group-hover:text-blue-600"/>
                 </div>
-                <p className="mt-2 text-[11px] leading-5 text-slate-500">{c.summary}</p>
+                <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{c.summary}</p>
               </div>
             </Link>
         ))}
@@ -202,7 +203,7 @@ export function BuyerDashboard() {
 
   return (
       <div
-          className="min-h-screen bg-slate-50 px-4 py-6 font-[Inter,sans-serif] sm:px-6 lg:py-9"
+          className="min-h-screen bg-[#f6f7f9] px-4 py-6 sm:px-6 lg:py-9"
           style={{
             "--primary": "#2868ff",
             "--primary-foreground": "#ffffff",
@@ -216,11 +217,12 @@ export function BuyerDashboard() {
       >
       <div className="mx-auto max-w-[1280px]">
         {/* ── 헤더 ── */}
-        <header className="mb-5 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 p-5 shadow-sm sm:p-7">
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <header className="relative isolate mb-4 overflow-hidden rounded-2xl bg-[#14233e] p-5 sm:px-7 sm:py-6">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#314b78,transparent_65%)]"/>
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="min-w-0 flex-1">
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-extrabold tracking-[0.14em] text-blue-700">BUYER WORKSPACE</span>
+                <span className="text-xs font-semibold text-blue-100">구매자 대시보드</span>
                 {jobRole && (
                     <span
                         className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${JOB_ROLE_BADGE[jobRole].className}`}>
@@ -236,18 +238,22 @@ export function BuyerDashboard() {
               </div>
 
               <div className="flex items-center gap-3">
-                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-blue-100 bg-white text-blue-600 shadow-sm">
+                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15 bg-white/10 text-blue-100">
                   {logoUrl ? <img src={logoUrl} alt={companyName} className="h-full w-full object-cover"/> : <Building2 size={21}/>}
                 </span>
                 <div className="min-w-0">
-                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                     {companyName}
                   </h1>
-                  <p className="mt-1 text-xs font-medium text-slate-500">안녕하세요, {userName}님</p>
+                  <p className="mt-1 text-xs font-medium text-blue-100">{userName}님</p>
                 </div>
               </div>
             </div>
             <div className="flex shrink-0 flex-row flex-wrap items-center gap-2">
+                <Link to="/products" className="flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-slate-900 transition hover:bg-blue-50">
+                  <Search size={15} aria-hidden="true"/>
+                  도매 상품 찾기
+                </Link>
                 {businessRole === "BOTH" && (
                     <button
                         onClick={() => navigate("/seller")}
