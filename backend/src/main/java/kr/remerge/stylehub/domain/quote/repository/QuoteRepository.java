@@ -23,6 +23,8 @@ public interface QuoteRepository extends JpaRepository<Quote, Integer> {
 
     List<Quote> findBySourcingRequest_SourcingRequestId(Integer sourcingRequestSourcingRequestId);
 
+    boolean existsBySourcingRequest_SourcingRequestId(Integer sourcingRequestId);
+
     @Query(value = """
             WITH RECURSIVE quote_chain AS (
             SELECT * FROM quotes WHERE quote_id = :quoteId
