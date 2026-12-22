@@ -98,10 +98,10 @@ export function Login() {
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                     <section className="relative isolate flex min-h-[245px] items-center overflow-hidden bg-[#e9eef6] sm:min-h-[290px] lg:min-h-[345px]">
                         <img
-                            src="/images/hero-fashion-business.webp"
+                            src="/images/login-b-buyer-studio.jpg"
                             alt=""
                             fetchPriority="high"
-                            className="absolute inset-0 -z-10 h-full w-full object-cover object-[63%_center] sm:object-[68%_24%]"
+                            className="absolute inset-0 -z-10 h-full w-full object-cover object-[76%_36%]"
                         />
                         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#edf2fc_0%,#edf2fce8_31%,#edf2fc55_59%,transparent_82%)] sm:bg-[linear-gradient(90deg,#eef2fd9c_0%,#eef2fd45_34%,transparent_57%)]"/>
                         <div className="max-w-[64%] px-5 py-9 sm:max-w-[52%] sm:px-10 lg:px-16">
