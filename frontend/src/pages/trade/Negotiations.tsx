@@ -3,14 +3,12 @@ import { useLocation, useNavigate } from "react-router";
 import {
   AlertCircle,
   CheckCircle2,
-  Clock3,
   FileText,
   Handshake,
   LoaderCircle,
   MessageSquareText,
   Search,
   Send,
-  UserRound,
   X,
 } from "lucide-react";
 import api from "@/api/axios";
@@ -28,7 +26,7 @@ type SampleOrderStatus =
   | "DISPUTE"
   | "CANCELED"
   | "REFUNDED";
-type NegotiationFilter = "ALL" | NegotiationStatus;
+type NegotiationFilter = "ALL" | "ACTION" | "WAITING" | "AGREED" | "CLOSED";
 type NegotiationRequestStatus =
   | "REQUESTED"
   | "RESPONDED"
@@ -138,33 +136,14 @@ type RespondItemForm = {
   sample: boolean;
 };
 
-const filters: Array<{ value: NegotiationFilter; label: string }> = [
-  { value: "ALL", label: "전체" },
-  { value: "OPEN", label: "협의 중" },
-  { value: "AGREED", label: "합의 완료" },
-  { value: "CLOSED", label: "종료" },
-];
+function negotiationState(item: NegotiationResponse, userId?: number) {
+  if (item.status === "AGREED" || item.status === "CLOSED") return item.status;
 
-const statusConfig: Record<
-  NegotiationStatus,
-  { label: string; className: string; icon: React.ReactNode }
-> = {
-  OPEN: {
-    label: "협의 중",
-    className: "border-blue-200 bg-blue-50 text-blue-700",
-    icon: <Clock3 size={13} />,
-  },
-  AGREED: {
-    label: "합의 완료",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    icon: <CheckCircle2 size={13} />,
-  },
-  CLOSED: {
-    label: "종료",
-    className: "border-slate-200 bg-slate-100 text-slate-600",
-    icon: <X size={13} />,
-  },
-};
+  const needsAction =
+    (userId === item.buyerId && item.latestRequestStatus === "RESPONDED")
+    || (userId === item.sellerId && item.latestRequestStatus === "REQUESTED");
+  return needsAction ? "ACTION" : "WAITING";
+}
 
 const requestStatusLabel: Record<NegotiationRequestStatus, string> = {
   REQUESTED: "응답 대기",
@@ -201,29 +180,6 @@ function formatDateTime(value: string | null) {
 
 function formatPrice(value: number) {
   return `${value.toLocaleString("ko-KR")}원`;
-}
-
-// 목록 행에 보여줄 단일 액션 버튼의 문구/강조 여부를 역할과 최신 요청 상태에 따라 결정한다
-
-function getRowAction(
-  item: NegotiationResponse,
-  currentUserId: number | undefined,
-): { label: string; emphasize: boolean } {
-  if (item.status !== "OPEN") {
-    return { label: "내역 보기", emphasize: false };
-  }
-
-  const isSeller = currentUserId === item.sellerId;
-
-  if (isSeller) {
-    return item.latestRequestStatus === "REQUESTED"
-      ? { label: "응답하기", emphasize: true }
-      : { label: "바이어 확인 대기", emphasize: false };
-  }
-
-  return item.latestRequestStatus === "RESPONDED"
-    ? { label: "응답 확인", emphasize: true }
-    : { label: "셀러 응답 대기", emphasize: false };
 }
 
 // 견적 협의(QUOTE)와 그 뒤에 이어지는 계약 협의(CONTRACT)는 백엔드에서 서로 다른 행으로
@@ -275,7 +231,10 @@ export function Negotiations() {
 
   // 라운드별 이력
   const [requests, setRequests] = useState<NegotiationRequestDetail[]>([]);
+  const [loadedRequestNegotiationId, setLoadedRequestNegotiationId] = useState<number | null>(null);
   const [isLoadingRequests, setIsLoadingRequests] = useState(false);
+  const requestSequence = useRef(0);
+  const activeRequestId = useRef<number | null>(null);
   const [requestsError, setRequestsError] = useState("");
 
   // 수락/거절 (바이어 전용)
@@ -345,29 +304,35 @@ export function Negotiations() {
   };
 
   const loadRequests = async (negotiationId: number | null) => {
+    const sequence = ++requestSequence.current;
+    setRequestsError("");
     if (negotiationId === null) {
       setRequests([]);
-      return [];
+      setLoadedRequestNegotiationId(null);
+      setIsLoadingRequests(false);
+      return;
     }
 
     try {
       setIsLoadingRequests(true);
-      setRequestsError("");
       const response = await api.get<NegotiationRequestDetail[]>(
         `/negotiations/${negotiationId}/requests`,
       );
+      if (sequence !== requestSequence.current) return;
       setRequests(response);
-      return response;
+      setLoadedRequestNegotiationId(negotiationId);
     } catch (error) {
+      if (sequence !== requestSequence.current) return;
+      setRequests([]);
+      setLoadedRequestNegotiationId(negotiationId);
       console.error("협의 이력 조회 실패", error);
       setRequestsError(
         error instanceof Error
           ? error.message
           : "협의 이력을 불러오지 못했습니다.",
       );
-      return [];
     } finally {
-      setIsLoadingRequests(false);
+      if (sequence === requestSequence.current) setIsLoadingRequests(false);
     }
   };
 
@@ -376,6 +341,7 @@ export function Negotiations() {
   }, []);
 
   useEffect(() => {
+    activeRequestId.current = selectedId;
     void loadRequests(selectedId);
   }, [selectedId]);
 
@@ -420,36 +386,66 @@ export function Negotiations() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [negotiations, locationState, location.pathname, navigate]);
 
+  const isSellerView = currentUser?.businessRole === "SELLER";
+  const actionLabel = isSellerView ? "응답 필요" : currentUser?.businessRole === "BOTH" ? "확인 필요" : "새 답변";
+  const filters: Array<{ value: NegotiationFilter; label: string }> = [
+    { value: "ALL", label: "전체" },
+    { value: "ACTION", label: actionLabel },
+    { value: "WAITING", label: "답변 대기" },
+    { value: "AGREED", label: "합의 완료" },
+    { value: "CLOSED", label: "종료" },
+  ];
+
   const visibleNegotiations = useMemo(() => {
     const keyword = searchQuery.trim().toLowerCase();
-
     return negotiations.filter((item) => {
       const matchesFilter =
-        activeFilter === "ALL" || item.status === activeFilter;
-
-      const matchesSearch =
-        keyword.length === 0
-        || item.title.toLowerCase().includes(keyword)
-        || (item.quoteNo?.toLowerCase().includes(keyword) ?? false)
-        || (item.productName?.toLowerCase().includes(keyword) ?? false);
-
-      return matchesFilter && matchesSearch;
+        activeFilter === "ALL" || negotiationState(item, currentUser?.userId) === activeFilter;
+      return matchesFilter && [
+        item.title, item.productName, item.quoteNo, item.buyerName, item.sellerName,
+      ].some((value) => value?.toLowerCase().includes(keyword));
     });
-  }, [activeFilter, negotiations, searchQuery]);
+  }, [activeFilter, currentUser?.userId, negotiations, searchQuery]);
 
   const selected =
-    negotiations.find((item) => item.negotiationId === selectedId) ?? null;
+    visibleNegotiations.find((item) => item.negotiationId === selectedId)
+    ?? visibleNegotiations[0] ?? null;
 
-  const viewerRole: "BUYER" | "SELLER" | null = selected
-    ? currentUser?.userId === selected.buyerId
-      ? "BUYER"
-      : currentUser?.userId === selected.sellerId
-        ? "SELLER"
-        : null
+  useEffect(() => {
+    if (selected && selected.negotiationId !== selectedId) {
+      setSelectedId(selected.negotiationId);
+    }
+  }, [selected, selectedId]);
+
+  const actionCount = negotiations.filter(
+    (item) => negotiationState(item, currentUser?.userId) === "ACTION",
+  ).length;
+  const stateLabel = (item: NegotiationResponse) => {
+    const state = negotiationState(item, currentUser?.userId);
+    return filters.find(({ value }) => value === state)?.label;
+  };
+
+  const isSellerFor = (item: NegotiationResponse) => currentUser?.userId === item.sellerId;
+  const counterpart = (item: NegotiationResponse) =>
+    isSellerFor(item) ? item.buyerName || "구매자" : item.sellerName || "공급업체";
+  const viewerRole = selected
+    ? isSellerFor(selected) ? "SELLER" : currentUser?.userId === selected.buyerId ? "BUYER" : null
     : null;
 
   const latestRequestDetail =
-    requests.length > 0 ? requests[requests.length - 1] : null;
+    selected?.negotiationId === loadedRequestNegotiationId ? requests.at(-1) ?? null : null;
+  const comparison = latestRequestDetail?.revisedQuote || latestRequestDetail?.revisedContract
+    ? latestRequestDetail : null;
+  const quote = latestRequestDetail?.revisedQuote ?? latestRequestDetail?.requestedQuote;
+  const previousQuote = latestRequestDetail?.revisedQuote ? latestRequestDetail.requestedQuote : null;
+  const quoteQuantity = quote?.items.reduce((sum, item) => sum + item.quantity, 0);
+  const singleUnitPrice = quote?.items[0]?.unitPrice;
+  const uniformUnitPrice = quote?.items.every((item) => item.unitPrice === singleUnitPrice);
+  const agreedQuoteId =
+    selected && selected.negotiationId === loadedRequestNegotiationId
+      ? (latestRequestDetail?.status === "ACCEPTED" ? latestRequestDetail.revisedQuote?.quoteId : null)
+        ?? selected.quoteId
+      : null;
 
   // 응답 폼에서 셀러가 입력 중인 값 기준으로 실시간 합계를 계산해 이전 견적과 비교한다.
   const respondCurrentSubtotal = respondItems.reduce(
@@ -460,15 +456,8 @@ export function Negotiations() {
   const respondCurrentTotal =
     respondCurrentSubtotal + (Number(respondShippingFee) || 0);
 
-  const counts = {
-    all: negotiations.length,
-    open: negotiations.filter((item) => item.status === "OPEN").length,
-    agreed: negotiations.filter((item) => item.status === "AGREED").length,
-    closed: negotiations.filter((item) => item.status === "CLOSED").length,
-  };
-
   const scrollToDetailIfStacked = () => {
-    if (window.matchMedia("(min-width: 1280px)").matches) return;
+    if (window.matchMedia("(min-width: 900px)").matches) return;
     requestAnimationFrame(() => {
       detailSectionRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -480,29 +469,6 @@ export function Negotiations() {
   const selectNegotiation = (negotiationId: number) => {
     setSelectedId(negotiationId);
     scrollToDetailIfStacked();
-  };
-
-  // 합의 완료/종료된 협의의 "내역 보기"는 바이어/셀러 구분 없이
-  // 마지막 라운드의 이전-신규 조건 비교 모달을 바로 띄운다.
-  const openHistoryModal = async (negotiationId: number) => {
-    setSelectedId(negotiationId);
-    const fetched = await loadRequests(negotiationId);
-    const latest = fetched.length > 0 ? fetched[fetched.length - 1] : null;
-
-    if (latest && (latest.revisedQuote || latest.revisedContract)) {
-      setDecideError("");
-      setReviewRequest(latest);
-    } else {
-      scrollToDetailIfStacked();
-    }
-  };
-
-  const handleRowAction = (item: NegotiationResponse) => {
-    if (item.status === "OPEN") {
-      selectNegotiation(item.negotiationId);
-    } else {
-      void openHistoryModal(item.negotiationId);
-    }
   };
 
   const openFollowUpModal = (item: NegotiationResponse) => {
@@ -565,7 +531,7 @@ export function Negotiations() {
       setSubmitError("");
       setSuccessMessage("협의 요청을 등록했습니다.");
       await loadNegotiations();
-      await loadRequests(selectedId);
+      await loadRequests(activeRequestId.current);
     } catch (error) {
       console.error("협의 요청 등록 실패", error);
       setSubmitError(
@@ -587,7 +553,7 @@ export function Negotiations() {
       await api.post(`/negotiations/requests/${negotiationRequestId}/accept`);
       setSuccessMessage("협의 내용을 수락했습니다.");
       await loadNegotiations();
-      await loadRequests(selectedId);
+      await loadRequests(activeRequestId.current);
     } catch (error) {
       console.error("협의 수락 실패", error);
       setDecideError(
@@ -610,7 +576,7 @@ export function Negotiations() {
       await api.post(`/negotiations/requests/${negotiationRequestId}/reject`);
       setSuccessMessage("협의를 거절 처리했습니다.");
       await loadNegotiations();
-      await loadRequests(selectedId);
+      await loadRequests(activeRequestId.current);
     } catch (error) {
       console.error("협의 거절 실패", error);
       setDecideError(
@@ -766,7 +732,7 @@ export function Negotiations() {
       setRespondTarget(null);
       setSuccessMessage("응답을 등록했습니다.");
       await loadNegotiations();
-      await loadRequests(selectedId);
+      await loadRequests(activeRequestId.current);
     } catch (error) {
       console.error("협의 응답 등록 실패", error);
       setRespondError(
@@ -779,32 +745,18 @@ export function Negotiations() {
 
   return (
     <div className="min-h-screen bg-slate-50" style={quoteThemeStyle}>
-      <main className="mx-auto w-full max-w-[1380px] px-4 py-8 sm:px-6">
-        <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-xs font-extrabold tracking-[0.14em] text-blue-700">
-              TRADE WORKSPACE
-            </p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
-              협의 관리
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">
-              견적과 계약 조건을 주고받고, 합의까지의 대화를 한곳에서 확인하세요.
-            </p>
+      <main className="mx-auto w-full max-w-[1300px] px-4 py-8 sm:px-6">
+        <header className="flex min-h-[108px] flex-wrap items-center justify-between gap-4 rounded-[18px] bg-[radial-gradient(ellipse_at_top_right,#30486f,#14233e_68%)] px-5 py-5 text-white sm:px-7">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-xl border border-white/15 bg-white/10 text-blue-100">
+              <Handshake size={21} aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">협의 관리</h1>
           </div>
-
-          <div className="relative w-full md:w-80">
-            <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="견적번호 또는 상품명 검색"
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            />
-          </div>
+          <p className="flex items-center gap-2 text-sm text-blue-100">
+            <span className="size-2 rounded-full bg-blue-300" aria-hidden="true" />
+            {actionLabel} <strong className="font-bold text-white">{actionCount}건</strong>
+          </p>
         </header>
 
         {successMessage && (
@@ -824,55 +776,38 @@ export function Negotiations() {
           </div>
         )}
 
-        <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            label="전체 협의"
-            value={counts.all}
-            icon={<MessageSquareText size={18} />}
-            iconClassName="bg-slate-100 text-slate-600"
-          />
-          <StatCard
-            label="진행 중"
-            value={counts.open}
-            icon={<Handshake size={18} />}
-            iconClassName="bg-blue-50 text-blue-700"
-          />
-          <StatCard
-            label="합의 완료"
-            value={counts.agreed}
-            icon={<CheckCircle2 size={18} />}
-            iconClassName="bg-emerald-50 text-emerald-700"
-          />
-          <StatCard
-            label="종료"
-            value={counts.closed}
-            icon={<X size={18} />}
-            iconClassName="bg-slate-100 text-slate-500"
-          />
-        </section>
-
-        <div className={`mt-6 grid items-start gap-5 ${selected ? "xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]" : ""}`}>
-        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-            <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+        <div className="mt-5 grid items-start gap-[18px] min-[900px]:grid-cols-[minmax(300px,0.83fr)_minmax(0,1.8fr)]">
+        <section aria-label="협의 목록" className="min-w-0 overflow-hidden rounded-[18px] border border-slate-200 bg-white">
+          <div className="space-y-3 px-4 pb-3 pt-5 sm:px-5">
+            <h2 className="text-lg font-bold text-slate-900">협의 목록 <span className="ml-1 text-sm font-medium text-slate-500">{visibleNegotiations.length}건</span></h2>
+            <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-slate-500 focus-within:border-blue-400">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="협의 검색"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="상품명, 거래처 또는 견적번호"
+                className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none"
+              />
+            </label>
+            <div role="group" aria-label="협의 상태" className="flex flex-wrap gap-1">
               {filters.map((filter) => (
                 <button
                   key={filter.value}
                   type="button"
+                  aria-pressed={activeFilter === filter.value}
                   onClick={() => setActiveFilter(filter.value)}
-                  className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                  className={`rounded-lg px-2 py-1.5 text-xs font-bold transition ${
                     activeFilter === filter.value
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-blue-50 text-blue-800 ring-1 ring-inset ring-blue-100"
+                      : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
                   {filter.label}
                 </button>
               ))}
             </div>
-            <p className="text-xs font-semibold text-slate-500">
-              {visibleNegotiations.length}건
-            </p>
           </div>
 
           {isLoading ? (
@@ -894,106 +829,80 @@ export function Negotiations() {
               <p className="mt-3 text-sm font-bold text-slate-900">
                 표시할 협의가 없습니다.
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                견적 목록에서 협의를 요청하면 이곳에서 확인할 수 있습니다.
-              </p>
+
             </div>
           ) : (
-            <div className="space-y-2.5 bg-[#f7f9fc] p-3 sm:p-4">
-              {visibleNegotiations.map((item) => {
-                const status = statusConfig[item.status] ?? statusConfig.OPEN;
-                const isSelected = selectedId === item.negotiationId;
-                const rowAction = getRowAction(item, currentUser?.userId);
-
-                return (
-                  <article key={item.negotiationId} className={`overflow-hidden rounded-xl border bg-white transition ${isSelected ? "border-blue-300 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-300"}`}>
-                    <button type="button" onClick={() => handleRowAction(item)} className="block w-full p-4 text-left sm:p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-slate-500">{item.quoteNo || `협의 #${item.negotiationId}`}</span>
-                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${status.className}`}>{status.icon}{status.label}</span>
-                      </div>
-                      <h3 className="mt-3 truncate text-base font-bold text-slate-950">{item.productName || item.title}</h3>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1"><UserRound size={13} />{item.buyerName || "바이어"}</span>
-                        <span>상대 {item.sellerName || "셀러"}</span>
-                        <span className="text-slate-300">·</span>
-                        <span>수정 {formatDateTime(item.updatedAt)}</span>
-                      </div>
-                      <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2.5">
-                        <p className="text-[11px] font-bold text-slate-400">최근 요청</p>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-700">{item.latestRequest || "등록된 요청 내용 없음"}</p>
-                      </div>
-                    </button>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
-                      {item.sampleOrderId !== null ? (
-                        <button type="button" onClick={() => navigate(currentUser?.userId === item.sellerId ? `/seller/orders/${item.sampleOrderId}` : `/buyer/orders/${item.sampleOrderId}`)} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-700 hover:border-amber-300">
-                          {item.sampleOrderStatus ? sampleOrderStatusLabel[item.sampleOrderStatus] : "샘플 주문 있음"}
-                        </button>
-                      ) : <span className="text-[11px] font-medium text-slate-400">{item.negotiationType === "QUOTE" ? "견적 협의" : "계약 협의"}</span>}
-                      <button type="button" onClick={() => handleRowAction(item)} className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${rowAction.emphasize ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-slate-200 text-slate-600 hover:border-slate-400 hover:text-slate-900"}`}>
-                        <MessageSquareText size={14} />{rowAction.label}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <ul className="space-y-1.5 px-3 pb-3">
+              {visibleNegotiations.map((item) => (
+                <li key={item.negotiationId} className={`rounded-xl border ${
+                  selected?.negotiationId === item.negotiationId
+                    ? "border-blue-200 bg-blue-50/70"
+                    : "border-transparent hover:bg-slate-50"
+                }`}>
+                  <button
+                    type="button"
+                    aria-pressed={selected?.negotiationId === item.negotiationId}
+                    onClick={() => selectNegotiation(item.negotiationId)}
+                    className="block w-full rounded-xl px-3 py-3.5 text-left"
+                  >
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <NegotiationBadge state={negotiationState(item, currentUser?.userId)} label={stateLabel(item)} />
+                      <time dateTime={item.updatedAt} className="text-xs text-slate-500">{formatDateTime(item.updatedAt)}</time>
+                    </span>
+                    <strong className="mt-2 block break-words text-[15px] text-slate-950">{item.productName || item.title}</strong>
+                    <span className="mt-1.5 block break-words text-xs text-slate-600">
+                      {counterpart(item)} · {item.quoteNo || `협의 #${item.negotiationId}`}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
         {selected && (
-          <section
-            ref={detailSectionRef}
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)] xl:sticky xl:top-24"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">
-                  <FileText size={13} />
-                  {selected.negotiationType === "QUOTE"
-                    ? "견적 협의"
-                    : "계약 협의"}
-                </span>
-                <span className="font-mono text-xs text-slate-400">
-                  {selected.quoteNo || `#${selected.negotiationId}`}
-                </span>
-                {selected.linkedNegotiationId !== null && (
-                  <span className="rounded-lg bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700">
-                    견적 협의부터 이어짐
-                  </span>
-                )}
-                {selected.sampleOrderId !== null && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate(
-                        viewerRole === "SELLER"
-                          ? `/seller/orders/${selected.sampleOrderId}`
-                          : `/buyer/orders/${selected.sampleOrderId}`,
-                      )
-                    }
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700 hover:border-amber-300"
-                  >
-                    {selected.sampleOrderStatus
-                      ? sampleOrderStatusLabel[selected.sampleOrderStatus]
-                      : "샘플 주문 있음"}
-                    · 주문 관리로 이동
-                  </button>
-                )}
-                {viewerRole && (
-                  <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-500">
-                    내 역할 {viewerRole === "BUYER" ? "바이어" : "셀러"}
-                  </span>
-                )}
+          <section ref={detailSectionRef} aria-labelledby="negotiation-detail" className="min-w-0 scroll-mt-24 overflow-hidden rounded-[18px] border border-slate-200 bg-white">
+            <header className="flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <NegotiationBadge state={negotiationState(selected, currentUser?.userId)} label={stateLabel(selected)} />
+                  <span className="text-xs font-medium text-slate-500">{selected.negotiationType === "QUOTE" ? "견적 협의" : "계약 협의"}</span>
+                </div>
+                <h2 id="negotiation-detail" className="mt-2 break-words text-2xl font-extrabold tracking-tight text-slate-950">{selected.productName || selected.title}</h2>
+                <p className="mt-1.5 break-words text-sm text-slate-600">
+                  {counterpart(selected)} · {selected.quoteNo || `협의 #${selected.negotiationId}`}
+                </p>
               </div>
-              <h2 className="text-sm font-black text-slate-950">
-                {selected.title}
-              </h2>
-            </div>
+              {comparison && (
+                <button type="button" onClick={() => openReviewModal(comparison)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-blue-200 px-3 text-sm font-bold text-blue-800 hover:bg-blue-50">
+                  <FileText size={15} />{comparison.revisedContract ? "계약 비교" : "견적 비교"}
+                </button>
+              )}
+            </header>
 
-            <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_220px]">
+            {quote && !isLoadingRequests && (
+              <dl className="mx-5 grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0 sm:mx-6">
+                <Condition label={latestRequestDetail?.revisedQuote ? "수정 견적 금액" : "견적 금액"} value={formatPrice(quote.totalAmount)}>
+                  {previousQuote && <DeltaText before={previousQuote.totalAmount} after={quote.totalAmount} unit="원" />}
+                </Condition>
+                <Condition label="단가" value={uniformUnitPrice && singleUnitPrice != null ? formatPrice(singleUnitPrice) : "옵션별 단가"}>
+                  <span>{quoteQuantity?.toLocaleString("ko-KR")}개 발주 기준</span>
+                </Condition>
+                <Condition label="납기" value={`${quote.leadTimeDays}일`}>
+                  {previousQuote && <DeltaText before={previousQuote.leadTimeDays} after={quote.leadTimeDays} unit="일" />}
+                </Condition>
+              </dl>
+            )}
+
+            {selected.sampleOrderId != null && (
+              <button type="button" onClick={() => navigate(`/${isSellerFor(selected) ? "seller" : "buyer"}/orders/${selected.sampleOrderId}`)} className="mx-5 mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 sm:mx-6">
+                {selected.sampleOrderStatus ? sampleOrderStatusLabel[selected.sampleOrderStatus] : "샘플 주문 보기"}
+              </button>
+            )}
+
               <div className="p-5 sm:p-6">
-                {isLoadingRequests ? (
+                <h3 className="mb-4 text-base font-extrabold text-slate-900">협의 내역</h3>
+                {isLoadingRequests || selected.negotiationId !== loadedRequestNegotiationId ? (
                   <div className="flex items-center justify-center py-10 text-sm font-semibold text-slate-500">
                     <LoaderCircle size={16} className="mr-2 animate-spin" />
                     이력을 불러오는 중입니다.
@@ -1007,7 +916,7 @@ export function Negotiations() {
                     등록된 요청이 없습니다.
                   </p>
                 ) : (
-                  <div className="space-y-4">
+                  <ol className="ml-1.5 space-y-4 border-l border-slate-200 pl-4">
                     {/* 최신 라운드가 위로 오게 보여준다. round 번호와 이전 라운드 비교는
                        원래(오래된 순) 배열 기준 index를 그대로 써야 하므로, index를
                        먼저 붙여둔 뒤 표시 순서만 뒤집는다. */}
@@ -1015,8 +924,11 @@ export function Negotiations() {
                       .map((request, index) => ({ request, index }))
                       .reverse()
                       .map(({ request, index }) => (
-                        <RoundCard
-                          key={request.negotiationRequestId}
+                        <li key={request.negotiationRequestId} className="relative">
+                          <span aria-hidden="true" className={`absolute -left-[22px] top-4 size-2.5 rounded-full border-2 ${
+                            index === requests.length - 1 ? "border-blue-600 bg-blue-600" : "border-slate-300 bg-white"
+                          }`} />
+                          <RoundCard
                           round={index + 1}
                           request={request}
                           previousDesired={requests
@@ -1030,9 +942,10 @@ export function Negotiations() {
                           negotiationType={
                             request.requestedContract ? "CONTRACT" : "QUOTE"
                           }
-                        />
+                          />
+                        </li>
                       ))}
-                  </div>
+                  </ol>
                 )}
 
                 {selected.status === "OPEN" && latestRequestDetail && (
@@ -1062,16 +975,6 @@ export function Negotiations() {
                     ) : viewerRole === "BUYER"
                     && latestRequestDetail.status === "RESPONDED" ? (
                       <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openReviewModal(latestRequestDetail)}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-4 text-sm font-black text-blue-700 transition hover:bg-blue-100"
-                        >
-                          <FileText size={15} />
-                          {latestRequestDetail.requestedContract
-                            ? "계약 비교"
-                            : "견적 비교"}
-                        </button>
                         <button
                           type="button"
                           disabled={isDeciding}
@@ -1126,12 +1029,12 @@ export function Negotiations() {
                 {selected.status === "AGREED"
                 && viewerRole === "SELLER"
                 && selected.negotiationType === "QUOTE"
-                && selected.quoteId && (
+                && agreedQuoteId != null && (
                   <div className="mt-5 border-t border-slate-200 pt-5">
                     <button
                       type="button"
                       onClick={() =>
-                        navigate(`/seller/contracts/new/${selected.quoteId}`)
+                        navigate(`/seller/contracts/new/${agreedQuoteId}`)
                       }
                       className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-black text-white transition hover:bg-blue-700"
                     >
@@ -1142,7 +1045,9 @@ export function Negotiations() {
                 )}
               </div>
 
-              <dl className="border-t border-slate-200 bg-slate-50 p-5 text-sm lg:border-l lg:border-t-0">
+              <details className="border-t border-slate-200 px-5 py-3 text-sm sm:px-6">
+                <summary className="cursor-pointer py-1 font-semibold text-slate-600">협의 일시</summary>
+                <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                 <DetailRow
                   label="협의 시작"
                   value={formatDateTime(selected.openedAt)}
@@ -1163,8 +1068,8 @@ export function Negotiations() {
                     value={formatDateTime(selected.closedAt)}
                   />
                 )}
-              </dl>
-            </div>
+                </dl>
+              </details>
           </section>
         )}
         </div>
@@ -2097,28 +2002,18 @@ export function Negotiations() {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  icon,
-  iconClassName,
-}: {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-  iconClassName: string;
-}) {
+function NegotiationBadge({ state, label }: { state: NegotiationFilter; label?: string }) {
+  const color = state === "ACTION" ? "bg-blue-100 text-blue-800"
+    : state === "AGREED" ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600";
+  return <span className={`rounded-md px-2 py-1 text-[11px] font-bold ${color}`}>{label}</span>;
+}
+
+function Condition({ label, value, children }: { label: string; value: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <p className="text-sm font-bold text-slate-500">{label}</p>
-        <span
-          className={`inline-flex size-9 items-center justify-center rounded-lg ${iconClassName}`}
-        >
-          {icon}
-        </span>
-      </div>
-      <p className="mt-4 text-3xl font-black text-slate-950">{value}</p>
+    <div className="min-w-0 px-3 py-3.5 sm:px-4">
+      <dt className="text-xs font-semibold text-slate-600">{label}</dt>
+      <dd className="mt-1 break-words text-lg font-extrabold tabular-nums text-slate-950">{value}</dd>
+      {children && <dd className="mt-0.5 text-xs text-slate-600">{children}</dd>}
     </div>
   );
 }
