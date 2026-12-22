@@ -4,7 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   FileText,
-  Handshake,
+  ChevronRight,
   LoaderCircle,
   MessageSquareText,
   Search,
@@ -144,13 +144,6 @@ function negotiationState(item: NegotiationResponse, userId?: number) {
     || (userId === item.sellerId && item.latestRequestStatus === "REQUESTED");
   return needsAction ? "ACTION" : "WAITING";
 }
-
-const requestStatusLabel: Record<NegotiationRequestStatus, string> = {
-  REQUESTED: "응답 대기",
-  RESPONDED: "응답 완료",
-  ACCEPTED: "수락됨",
-  CANCELED: "거절됨",
-};
 
 // 협의 건으로 생성된 샘플 주문의 진행 상황 배지 문구. 협의 자체의 상태(OPEN/AGREED/CLOSED)와는
 // 별개로, "바이어가 이 협의 건에 대해 샘플을 결제/주문했는지"를 보여주기 위함.
@@ -545,7 +538,7 @@ export function Negotiations() {
   };
 
   const handleAccept = async (negotiationRequestId: number) => {
-    if (isDeciding) return;
+    if (isDeciding) return false;
 
     try {
       setIsDeciding(true);
@@ -554,20 +547,22 @@ export function Negotiations() {
       setSuccessMessage("협의 내용을 수락했습니다.");
       await loadNegotiations();
       await loadRequests(activeRequestId.current);
+      return true;
     } catch (error) {
       console.error("협의 수락 실패", error);
       setDecideError(
         error instanceof Error ? error.message : "수락 처리에 실패했습니다.",
       );
+      return false;
     } finally {
       setIsDeciding(false);
     }
   };
 
   const handleReject = async (negotiationRequestId: number) => {
-    if (isDeciding) return;
+    if (isDeciding) return false;
     if (!window.confirm("이 응답을 거절하면 협의가 종료됩니다. 계속할까요?")) {
-      return;
+      return false;
     }
 
     try {
@@ -577,11 +572,13 @@ export function Negotiations() {
       setSuccessMessage("협의를 거절 처리했습니다.");
       await loadNegotiations();
       await loadRequests(activeRequestId.current);
+      return true;
     } catch (error) {
       console.error("협의 거절 실패", error);
       setDecideError(
         error instanceof Error ? error.message : "거절 처리에 실패했습니다.",
       );
+      return false;
     } finally {
       setIsDeciding(false);
     }
@@ -749,7 +746,7 @@ export function Negotiations() {
         <header className="flex min-h-[108px] flex-wrap items-center justify-between gap-4 rounded-[18px] bg-[radial-gradient(ellipse_at_top_right,#30486f,#14233e_68%)] px-5 py-5 text-white sm:px-7">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-xl border border-white/15 bg-white/10 text-blue-100">
-              <Handshake size={21} aria-hidden="true" />
+              <MessageSquareText size={23} aria-hidden="true" />
             </span>
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">협의 관리</h1>
           </div>
@@ -874,14 +871,14 @@ export function Negotiations() {
                 </p>
               </div>
               {comparison && (
-                <button type="button" onClick={() => openReviewModal(comparison)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-blue-200 px-3 text-sm font-bold text-blue-800 hover:bg-blue-50">
-                  <FileText size={15} />{comparison.revisedContract ? "계약 비교" : "견적 비교"}
+                <button type="button" onClick={() => openReviewModal(comparison)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-blue-200 px-3 text-sm font-bold text-blue-800 hover:bg-blue-50">
+                  {comparison.revisedContract ? "계약 비교" : "견적 비교"}<ChevronRight size={16} aria-hidden="true" />
                 </button>
               )}
             </header>
 
             {quote && !isLoadingRequests && (
-              <dl className="mx-5 grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 min-[420px]:grid-cols-3 min-[420px]:divide-x min-[420px]:divide-y-0 sm:mx-6">
+              <dl className="mx-5 grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 min-[420px]:grid-cols-[1.25fr_1fr_0.8fr] min-[420px]:divide-x min-[420px]:divide-y-0 sm:mx-6">
                 <Condition label={latestRequestDetail?.revisedQuote ? "수정 견적 금액" : "견적 금액"} value={formatPrice(quote.totalAmount)}>
                   {previousQuote && <DeltaText before={previousQuote.totalAmount} after={quote.totalAmount} unit="원" />}
                 </Condition>
@@ -916,36 +913,11 @@ export function Negotiations() {
                     등록된 요청이 없습니다.
                   </p>
                 ) : (
-                  <ol className="ml-1.5 space-y-4 border-l border-slate-200 pl-4">
-                    {/* 최신 라운드가 위로 오게 보여준다. round 번호와 이전 라운드 비교는
-                       원래(오래된 순) 배열 기준 index를 그대로 써야 하므로, index를
-                       먼저 붙여둔 뒤 표시 순서만 뒤집는다. */}
-                    {requests
-                      .map((request, index) => ({ request, index }))
-                      .reverse()
-                      .map(({ request, index }) => (
-                        <li key={request.negotiationRequestId} className="relative">
-                          <span aria-hidden="true" className={`absolute -left-[22px] top-4 size-2.5 rounded-full border-2 ${
-                            index === requests.length - 1 ? "border-blue-600 bg-blue-600" : "border-slate-300 bg-white"
-                          }`} />
-                          <RoundCard
-                          round={index + 1}
-                          request={request}
-                          previousDesired={requests
-                            .slice(0, index)
-                            .reverse()
-                            .find(
-                              (prev) =>
-                                prev.desiredUnitPrice !== null
-                                || prev.desiredLeadTimeDays !== null,
-                            ) ?? null}
-                          negotiationType={
-                            request.requestedContract ? "CONTRACT" : "QUOTE"
-                          }
-                          />
-                        </li>
-                      ))}
-                  </ol>
+                  <NegotiationTimeline
+                    requests={requests}
+                    buyerName={selected.buyerName}
+                    sellerName={selected.sellerName}
+                  />
                 )}
 
                 {selected.status === "OPEN" && latestRequestDetail && (
@@ -1706,245 +1678,36 @@ export function Negotiations() {
           aria-labelledby="review-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
         >
-          <div className="max-h-[90vh] w-full max-w-[960px] overflow-y-auto rounded-lg bg-white shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5">
+          <div className="max-h-[90vh] w-full max-w-[620px] overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-[22px]">
               <div>
-                <h2
-                  id="review-modal-title"
-                  className="text-lg font-black text-slate-950"
-                >
-                  {reviewRequest.requestedContract
-                    ? "이전 계약 조건 vs 새 계약 조건 비교"
-                    : "이전 견적 vs 새 견적 비교"}
+                <h2 id="review-modal-title" className="text-[22px] font-extrabold tracking-tight text-slate-950">
+                  {reviewRequest.revisedContract ? "계약 비교" : "견적 비교"}
                 </h2>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  셀러가 응답한 새 조건과 이전 조건을 비교해서 확인하세요.
-                </p>
+                <p className="mt-1.5 text-sm text-slate-600">{selected?.productName || selected?.title}</p>
               </div>
               <button
                 type="button"
-                title="모달 닫기"
+                aria-label="비교 닫기"
+                disabled={isDeciding}
                 onClick={closeReviewModal}
-                className="inline-flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
-                <X size={17} />
+                <X size={19} aria-hidden="true" />
               </button>
             </div>
 
-            <div className="px-6 py-5">
-              {reviewRequest.sellerMemo && (
-                <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
-                  <p className="text-xs font-black text-blue-700">셀러 메모</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                    {reviewRequest.sellerMemo}
-                  </p>
-                </div>
+            <div className="px-5 pb-5 sm:px-[22px]">
+              {reviewRequest.revisedContract ? (
+                <ContractComparison before={reviewRequest.requestedContract} after={reviewRequest.revisedContract} />
+              ) : reviewRequest.revisedQuote && (
+                <QuoteComparison before={reviewRequest.requestedQuote} after={reviewRequest.revisedQuote} />
               )}
 
-              {!reviewRequest.requestedContract ? (
-                <div className="grid gap-5 lg:grid-cols-2">
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-xs font-black text-slate-500">
-                      이전 견적
-                    </p>
-                    <ul className="mt-2.5 space-y-1.5 text-xs text-slate-600">
-                      <li>
-                        리드타임{" "}
-                        {reviewRequest.requestedQuote?.leadTimeDays ?? "-"}일
-                      </li>
-                      <li>
-                        배송비{" "}
-                        {reviewRequest.requestedQuote
-                          ? formatPrice(reviewRequest.requestedQuote.shippingFee)
-                          : "-"}
-                      </li>
-                      <li>
-                        유효기간{" "}
-                        {reviewRequest.requestedQuote
-                          ? formatDateTime(
-                            reviewRequest.requestedQuote.validUntil,
-                          )
-                          : "-"}
-                      </li>
-                      <li className="border-t border-slate-200 pt-1.5 font-black text-slate-800">
-                        합계{" "}
-                        {reviewRequest.requestedQuote
-                          ? formatPrice(reviewRequest.requestedQuote.totalAmount)
-                          : "-"}
-                      </li>
-                    </ul>
-                    <div className="mt-3 border-t border-slate-200 pt-3">
-                      <p className="text-xs font-black text-slate-500">품목</p>
-                      <ul className="mt-1.5 space-y-1 text-xs text-slate-600">
-                        {reviewRequest.requestedQuote?.items.map(
-                          (item, index) => (
-                            <li key={index}>
-                              {item.optionSummary} · {item.quantity}개 ·{" "}
-                              {formatPrice(item.unitPrice)}
-                            </li>
-                          ),
-                        )}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4">
-                    <p className="text-xs font-black text-blue-700">
-                      새 견적
-                    </p>
-                    {reviewRequest.revisedQuote && (
-                      <>
-                        <ul className="mt-2.5 space-y-1.5 text-xs text-slate-700">
-                          <li>
-                            리드타임 {reviewRequest.revisedQuote.leadTimeDays}일
-                            {reviewRequest.requestedQuote && (
-                              <DeltaText
-                                before={
-                                  reviewRequest.requestedQuote.leadTimeDays
-                                }
-                                after={reviewRequest.revisedQuote.leadTimeDays}
-                                unit="일"
-                              />
-                            )}
-                          </li>
-                          <li>
-                            배송비{" "}
-                            {formatPrice(reviewRequest.revisedQuote.shippingFee)}
-                            {reviewRequest.requestedQuote && (
-                              <DeltaText
-                                before={
-                                  reviewRequest.requestedQuote.shippingFee
-                                }
-                                after={reviewRequest.revisedQuote.shippingFee}
-                                unit="원"
-                              />
-                            )}
-                          </li>
-                          <li>
-                            유효기간{" "}
-                            {formatDateTime(
-                              reviewRequest.revisedQuote.validUntil,
-                            )}
-                          </li>
-                          <li className="border-t border-blue-200 pt-1.5 font-black text-blue-800">
-                            합계{" "}
-                            {formatPrice(reviewRequest.revisedQuote.totalAmount)}
-                            {reviewRequest.requestedQuote && (
-                              <DeltaText
-                                before={
-                                  reviewRequest.requestedQuote.totalAmount
-                                }
-                                after={reviewRequest.revisedQuote.totalAmount}
-                                unit="원"
-                              />
-                            )}
-                          </li>
-                        </ul>
-                        <div className="mt-3 border-t border-blue-200 pt-3">
-                          <p className="text-xs font-black text-blue-700">
-                            품목
-                          </p>
-                          <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
-                            {reviewRequest.revisedQuote.items.map(
-                              (item, index) => (
-                                <li key={index}>
-                                  {item.optionSummary} · {item.quantity}개 ·{" "}
-                                  {formatPrice(item.unitPrice)}
-                                </li>
-                              ),
-                            )}
-                          </ul>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="grid gap-5 lg:grid-cols-2">
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-xs font-black text-slate-500">
-                      이전 계약 조건
-                    </p>
-                    <ul className="mt-2.5 space-y-1.5 text-xs text-slate-600">
-                      <li>
-                        계약명 {reviewRequest.requestedContract?.contractName ?? "-"}
-                      </li>
-                      <li>
-                        납품 예정일{" "}
-                        {reviewRequest.requestedContract?.deliveryDate ?? "-"}
-                      </li>
-                      <li>
-                        결제 조건{" "}
-                        {reviewRequest.requestedContract?.paymentTerms ?? "-"}
-                      </li>
-                      <li>
-                        반품·교환 조건{" "}
-                        {reviewRequest.requestedContract?.returnPolicy ?? "-"}
-                      </li>
-                      {reviewRequest.requestedContract?.specialTerms && (
-                        <li>
-                          특약사항 {reviewRequest.requestedContract.specialTerms}
-                        </li>
-                      )}
-                      <li className="border-t border-slate-200 pt-1.5 font-black text-slate-800">
-                        계약 금액{" "}
-                        {reviewRequest.requestedContract
-                          ? formatPrice(
-                            reviewRequest.requestedContract.contractAmount,
-                          )
-                          : "-"}
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4">
-                    <p className="text-xs font-black text-blue-700">
-                      새 계약 조건
-                    </p>
-                    {reviewRequest.revisedContract && (
-                      <ul className="mt-2.5 space-y-1.5 text-xs text-slate-700">
-                        <li>
-                          계약명{" "}
-                          {reviewRequest.revisedContract.contractName ?? "-"}
-                        </li>
-                        <li>
-                          납품 예정일{" "}
-                          {reviewRequest.revisedContract.deliveryDate}
-                        </li>
-                        <li>
-                          결제 조건 {reviewRequest.revisedContract.paymentTerms}
-                        </li>
-                        <li>
-                          반품·교환 조건{" "}
-                          {reviewRequest.revisedContract.returnPolicy}
-                        </li>
-                        {reviewRequest.revisedContract.specialTerms && (
-                          <li>
-                            특약사항{" "}
-                            {reviewRequest.revisedContract.specialTerms}
-                          </li>
-                        )}
-                        <li className="border-t border-blue-200 pt-1.5 font-black text-blue-800">
-                          계약 금액{" "}
-                          {formatPrice(
-                            reviewRequest.revisedContract.contractAmount,
-                          )}
-                          {reviewRequest.requestedContract && (
-                            <DeltaText
-                              before={
-                                reviewRequest.requestedContract.contractAmount
-                              }
-                              after={
-                                reviewRequest.revisedContract.contractAmount
-                              }
-                              unit="원"
-                            />
-                          )}
-                        </li>
-                      </ul>
-                    )}
-                  </div>
-                </div>
+              {reviewRequest.sellerMemo && (
+                <p className="mt-4 whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-3 py-2.5 text-sm leading-6 text-slate-700">
+                  {reviewRequest.sellerMemo}
+                </p>
               )}
 
               {decideError && (
@@ -1955,46 +1718,33 @@ export function Negotiations() {
               )}
             </div>
 
-            <div className="flex gap-2 border-t border-slate-200 bg-slate-50 px-6 py-4">
-              <button
-                type="button"
-                disabled={isDeciding}
-                onClick={closeReviewModal}
-                className="h-10 flex-1 rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
-              >
-                닫기
-              </button>
-              {reviewRequest.status === "RESPONDED"
-              && selected?.status === "OPEN"
-              && viewerRole === "BUYER" && (
-                <>
-                  <button
-                    type="button"
-                    disabled={isDeciding}
-                    onClick={async () => {
-                      await handleReject(reviewRequest.negotiationRequestId);
-                      setReviewRequest(null);
-                    }}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-600 text-sm font-black text-white transition hover:bg-red-700 disabled:opacity-50"
-                  >
-                    <X size={15} />
-                    거절
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isDeciding}
-                    onClick={async () => {
-                      await handleAccept(reviewRequest.negotiationRequestId);
-                      setReviewRequest(null);
-                    }}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-sm font-black text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    <CheckCircle2 size={15} />
-                    수락
-                  </button>
-                </>
-              )}
-            </div>
+            {reviewRequest.status === "RESPONDED"
+            && selected?.status === "OPEN"
+            && viewerRole === "BUYER"
+            && latestRequestDetail?.negotiationRequestId === reviewRequest.negotiationRequestId && (
+              <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 sm:px-[22px]">
+                <button
+                  type="button"
+                  disabled={isDeciding}
+                  onClick={async () => {
+                    if (await handleReject(reviewRequest.negotiationRequestId)) setReviewRequest(null);
+                  }}
+                  className="h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  거절
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeciding}
+                  onClick={async () => {
+                    if (await handleAccept(reviewRequest.negotiationRequestId)) setReviewRequest(null);
+                  }}
+                  className="h-10 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  수락
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2027,178 +1777,198 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function RoundCard({
-  round,
-  request,
-  previousDesired,
-  negotiationType,
+function NegotiationTimeline({
+  requests, buyerName, sellerName,
 }: {
-  round: number;
-  request: NegotiationRequestDetail;
-  previousDesired: NegotiationRequestDetail | null;
-  negotiationType: "QUOTE" | "CONTRACT";
+  requests: NegotiationRequestDetail[];
+  buyerName: string | null;
+  sellerName: string | null;
 }) {
+  const events = requests.flatMap((request) => {
+    const desiredConditions = [
+      request.desiredUnitPrice != null ? `희망 단가 ${formatPrice(request.desiredUnitPrice)}` : null,
+      request.desiredLeadTimeDays != null ? `희망 납기 ${request.desiredLeadTimeDays}일` : null,
+    ].filter(Boolean).join(" · ");
+    const revisedQuote = request.revisedQuote;
+    const revisedContract = request.revisedContract;
+    const sellerConditions = revisedQuote
+      ? `${formatPrice(revisedQuote.totalAmount)} · 납기 ${revisedQuote.leadTimeDays}일`
+      : revisedContract
+        ? `${formatPrice(revisedContract.contractAmount)} · 납품 예정일 ${revisedContract.deliveryDate}`
+        : "";
+    return [
+      {
+        key: `${request.negotiationRequestId}-request`,
+        title: "구매 요청",
+        person: buyerName || "구매자",
+        date: request.requestedAt,
+        message: request.buyerRequest,
+        conditions: desiredConditions,
+        resolved: false,
+      },
+      ...(revisedQuote || revisedContract ? [{
+        key: `${request.negotiationRequestId}-response`,
+        title: revisedContract ? "수정 계약 조건 도착" : "수정 견적 도착",
+        person: sellerName || "판매자",
+        date: request.respondedAt,
+        message: request.sellerMemo,
+        conditions: sellerConditions,
+        resolved: false,
+      }] : []),
+      ...(request.status === "ACCEPTED" || request.status === "CANCELED" ? [{
+        key: `${request.negotiationRequestId}-decision`,
+        title: request.status === "ACCEPTED" ? "조건 합의 완료" : "협의 거절",
+        person: buyerName || "구매자",
+        date: request.acceptedAt ?? request.canceledAt,
+        message: null,
+        conditions: "",
+        resolved: request.status === "ACCEPTED",
+      }] : []),
+    ];
+  }).sort((first, second) => (Date.parse(first.date ?? "") || 0) - (Date.parse(second.date ?? "") || 0));
+
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200">
-      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2.5">
-        <span className="text-xs font-black text-slate-600">
-          {round}라운드
-        </span>
-        <span className="text-xs font-bold text-slate-500">
-          {requestStatusLabel[request.status]}
-        </span>
-      </div>
-      <div className="p-4">
-        <p className="text-xs font-bold text-slate-400">바이어 요청</p>
-        <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-          {request.buyerRequest}
-        </p>
-
-        {(request.desiredUnitPrice !== null
-          || request.desiredLeadTimeDays !== null) && (
-          <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p className="text-xs font-black text-amber-700">희망 조건</p>
-            <ul className="mt-1 space-y-1 text-xs text-amber-800">
-              {request.desiredUnitPrice !== null && (
-                <li>
-                  희망 단가 {formatPrice(request.desiredUnitPrice)}
-                  {previousDesired?.desiredUnitPrice != null && (
-                    <DeltaText
-                      before={previousDesired.desiredUnitPrice}
-                      after={request.desiredUnitPrice}
-                      unit="원"
-                    />
-                  )}
-                </li>
-              )}
-              {request.desiredLeadTimeDays !== null && (
-                <li>
-                  희망 납기 {request.desiredLeadTimeDays}일
-                  {previousDesired?.desiredLeadTimeDays != null && (
-                    <DeltaText
-                      before={previousDesired.desiredLeadTimeDays}
-                      after={request.desiredLeadTimeDays}
-                      unit="일"
-                    />
-                  )}
-                </li>
-              )}
-            </ul>
+    <ol className="ml-[7px] space-y-[18px] border-l border-slate-200 pl-5">
+      {events.map((event, index) => (
+        <li key={event.key} className="relative">
+          {event.resolved ? (
+            <CheckCircle2 size={13} aria-hidden="true" className="absolute -left-[27px] top-1.5 bg-white text-emerald-700" />
+          ) : (
+            <span aria-hidden="true" className={`absolute -left-[26px] top-[7px] size-[11px] rounded-full border-2 ${
+              index === events.length - 1 ? "border-blue-600 bg-blue-600" : "border-slate-400 bg-white"
+            }`} />
+          )}
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <strong className="text-sm font-bold text-slate-900">{event.title}</strong>
+            <span className="text-xs text-slate-600">{event.person}{event.date && ` · ${formatDateTime(event.date)}`}</span>
           </div>
-        )}
+          {(event.message || event.conditions) && (
+            <div className="mt-1.5 rounded-[9px] bg-[#f6f8fc] px-3 py-2.5 text-sm text-slate-700">
+              {event.message && <p className="whitespace-pre-wrap break-words leading-relaxed">{event.message}</p>}
+              {event.conditions && <p className={`text-xs font-semibold text-slate-600 ${event.message ? "mt-1.5" : ""}`}>{event.conditions}</p>}
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
-        {(request.revisedQuote || request.revisedContract) && (
-          <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
-            <p className="text-xs font-bold text-blue-700">셀러 응답</p>
-            {request.sellerMemo && (
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                {request.sellerMemo}
-              </p>
-            )}
+type ComparisonRow = {
+  key?: string;
+  label: string;
+  before: React.ReactNode;
+  after: React.ReactNode;
+};
 
-            {negotiationType === "QUOTE" && request.revisedQuote && (
-              <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <p className="font-black text-slate-500">이전 조건</p>
-                  <ul className="mt-1 space-y-1 text-slate-600">
-                    <li>
-                      리드타임 {request.requestedQuote?.leadTimeDays ?? "-"}일
-                    </li>
-                    <li>
-                      배송비{" "}
-                      {request.requestedQuote
-                        ? formatPrice(request.requestedQuote.shippingFee)
-                        : "-"}
-                    </li>
-                    <li>
-                      합계{" "}
-                      {request.requestedQuote
-                        ? formatPrice(request.requestedQuote.totalAmount)
-                        : "-"}
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <p className="font-black text-blue-700">변경된 조건</p>
-                  <ul className="mt-1 space-y-1 text-slate-700">
-                    <li>
-                      리드타임 {request.revisedQuote.leadTimeDays}일
-                      {request.requestedQuote && (
-                        <DeltaText
-                          before={request.requestedQuote.leadTimeDays}
-                          after={request.revisedQuote.leadTimeDays}
-                          unit="일"
-                        />
-                      )}
-                    </li>
-                    <li>
-                      배송비 {formatPrice(request.revisedQuote.shippingFee)}
-                      {request.requestedQuote && (
-                        <DeltaText
-                          before={request.requestedQuote.shippingFee}
-                          after={request.revisedQuote.shippingFee}
-                          unit="원"
-                        />
-                      )}
-                    </li>
-                    <li>
-                      합계 {formatPrice(request.revisedQuote.totalAmount)}
-                      {request.requestedQuote && (
-                        <DeltaText
-                          before={request.requestedQuote.totalAmount}
-                          after={request.revisedQuote.totalAmount}
-                          unit="원"
-                        />
-                      )}
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            )}
-
-            {negotiationType === "CONTRACT" && request.revisedContract && (
-              <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <p className="font-black text-slate-500">이전 조건</p>
-                  <ul className="mt-1 space-y-1 text-slate-600">
-                    <li>
-                      납품 예정일{" "}
-                      {request.requestedContract?.deliveryDate ?? "-"}
-                    </li>
-                    <li>
-                      계약 금액{" "}
-                      {request.requestedContract
-                        ? formatPrice(
-                          request.requestedContract.contractAmount,
-                        )
-                        : "-"}
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <p className="font-black text-blue-700">변경된 조건</p>
-                  <ul className="mt-1 space-y-1 text-slate-700">
-                    <li>납품 예정일 {request.revisedContract.deliveryDate}</li>
-                    <li>결제 조건 {request.revisedContract.paymentTerms}</li>
-                    <li>
-                      계약 금액{" "}
-                      {formatPrice(request.revisedContract.contractAmount)}
-                      {request.requestedContract && (
-                        <DeltaText
-                          before={request.requestedContract.contractAmount}
-                          after={request.revisedContract.contractAmount}
-                          unit="원"
-                        />
-                      )}
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            )}
-          </div>
+function ComparisonTable({
+  beforeTotal, afterTotal, rows, contract = false,
+}: {
+  beforeTotal?: number;
+  afterTotal: number;
+  rows: ComparisonRow[];
+  contract?: boolean;
+}) {
+  const difference = beforeTotal == null ? null : afterTotal - beforeTotal;
+  return (
+    <>
+      <div className="my-[18px] flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-[10px] bg-[#eef4ff] p-[15px]">
+        <span className="text-sm text-slate-700">{contract ? "최종 계약 금액" : "최종 견적 금액"}</span>
+        <strong className="ml-auto text-[23px] font-extrabold tabular-nums text-slate-950">{formatPrice(afterTotal)}</strong>
+        {difference != null && difference !== 0 && (
+          <span className={`text-sm font-bold ${difference < 0 ? "text-blue-700" : "text-red-700"}`}>
+            {formatPrice(Math.abs(difference))} {difference < 0 ? "감소" : "증가"}
+          </span>
         )}
       </div>
-    </div>
+      <table className="w-full table-fixed border-collapse text-[13px] text-slate-700">
+        <thead>
+          <tr className="border-b border-slate-200 text-slate-600">
+            <th scope="col" className="w-[36%] px-1.5 py-2.5 text-left">조건</th>
+            <th scope="col" className="px-1.5 py-2.5 text-right">{contract ? "기존 계약" : "기존 견적"}</th>
+            <th scope="col" className="px-1.5 py-2.5 text-right">{contract ? "수정 계약" : "수정 견적"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key ?? row.label} className="border-b border-slate-200 align-top">
+              <th scope="row" className="break-words px-1.5 py-2.5 text-left font-semibold">{row.label}</th>
+              <td className="whitespace-pre-wrap break-words px-1.5 py-2.5 text-right tabular-nums">{row.before}</td>
+              <td className="whitespace-pre-wrap break-words px-1.5 py-2.5 text-right font-bold tabular-nums text-slate-900">{row.after}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+function QuoteComparison({ before, after }: { before: QuoteSummary | null; after: QuoteSummary }) {
+  const money = (size: number | undefined) => size == null ? "—" : formatPrice(size);
+  const quantity = (quote: QuoteSummary | null) => quote
+    ? `${quote.items.reduce((sum, item) => sum + item.quantity, 0).toLocaleString("ko-KR")}개` : "—";
+  const rows: ComparisonRow[] = [{ label: "발주 수량", before: quantity(before), after: quantity(after) }];
+  const previousItems = before?.items ?? [];
+  if (after.items.length === 1 && previousItems.length <= 1
+    && (!previousItems[0] || (previousItems[0].optionSummary === after.items[0].optionSummary
+      && previousItems[0].sample === after.items[0].sample))) {
+    rows.push({
+      label: "상품 단가",
+      before: money(previousItems[0]?.unitPrice),
+      after: money(after.items[0].unitPrice),
+    });
+  } else {
+    const groups = new Map<string, {label: string; before: QuoteItemSummary[]; after: QuoteItemSummary[]}>();
+    const collect = (items: QuoteItemSummary[], side: "before" | "after") => {
+      items.forEach((item) => {
+        const key = JSON.stringify([item.optionSummary, item.sample]);
+        const group = groups.get(key) ?? {
+          label: `${item.optionSummary || "기본 옵션"}${item.sample ? " · 샘플" : ""}`,
+          before: [], after: [],
+        };
+        group[side].push(item);
+        groups.set(key, group);
+      });
+    };
+    collect(previousItems, "before");
+    collect(after.items, "after");
+    const renderItems = (items: QuoteItemSummary[]) => items.length === 0 ? "—" : (
+      items.map((item, index) => (
+        <div key={index}>
+          <span className="block">{formatPrice(item.unitPrice)}</span>
+          <span className="block text-xs font-normal text-slate-600">{item.quantity.toLocaleString("ko-KR")}개</span>
+        </div>
+      ))
+    );
+    groups.forEach((group, key) => {
+      rows.push({ key, label: group.label, before: renderItems(group.before), after: renderItems(group.after) });
+    });
+  }
+  rows.push(
+    { label: "납기", before: before ? `${before.leadTimeDays}일` : "—", after: <>{after.leadTimeDays}일{before && <DeltaText before={before.leadTimeDays} after={after.leadTimeDays} unit="일" />}</> },
+    { label: "배송비", before: money(before?.shippingFee), after: formatPrice(after.shippingFee) },
+    { label: "유효기간", before: formatDateTime(before?.validUntil ?? null), after: formatDateTime(after.validUntil) },
+  );
+  return <ComparisonTable beforeTotal={before?.totalAmount} afterTotal={after.totalAmount} rows={rows} />;
+}
+
+function ContractComparison({ before, after }: { before: ContractSummary | null; after: ContractSummary }) {
+  const fields = [
+    ["계약명", "contractName"],
+    ["납품 예정일", "deliveryDate"],
+    ["결제 조건", "paymentTerms"],
+    ["반품·교환 조건", "returnPolicy"],
+    ["특약사항", "specialTerms"],
+  ] as const;
+  return (
+    <ComparisonTable
+      contract
+      beforeTotal={before?.contractAmount}
+      afterTotal={after.contractAmount}
+      rows={fields.filter(([, key]) => before?.[key] || after[key]).map(([label, key]) => ({
+        label, before: before?.[key] || "—", after: after[key] || "—",
+      }))}
+    />
   );
 }
 
