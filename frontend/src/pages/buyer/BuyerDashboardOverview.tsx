@@ -1,4 +1,4 @@
-import {DashboardOverview, formatAmount, formatDate} from "../dashboard/DashboardOverview";
+import {DashboardOverview, formatAmount, formatDate, formatTradePartner} from "../dashboard/DashboardOverview";
 import type {BuyerContractSummary, BuyerDispute, BuyerNegotiationResponse, BuyerOrderResponse, BuyerQuoteResponse, UrgentReceipt} from "@/api/buyer/buyer.type";
 
 type Props = {
@@ -23,7 +23,7 @@ export function BuyerDashboardOverview({quotes, negotiations, contracts, payment
   ];
   const trades = [
     ...quotes.list.map(q => ({key: `quote-${q.quoteId}`, group: "견적", groupTone: "bg-blue-50 text-blue-800", title: q.productName,
-      detail: q.companyName, amount: formatAmount(q.totalAmount), date: formatDate(q.expiresAt, "유효기간"),
+      detail: formatTradePartner(q.companyName) ?? "", amount: formatAmount(q.totalAmount), date: formatDate(q.expiresAt, "유효기간"),
       action: "견적 확인", href: `/buyer/quotes/${q.quoteId}`})),
     ...negotiations.list.map(n => ({key: `negotiation-${n.negotiationId}`, group: "협의", groupTone: "bg-violet-50 text-violet-800", title: n.productName || n.title,
       detail: n.sellerCompanyName || n.lastMessage, amount: undefined, date: formatDate(n.updatedAt, "최근 협의"), action: n.hasUnread ? "새 답변" : "협의 확인", href: "/negotiations"})),

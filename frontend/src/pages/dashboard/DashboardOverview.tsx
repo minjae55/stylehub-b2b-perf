@@ -13,6 +13,20 @@ export const formatDate = (value: string | null | undefined, label: string) => {
   return date ? `${label} ${date[1]}.${date[2]}` : undefined;
 };
 
+export function formatTradePartner(name: string | null | undefined) {
+  const match = name?.match(/^(공급사|바이어 회사) ([1-9]\d*)$/);
+  if (!match) return name;
+
+  const id = Number(match[2]);
+  if (!Number.isSafeInteger(id)) return name;
+
+  let alias = "";
+  for (let value = id; value > 0; value = Math.floor((value - 1) / 26)) {
+    alias = String.fromCharCode(65 + ((value - 1) % 26)) + alias;
+  }
+  return `${match[1] === "공급사" ? "공급사" : "바이어"} ${alias}`;
+}
+
 type DashboardTrade = {
   key: string;
   group: string;
