@@ -6,7 +6,7 @@ import type {
   QuoteDraft, SellerDispute, SellerNegotiation, SellerSettlement, SellerShipment, SellerSourcingRequest,
 } from "@/api/seller/seller.type";
 import {useAuthStore} from "@/store/useAuthStore";
-import {DashboardOverview, formatAmount, formatDate} from "../dashboard/DashboardOverview";
+import {DashboardOverview, formatAmount, formatDate, formatTradePartner} from "../dashboard/DashboardOverview";
 
 interface SellerDashboardData {
     sourcingRequests: SellerSourcingRequest[];
@@ -115,13 +115,13 @@ export function SellerDashboard() {
     ...shipmentTrades.filter(item => item.urgent),
     ...sourcingRequests.map(item => ({
       key: `request-${item.sourcingRequestId}`, group: "요청·견적", groupTone: "bg-blue-50 text-blue-800",
-      title: item.productName, detail: [item.buyerCompanyName, item.qty ? `${item.qty}개` : null, item.isNew && "신규 요청"].filter(Boolean).join(" · "),
+      title: item.productName, detail: [formatTradePartner(item.buyerCompanyName), item.qty ? `${item.qty}개` : null, item.isNew && "신규 요청"].filter(Boolean).join(" · "),
       amount: item.totalBudget != null ? `예산 ${formatAmount(item.totalBudget)}` : undefined,
       date: formatDate(item.expiresAt, "요청 마감"), action: "요청 확인", href: `/seller/sourcing-detail/${item.sourcingRequestId}`,
     })),
     ...quoteDrafts.map(item => ({
       key: `quote-${item.quoteId}`, group: "요청·견적", groupTone: "bg-blue-50 text-blue-800",
-      title: item.productName, detail: [item.buyerName, "견적 작성 중"].filter(Boolean).join(" · "),
+      title: item.productName, detail: [formatTradePartner(item.buyerName), "견적 작성 중"].filter(Boolean).join(" · "),
       amount: formatAmount(item.totalAmount), date: formatDate(item.deadline, "견적 마감"), urgent: item.isOverdue,
       action: "견적 확인", href: sourcingPath,
     })),

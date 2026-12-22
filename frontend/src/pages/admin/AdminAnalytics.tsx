@@ -5,10 +5,10 @@ import { DollarSign, Shield, ArrowUp, ArrowDown, Download, Search, ChevronLeft, 
 const allPayments = [
   { id: "SH-2026-0841", date: "2026.12.10", buyer: "로컬셀렉트", seller: "ATELIER ROWEN", product: "울 블렌드 싱글 코트", amount: 1200000, fee: 36000, net: 1164000, status: "완료", method: "에스크로" },
   { id: "SH-2026-0838", date: "2026.12.09", buyer: "온더룩", seller: "MONO DAILY", product: "코튼 오버핏 셔츠", amount: 2050000, fee: 61500, net: 1988500, status: "완료", method: "에스크로" },
-  { id: "SH-2026-0820", date: "2026.12.08", buyer: "데모바이어상사", seller: "HARU KNIT", product: "캐시미어 라운드 니트", amount: 1800000, fee: 54000, net: 1746000, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0820", date: "2026.12.08", buyer: "온더룩", seller: "HARU KNIT", product: "캐시미어 라운드 니트", amount: 1800000, fee: 54000, net: 1746000, status: "완료", method: "에스크로" },
   { id: "SH-2026-0807", date: "2026.12.07", buyer: "로컬셀렉트", seller: "NORD LAB", product: "울 테일러드 재킷", amount: 750000, fee: 22500, net: 727500, status: "대기", method: "에스크로" },
   { id: "SH-2026-0791", date: "2026.12.06", buyer: "온더룩", seller: "LUMEN", product: "플리츠 미디 스커트", amount: 500000, fee: 15000, net: 485000, status: "취소", method: "에스크로" },
-  { id: "SH-2026-0780", date: "2026.12.05", buyer: "데모바이어상사", seller: "ATELIER ROWEN", product: "트윌 와이드 팬츠", amount: 1600000, fee: 48000, net: 1552000, status: "완료", method: "에스크로" },
+  { id: "SH-2026-0780", date: "2026.12.05", buyer: "온더룩", seller: "ATELIER ROWEN", product: "트윌 와이드 팬츠", amount: 1600000, fee: 48000, net: 1552000, status: "완료", method: "에스크로" },
   { id: "SH-2026-0765", date: "2026.12.04", buyer: "로컬셀렉트", seller: "SEOUL FORM", product: "캐시미어 브이넥 니트", amount: 920000, fee: 27600, net: 892400, status: "완료", method: "에스크로" },
   { id: "SH-2026-0750", date: "2026.12.03", buyer: "온더룩", seller: "PLAIN & CO", product: "레더 미니 숄더백", amount: 1100000, fee: 33000, net: 1067000, status: "완료", method: "에스크로" },
 ];
