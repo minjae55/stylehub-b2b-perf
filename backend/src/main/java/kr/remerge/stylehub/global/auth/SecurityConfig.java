@@ -49,7 +49,10 @@ public class SecurityConfig {
 
             // 헬스체크, Prometheus 수집
             "/actuator/health",
-            "/actuator/prometheus"
+            "/actuator/prometheus",
+
+            // 토스 웹훅은 로그인 없이 온다. 위조 요청은 서비스가 토스 결제 조회로 걸러낸다
+            "/api/v1/payments/webhook"
     };
 
     private final JwtFilter jwtFilter;
