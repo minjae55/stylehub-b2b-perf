@@ -2,6 +2,7 @@ package kr.remerge.stylehub.domain.tosspayment.controller;
 
 import kr.remerge.stylehub.domain.tosspayment.dto.TossWebhookPayload;
 import kr.remerge.stylehub.domain.tosspayment.service.TossWebhookService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +20,7 @@ public class TossWebhookController {
     private final TossWebhookService tossWebhookService;
 
     @PostMapping
-    public ResponseEntity<Void> handleWebhook(@RequestBody TossWebhookPayload payload) {
+    public ResponseEntity<Void> handleWebhook(@Valid @RequestBody TossWebhookPayload payload) {
         log.info("Toss 웹훅 수신: eventType={}, paymentKey={}", payload.eventType(), payload.data().paymentKey());
         tossWebhookService.handle(payload);
         return ResponseEntity.ok().build();
