@@ -6,15 +6,20 @@ import "./home-hero-carousel.css";
 const slides = [
     {
         image: "/images/hero-fashion-business.webp",
-        label: "STYLEHUB COLLECTION",
         title: <>패션 비즈니스의<br/>시작과 성장을 함께하는 <em>StyleHub</em></>,
         description: "도매 상품의 단가와 MOQ를 비교하고 소싱부터 거래까지 이어가세요.",
         action: "도매 상품 보기",
         to: "/products",
     },
     {
+        image: "/images/login-b-buyer-studio.jpg",
+        title: <>패션 도매 거래,<br/>상품을 찾는 것부터.</>,
+        description: "상품을 둘러보고, 원하는 수량과 납기로 견적을 받아보세요.",
+        action: "도매 상품 둘러보기",
+        to: "/products",
+    },
+    {
         image: "/images/hero-collection-rack.webp",
-        label: "NEW COLLECTION",
         title: <>새로운 시즌의<br/>도매 상품을 만나보세요</>,
         description: "새로 입고된 패션 상품을 살펴보고 거래 조건을 비교하세요.",
         action: "상품 둘러보기",
@@ -22,7 +27,6 @@ const slides = [
     },
     {
         image: "/images/hero-sourcing-still-life.webp",
-        label: "SOURCING FOR BUSINESS",
         title: <>원하는 상품을<br/>직접 요청하세요</>,
         description: "구매 조건을 작성하고 공급사의 견적을 받아보세요.",
         action: "소싱 요청하기",
@@ -38,7 +42,6 @@ export function HomeHeroCarousel() {
     const [enabled, setEnabled] = useState<number[]>([0]);
     const [loaded, setLoaded] = useState<number[]>([]);
     const [paused, setPaused] = useState(false);
-    const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
     const [hidden, setHidden] = useState(false);
     const [reducedMotion, setReducedMotion] = useState(false);
@@ -67,7 +70,7 @@ export function HomeHeroCarousel() {
         setEnabled(previous => previous.includes(next) ? previous : [...previous, next]);
     }, [active, loaded]);
 
-    const playing = !paused && !hovered && !focused && !hidden && !reducedMotion;
+    const playing = !paused && !focused && !hidden && !reducedMotion;
 
     useEffect(() => {
         if (!playing || !loaded.includes(active) || requested !== active) return;
@@ -94,8 +97,6 @@ export function HomeHeroCarousel() {
             className="home-hero"
             aria-label="StyleHub 주요 소식"
             aria-roledescription="캐러셀"
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
             onFocus={() => setFocused(true)}
             onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
@@ -122,9 +123,7 @@ export function HomeHeroCarousel() {
                                 onError={() => markLoaded(index)}
                             />
                         )}
-                        <div className="home-hero-shade" aria-hidden="true"/>
                         <div className="home-hero-copy">
-                            <p className="home-hero-label">{slide.label}</p>
                             <h1>{slide.title}</h1>
                             <p className="home-hero-description">{slide.description}</p>
                             <Link to={slide.to} tabIndex={active === index ? 0 : -1} className="home-hero-link">

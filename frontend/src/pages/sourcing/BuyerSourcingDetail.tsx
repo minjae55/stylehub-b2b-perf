@@ -5,11 +5,12 @@ import {
   ArrowLeft, Package, FileText, FlaskConical, Clock,
   CheckCircle, XCircle, MessageSquare, CreditCard,
   ChevronRight, ChevronDown, X, BadgeCheck,
-  CircleDot, AlertTriangle, Loader2, Ban,
+  CircleDot, AlertTriangle, Loader2, Ban, Sparkles,
 } from "lucide-react";
 import { SourcingStatusStepper } from "./SourcingStatusStepper";
 
 const SOURCING_LIST_PATH = "/buyer/my-sourcing";
+const isDemoMode = import.meta.env.VITE_DEMO_MODE === "true";
 
 // ── 타입 ────────────────────────────────────────────────────────────────────
 type RequestStatus = "PENDING" | "QUOTED" | "TRADING" | "NEGOTIATING" | "CANCELLED" | "COMPLETED" | "WITHDRAWN" | "EXPIRED";
@@ -538,6 +539,11 @@ export function BuyerSourcingDetail() {
   const [actionQuoteId, setActionQuoteId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showWithdrawnBids, setShowWithdrawnBids] = useState(false);
+  const [demoQuoteAction, setDemoQuoteAction] = useState<{
+    requestId: number;
+    loading: boolean;
+    error?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!requestId) return;
@@ -547,6 +553,21 @@ export function BuyerSourcingDetail() {
         .catch((e) => setError(e instanceof Error ? e.message : "소싱 요청 조회에 실패했습니다."))
         .finally(() => setLoading(false));
   }, [requestId]);
+
+  const loadExampleQuotes = async () => {
+    if (!request) return;
+    const id = request.sourcingRequestId;
+    setDemoQuoteAction({requestId: id, loading: true});
+
+    try {
+      const detail = await api.post<SourcingRequestDetail>(`/sourcing/requests/${id}/demo-quotes`);
+      setRequest(current => current?.sourcingRequestId === id ? detail : current);
+      setDemoQuoteAction(current => current?.requestId === id ? null : current);
+    } catch (e) {
+      const error = e instanceof Error ? e.message : "예시 견적을 받지 못했어요. 다시 시도해 주세요.";
+      setDemoQuoteAction(current => current?.requestId === id ? {requestId: id, loading: false, error} : current);
+    }
+  };
 
   const handleWithdraw = async () => {
     if (!request) return;
@@ -622,6 +643,8 @@ export function BuyerSourcingDetail() {
   const allBids = request.bids ?? [];
   const quotedBids = allBids.filter((b) => b.quoteId != null);
   const pendingBidsCount = allBids.length - quotedBids.length;
+  const exampleAction = demoQuoteAction?.requestId === request.sourcingRequestId ? demoQuoteAction : null;
+  const canRequestExampleQuotes = isDemoMode && request.status === "PENDING" && quotedBids.length === 0;
 
   // 카드 목록과 동일한 "공급사 N" 번호를 비교표에서도 그대로 사용해 혼동을 줄인다.
   const supplierLabelById = new Map(
@@ -795,7 +818,7 @@ export function BuyerSourcingDetail() {
 
         {/* ── 견적 목록 ── */}
         <div>
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <h2 className="font-bold text-foreground">접수된 견적</h2>
               <span className={`text-xs px-2 py-0.5 rounded-full font-mono font-bold ${quotedBids.length > 0 ? "bg-primary text-white" : "bg-secondary text-muted-foreground"}`}>
@@ -807,7 +830,26 @@ export function BuyerSourcingDetail() {
                   </span>
               )}
             </div>
+            {canRequestExampleQuotes && (
+              <button
+                type="button"
+                onClick={loadExampleQuotes}
+                disabled={exampleAction?.loading}
+                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-sm font-semibold text-blue-800 transition hover:bg-blue-100 disabled:opacity-60"
+              >
+                {exampleAction?.loading
+                  ? <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                  : <Sparkles size={15} aria-hidden="true" />}
+                {exampleAction?.loading ? "예시 견적 받는 중…" : "예시 견적 받기"}
+              </button>
+            )}
           </div>
+
+          {exampleAction?.error && (
+            <p role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              {exampleAction.error}
+            </p>
+          )}
 
           {actionError && (
               <div className="mb-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">

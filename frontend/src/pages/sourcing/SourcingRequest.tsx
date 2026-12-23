@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { cloneElement, useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
-    Upload, Package, Plus, ChevronDown, CheckCircle2,
-    FileText, ChevronRight, X,
+    Upload, Package, Plus, ChevronDown,
+    FileText, ChevronRight, X, ClipboardList,
 } from "lucide-react";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -295,15 +295,16 @@ export function SourcingRequest() {
     const imageRef = useRef<HTMLInputElement>(null);
     const workRef = useRef<HTMLInputElement>(null);
 
-    const inputCls = "w-full border border-border rounded px-3 py-2 text-sm outline-none focus:border-primary transition-colors bg-white";
+    const fieldId = useId();
+    const inputCls = "w-full min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
-    const field = (label: string, required: boolean, children: React.ReactNode, sub?: string) => (
+    const field = (label: string, required: boolean, children: React.ReactElement<{id?: string}>, sub?: string) => (
         <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
+            <label htmlFor={`${fieldId}-${label}`} className="mb-1.5 block text-sm font-semibold text-slate-800">
                 {label} {required && <span className="text-primary">*</span>}
                 {sub && <span className="text-muted-foreground font-normal text-xs ml-1">{sub}</span>}
             </label>
-            {children}
+            {cloneElement(children, {id: `${fieldId}-${label}`})}
         </div>
     );
 
@@ -517,7 +518,7 @@ export function SourcingRequest() {
 
     return (
         <div
-            className="min-h-screen bg-slate-50 px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:py-12"
+            className="min-h-screen bg-[#f6f7f9] px-4 py-6 text-slate-900 sm:px-6 lg:py-9"
             style={{
                 "--primary": "#2868ff",
                 "--primary-foreground": "#ffffff",
@@ -529,107 +530,85 @@ export function SourcingRequest() {
                 "--ring": "#93c5fd",
             } as React.CSSProperties}
         >
-            <div className="mx-auto max-w-5xl">
-            <header className="mb-8 overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 shadow-sm">
-                <div className="px-6 py-7 sm:px-9 sm:py-9">
-                    <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold tracking-wide text-blue-700">
-                        <Package size={14} /> STYLEHUB · BUYER SOURCING
-                    </div>
-                    <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                        <div>
-                            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                                {prefill.isRerequest ? "소싱 재요청" : "원하는 상품을 소싱 요청하세요"}
-                            </h1>
-                            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                                상품 조건과 참고 자료를 남기면 공급사에 전달할 요청서가 만들어집니다.
-                                기성 상품을 찾거나, 원하는 사양으로 제작을 요청할 수 있어요.
-                            </p>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 text-center text-xs sm:min-w-[330px]">
-                            {["요청서 작성", "공급사 확인", "견적·협의"].map((step, index) => (
-                                <div key={step} className="rounded-xl border border-blue-100 bg-white/80 px-2 py-3">
-                                    <span className="mx-auto mb-1.5 grid size-6 place-items-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{index + 1}</span>
-                                    <span className="font-semibold text-slate-600">{step}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+            <div className="mx-auto max-w-[1160px]">
+            <header className="relative isolate mb-5 overflow-hidden rounded-2xl bg-[#14233e] px-5 py-6 text-white sm:px-7">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#314b78,transparent_65%)]"/>
+                <div className="flex items-center gap-4">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/10 text-blue-100">
+                        <Package size={22} aria-hidden="true"/>
+                    </span>
+                    <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{prefill.isRerequest ? "소싱 재요청" : "소싱 요청 작성"}</h1>
                 </div>
             </header>
 
             {prefill.isRerequest && (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-700 mb-4 flex items-center gap-2">
-                    <span className="font-semibold">재요청</span> 기존 요청 내용이 불러와졌습니다. 내용을 수정 후 제출하면 새 요청으로 등록됩니다.
-                    {prefill.originalRequestId && (
-                        <span className="ml-auto text-xs font-mono text-amber-500">원본: {prefill.originalRequestId}</span>
-                    )}
-                </div>
+                <p className="mb-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-slate-700">
+                    기존 요청의 내용을 수정해 새 요청을 등록할 수 있어요.
+                </p>
             )}
             {error && (
-                <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                     {error}
                 </div>
             )}
 
-            {/* 소싱 요청서 카드 */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-slate-100 bg-white px-5 py-4 sm:px-8">
-                    <span className="text-base font-bold text-slate-900">요청 정보</span>
-                    {item.productName && (
-                        <span className="text-sm text-slate-500">· {item.productName}</span>
-                    )}
-                </div>
-
-                <div className="space-y-3 p-4 sm:p-6">
-                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "product" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
-                        <button type="button" aria-expanded={activeSection === "product"} onClick={() => openSection("product")} className={`flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5 ${sectionState("product") === "작성 완료" ? "bg-blue-50/70" : "bg-white"}`}>
-                            <span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">01</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">상품 정보</strong><small className="block truncate text-xs text-slate-500">{item.productName || (item.type === "READY" ? "기성품" : "주문제작")}{item.categoryId ? ` · ${categories.find((category) => category.id === item.categoryId)?.name ?? ""}` : ""}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${sectionState("product") === "작성 완료" ? "bg-blue-100 text-blue-700" : sectionState("product") === "필수 입력" ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("product")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "product" ? "rotate-180" : ""}`} />
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="min-w-0">
+                <div className="space-y-3">
+                    <section className={`overflow-hidden rounded-2xl border bg-white transition ${activeSection === "product" ? "border-blue-300 shadow-sm ring-1 ring-blue-100" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "product"} onClick={() => openSection("product")} className={`flex min-h-18 w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 sm:px-5 ${sectionState("product") === "작성 완료" ? "bg-blue-50/70" : "bg-white"}`}>
+                            <span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">01</span><span className="min-w-0 flex-1"><strong className="block text-[15px] text-slate-950">상품 정보</strong><small className="mt-1 block truncate text-xs text-slate-500">{item.productName || (item.type === "READY" ? "기성품" : "주문제작")}{item.categoryId ? ` · ${categories.find((category) => category.id === item.categoryId)?.name ?? ""}` : ""}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${sectionState("product") === "작성 완료" ? "bg-blue-100 text-blue-700" : sectionState("product") === "필수 입력" ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("product")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "product" ? "rotate-180" : ""}`} />
                         </button>
-                        {activeSection === "product" && <div className="grid gap-4 border-t border-slate-100 p-4 sm:grid-cols-2 sm:p-6">
+                        {activeSection === "product" && <div className="grid gap-4 border-t border-slate-100 px-4 py-5 sm:grid-cols-2 sm:px-5">
                             <div className="sm:col-span-2"><label className="mb-2 block text-sm font-semibold">소싱 유형 <span className="text-primary">*</span></label><div className="grid grid-cols-2 gap-2">{(["READY", "CUSTOM"] as SourcingType[]).map((type) => <label key={type} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${item.type === type ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}><input type="radio" name="type" value={type} checked={item.type === type} onChange={() => updateItem(item.id, "type", type)} className="accent-blue-600" />{type === "READY" ? "기성품 찾기" : "주문 제작"}</label>)}</div></div>
                             {field("상품명", true, <input value={item.productName} onChange={(e) => updateItem(item.id, "productName", e.target.value)} placeholder="예: 여성 린넨 와이드 팬츠" className={inputCls} />)}
                             {categoryField}
                             {item.type === "READY" ? <>
-                                {field("희망 단가", true, <div className="relative"><input value={item.unitPrice} onChange={(e) => updateItem(item.id, "unitPrice", e.target.value)} placeholder="예: 15,000" type="number" min="0" className={`${inputCls} pr-8`} /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span></div>)}
+                                {field("희망 단가", true, <div className="relative"><input value={item.unitPrice} onChange={(e) => updateItem(item.id, "unitPrice", e.target.value)} aria-label="희망 단가" placeholder="예: 15,000" type="number" min="0" className={`${inputCls} pr-8`} /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span></div>)}
                                 {field("브랜드명", false, <input value={item.brandName} onChange={(e) => updateItem(item.id, "brandName", e.target.value)} placeholder="브랜드 무관" className={inputCls} />, "(선택)")}
                                 {field("주소재", false, <input value={item.mainMaterial} onChange={(e) => updateItem(item.id, "mainMaterial", e.target.value)} placeholder="예: 린넨, 코튼 혼방" className={inputCls} />, "(선택)")}
                                 {field("레퍼런스 URL", false, <input value={item.refUrl} onChange={(e) => updateItem(item.id, "refUrl", e.target.value)} placeholder="상품 참고 링크" type="url" className={inputCls} />, "(선택)")}
                             </> : <>
-                                {field("전체 예산", true, <div className="relative"><input value={item.totalBudget} onChange={(e) => updateItem(item.id, "totalBudget", e.target.value)} placeholder="예: 3,000,000" type="number" min="0" className={`${inputCls} pr-8`} /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span></div>)}
+                                {field("전체 예산", true, <div className="relative"><input value={item.totalBudget} onChange={(e) => updateItem(item.id, "totalBudget", e.target.value)} aria-label="전체 예산" placeholder="예: 3,000,000" type="number" min="0" className={`${inputCls} pr-8`} /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span></div>)}
                                 {field("주소재", false, <input value={item.mainMaterial} onChange={(e) => updateItem(item.id, "mainMaterial", e.target.value)} placeholder="예: 울 혼방" className={inputCls} />, "(선택)")}
                             </>}
                         </div>}
                     </section>
 
-                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "purchase" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
-                        <button type="button" aria-expanded={activeSection === "purchase"} onClick={() => openSection("purchase")} className={`flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5 ${purchaseComplete ? "bg-blue-50/70" : "bg-white"}`}><span className="grid size-9 place-items-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">02</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">구매 조건</strong><small className="block truncate text-xs text-slate-500">{item.type === "READY" ? `옵션 ${item.readyOptions.length}개 · 총 ${totalReadyQty.toLocaleString()}개` : `옵션 ${item.customOptions.length}개 · 총 ${totalCustomQty.toLocaleString()}개`}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${purchaseComplete ? "bg-blue-100 text-blue-700" : attemptedSections.has("purchase") ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("purchase")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "purchase" ? "rotate-180" : ""}`} /></button>
+                    <section className={`overflow-hidden rounded-2xl border bg-white transition ${activeSection === "purchase" ? "border-blue-300 shadow-sm ring-1 ring-blue-100" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "purchase"} onClick={() => openSection("purchase")} className={`flex min-h-18 w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 sm:px-5 ${purchaseComplete ? "bg-blue-50/70" : "bg-white"}`}><span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">02</span><span className="min-w-0 flex-1"><strong className="block text-[15px] text-slate-950">구매 조건</strong><small className="mt-1 block truncate text-xs text-slate-500">{item.type === "READY" ? totalReadyQty > 0 ? `총 ${totalReadyQty.toLocaleString()}개` : "옵션 · 수량 · 샘플" : totalCustomQty > 0 ? `총 ${totalCustomQty.toLocaleString()}개` : "옵션 · 수량 · 샘플"}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${purchaseComplete ? "bg-blue-100 text-blue-700" : attemptedSections.has("purchase") ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("purchase")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "purchase" ? "rotate-180" : ""}`} /></button>
                         {activeSection === "purchase" && <div className="space-y-5 border-t border-slate-100 p-4 sm:p-6"><div><label className="mb-2 block text-sm font-semibold">샘플 필요 여부 <span className="text-primary">*</span></label><div className="grid grid-cols-2 gap-2">{(["Y", "N"] as const).map((value) => <label key={value} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${item.needSample === value ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}><input type="radio" name="sample" value={value} checked={item.needSample === value} onChange={() => updateItem(item.id, "needSample", value)} className="accent-blue-600" />{value === "Y" ? "필요" : "불필요"}</label>)}</div></div>{item.type === "READY" ? renderOptionRows("readyOptions", { required: true, rowLabel: "품목", addRowLabel: "품목 추가", pairPlaceholders: ["옵션명 예: 색상", "옵션값 예: 블랙"] }) : renderOptionRows("customOptions", { required: false, rowLabel: "아이템", addRowLabel: "아이템 추가", pairPlaceholders: ["옵션명 예: 소재", "옵션값 예: A"], helperText: "작업지시서에 포함된 경우 생략 가능합니다." })}</div>}
                     </section>
 
-                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "reference" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
-                        <button type="button" aria-expanded={activeSection === "reference"} onClick={() => openSection("reference")} className={`flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5 ${referenceComplete ? "bg-blue-50/70" : "bg-white"}`}><span className="grid size-9 place-items-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">03</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">참고 자료</strong><small className="block truncate text-xs text-slate-500">{item.type === "CUSTOM" ? item.workFiles.length ? `첨부 파일 ${item.workFiles.length}개` : "작업지시서 첨부" : item.refImageFile?.name ?? "이미지 또는 PDF"}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${referenceComplete ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("reference")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "reference" ? "rotate-180" : ""}`} /></button>
+                    <section className={`overflow-hidden rounded-2xl border bg-white transition ${activeSection === "reference" ? "border-blue-300 shadow-sm ring-1 ring-blue-100" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "reference"} onClick={() => openSection("reference")} className={`flex min-h-18 w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 sm:px-5 ${referenceComplete ? "bg-blue-50/70" : "bg-white"}`}><span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">03</span><span className="min-w-0 flex-1"><strong className="block text-[15px] text-slate-950">참고 자료</strong><small className="mt-1 block truncate text-xs text-slate-500">{item.type === "CUSTOM" ? item.workFiles.length ? `첨부 파일 ${item.workFiles.length}개` : "작업지시서 첨부" : item.refImageFile?.name ?? "이미지 또는 PDF"}</small></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${referenceComplete ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"}`}>{sectionState("reference")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "reference" ? "rotate-180" : ""}`} /></button>
                         {activeSection === "reference" && <div className="space-y-4 border-t border-slate-100 p-4 sm:p-6">{item.type === "READY" ? <div><label className="mb-1.5 block text-sm font-semibold">참고 이미지 <span className="text-xs font-normal text-slate-500">(선택 · PDF/이미지)</span></label><input ref={imageRef} type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => updateItem(item.id, "refImageFile", e.target.files?.[0] ?? null)} />{item.refImageFile ? <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3"><FileText size={16} className="text-blue-600" /><span className="flex-1 truncate text-sm">{item.refImageFile.name}</span><button type="button" onClick={() => updateItem(item.id, "refImageFile", null)} className="text-slate-500"><X size={14} /></button></div> : <button type="button" onClick={() => imageRef.current?.click()} className="w-full rounded-xl border-2 border-dashed border-slate-300 p-5 text-sm text-slate-600 hover:border-blue-400"><Upload size={18} className="mx-auto mb-2 text-slate-400" />파일 첨부</button>}</div> : <><div><label className="mb-1.5 block text-sm font-semibold">작업지시서 및 참고 파일 <span className="text-blue-600">*</span></label><input ref={workRef} type="file" accept=".pdf,image/*" multiple className="hidden" onChange={handleWorkFiles} />{item.workFiles.map((file, index) => <div key={`${file.name}-${index}`} className="mb-2 flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3"><FileText size={15} className="text-blue-600" /><span className="flex-1 truncate text-sm">{file.name}</span><button type="button" onClick={() => removeWorkFile(index)} className="text-slate-500"><X size={14} /></button></div>)}<button type="button" onClick={() => workRef.current?.click()} className="w-full rounded-xl border-2 border-dashed border-slate-300 p-5 text-sm text-slate-600 hover:border-blue-400"><Upload size={18} className="mx-auto mb-2 text-slate-400" />파일 추가</button></div><div>{field("세부 요구사항", false, <textarea value={item.detail} onChange={(e) => updateItem(item.id, "detail", e.target.value)} rows={3} placeholder="원하는 사양을 입력해 주세요." className={`${inputCls} resize-none`} />)}</div></>}</div>}
                     </section>
 
-                    <section className={`overflow-hidden rounded-2xl border transition ${activeSection === "schedule" ? "border-blue-300 shadow-sm" : "border-slate-200"}`}>
-                        <button type="button" aria-expanded={activeSection === "schedule"} onClick={() => openSection("schedule")} className="flex w-full items-center gap-3 px-4 py-4 text-left sm:px-5"><span className="grid size-9 place-items-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">04</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-900">납기 일정</strong><small className="block truncate text-xs text-slate-500">{item.deliveryDate || item.expiryDate ? [item.deliveryDate, item.expiryDate].filter(Boolean).join(" · ") : "희망 납기일 · 요청 유효기간"}</small></span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{sectionState("schedule")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "schedule" ? "rotate-180" : ""}`} /></button>
-                        {activeSection === "schedule" && <div className="grid gap-4 border-t border-slate-100 p-4 sm:grid-cols-2 sm:p-6">{field("희망 납기일", false, <input value={item.deliveryDate} onChange={(e) => updateItem(item.id, "deliveryDate", e.target.value)} type="date" className={inputCls} />)}{field("요청 유효기간", false, <input value={item.expiryDate} onChange={(e) => updateItem(item.id, "expiryDate", e.target.value)} type="date" className={inputCls} />)}</div>}
+                    <section className={`overflow-hidden rounded-2xl border bg-white transition ${activeSection === "schedule" ? "border-blue-300 shadow-sm ring-1 ring-blue-100" : "border-slate-200"}`}>
+                        <button type="button" aria-expanded={activeSection === "schedule"} onClick={() => openSection("schedule")} className="flex min-h-18 w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 sm:px-5"><span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700">04</span><span className="min-w-0 flex-1"><strong className="block text-[15px] text-slate-950">납기 일정</strong><small className="mt-1 block truncate text-xs text-slate-500">{item.deliveryDate || item.expiryDate ? [item.deliveryDate, item.expiryDate].filter(Boolean).join(" · ") : "희망 납기일 · 요청 유효기간"}</small></span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{sectionState("schedule")}</span><ChevronDown size={16} className={`text-slate-400 transition ${activeSection === "schedule" ? "rotate-180" : ""}`} /></button>
+                        {activeSection === "schedule" && <div className="grid gap-4 border-t border-slate-100 px-4 py-5 sm:grid-cols-2 sm:px-5">{field("희망 납기일", false, <input value={item.deliveryDate} onChange={(e) => updateItem(item.id, "deliveryDate", e.target.value)} type="date" className={inputCls} />)}{field("요청 유효기간", false, <input value={item.expiryDate} onChange={(e) => updateItem(item.id, "expiryDate", e.target.value)} type="date" className={inputCls} />)}</div>}
                     </section>
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600"><CheckCircle2 size={15} className="text-blue-600" /><span>{item.type === "READY" ? "기성품" : "주문제작"}</span><span>·</span><span>{item.productName || "상품명 미입력"}</span><span>·</span><span>필수 조건 {canSubmit ? "입력 완료" : "입력 중"}</span></div>
                 </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm sm:px-8">
-                <p className="hidden text-sm text-slate-500 sm:block">필수 항목을 확인한 뒤 요청서를 제출해 주세요.</p>
-                <button
-                    onClick={handleSubmit}
-                    disabled={!canSubmit}
-                    className={`ml-auto flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-colors ${
-                        canSubmit ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700" : "cursor-not-allowed bg-slate-100 text-slate-400"
-                    }`}
-                >
-                    {isLoading ? "제출 중..." : <>제출하기 <ChevronRight size={15} /></>}
+            <aside className="rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-6" aria-labelledby="summary-heading">
+                <div className="flex items-center gap-3">
+                    <span className="grid size-9 place-items-center rounded-lg bg-blue-50 text-blue-700"><ClipboardList size={18} aria-hidden="true"/></span>
+                    <h2 id="summary-heading" className="text-base font-extrabold">요청 요약</h2>
+                </div>
+                <p className="mt-4 break-words text-base font-bold text-slate-950">{item.productName || "상품명 미입력"}</p>
+                <p className="mt-1 text-xs text-slate-500">{[item.type === "READY" ? "기성품 찾기" : "주문 제작", categories.find(category => category.id === item.categoryId)?.name].filter(Boolean).join(" · ")}</p>
+                <dl className="mt-4 divide-y divide-slate-100 border-y border-slate-100 text-sm">
+                    <div className="flex justify-between gap-3 py-3"><dt className="text-slate-600">{item.type === "READY" ? "희망 단가" : "전체 예산"}</dt><dd className="font-bold tabular-nums">{(item.type === "READY" ? item.unitPrice : item.totalBudget) ? `${Number(item.type === "READY" ? item.unitPrice : item.totalBudget).toLocaleString("ko-KR")}원` : "—"}</dd></div>
+                    <div className="flex justify-between gap-3 py-3"><dt className="text-slate-600">요청 수량</dt><dd className="font-bold tabular-nums">{(item.type === "READY" ? totalReadyQty : totalCustomQty) > 0 ? `${(item.type === "READY" ? totalReadyQty : totalCustomQty).toLocaleString("ko-KR")}개` : "—"}</dd></div>
+                    <div className="flex justify-between gap-3 py-3"><dt className="text-slate-600">희망 납기일</dt><dd className="font-bold tabular-nums">{item.deliveryDate || "—"}</dd></div>
+                </dl>
+                <button type="button" onClick={handleSubmit} disabled={!canSubmit}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
+                    {isLoading ? "제출 중…" : <>요청 제출 <ChevronRight size={15} aria-hidden="true"/></>}
                 </button>
+            </aside>
             </div>
             </div>
         </div>

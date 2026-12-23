@@ -91,6 +91,14 @@ function saveFolderData(folders: Folder[]) {
 }
 
 // 옵션 name/value 쌍 타입
+const colorSwatches: Record<string, string> = {
+  블랙: "#252731", 검정: "#252731", 아이보리: "#eee5d5", 화이트: "#ffffff",
+  네이비: "#23314a", 베이지: "#c6ad8a", 브라운: "#795842",
+  차콜: "#515258", 그레이: "#9ca3af", 크림: "#f0e1c7",
+};
+
+const isColorOption = (name: string) => /^(색상|컬러|color|colour)$/i.test(name.trim());
+
 interface OptionValue {
   optionName: string;
   optionValue: string;
@@ -183,6 +191,7 @@ export function ProductDetail() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(0);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [purchaseError, setPurchaseError] = useState<string | null>(null);
   const [folders, setFolders] = useState<Folder[]>(loadFolderData);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
   const [allProducts, setAllProducts] = useState<{productId: number; mainImageUrl: string | null}[]>([]);
@@ -212,6 +221,7 @@ export function ProductDetail() {
     let cancelled = false;
     setLoading(true);
     setLoadError(false);
+    setPurchaseError(null);
     api.get(`/products/${id}`)
         .then(res => {
           if (cancelled) return;
@@ -266,7 +276,7 @@ export function ProductDetail() {
     return (
         <div className="mx-auto max-w-[1320px] px-4 py-16 sm:px-6 lg:px-8">
           <div className="grid animate-pulse grid-cols-1 gap-8 lg:grid-cols-2">
-            <div className="aspect-square rounded-2xl bg-slate-100" />
+            <div className="aspect-[4/5] rounded-2xl bg-slate-100" />
             <div className="space-y-5 py-4">
               <div className="h-4 w-28 rounded bg-slate-100" />
               <div className="h-10 w-3/4 rounded bg-slate-100" />
@@ -350,9 +360,20 @@ export function ProductDetail() {
   ));
 
   const updateQuantity = (delta: number) => {
-    const next = quantity + delta;
-    if (next >= product.moq) setQuantity(next);
+    setQuantity(current => Math.max(product.moq, Math.max(current, product.moq) + delta));
   };
+
+  const selectOptionValue = (name: string, option: ProductDetailData["options"][number]) => {
+    setPurchaseError(null);
+    setSelectedValues(Object.fromEntries(option.optionValues.map(v => [v.optionName, v.optionValue])));
+    if (!isColorOption(name)) return;
+    const image = option.images.find(item => item.isMain) ?? option.images[0];
+    const index = image ? mainImages.findIndex(item => item.imageUrl === image.imageUrl) : -1;
+    if (index >= 0) setSelectedImage(index);
+  };
+
+  const orderable = !!selectedOption && selectedOption.isActive !== false &&
+    quantity >= product.moq && quantity <= selectedOption.stockQuantity;
 
   // 이미지 슬라이더 전용 이동 함수 — 수동 클릭 시에도 이 함수를 거치도록 통일 (자동 전환 타이머는 selectedImage 변경마다 재시작됨)
   const goToImage = (index: number) => {
@@ -361,30 +382,40 @@ export function ProductDetail() {
     setSelectedImage(next);
   };
 
-  const addSelectedOptionToCart = async (buyNow: boolean) => {
-    if (isPaused || isAddingToCart || !selectedOption) return;
+  const addProductToCart = async (buyNow = false) => {
+    if (isPaused || isAddingToCart || !selectedOption || !orderable) return;
+    const productOptionId = selectedOption.productOptionId;
+    setPurchaseError(null);
+    setIsAddingToCart(true);
     try {
-      setIsAddingToCart(true);
-      const cartItemId = await api.post<number>("/carts", {
-        productOptionId: selectedOption.productOptionId,
+      const addedItemId = await api.post<number | null>("/carts", {
+        productOptionId,
         quantity,
         cartType: "NORMAL",
       });
-      if (buyNow) {
-        navigate("/checkout", { state: { cartItemIds: [cartItemId], cartType: "NORMAL" } });
+      if (!buyNow) {
+        navigate("/cart");
+        return;
+      }
+      // 현재 서버는 담기에 ID를 반환하지 않아 장바구니에서 선택한 옵션의 ID를 찾습니다.
+      const cartItemId = typeof addedItemId === "number" ? addedItemId : await api
+        .get<{cartItemId: number; cartType: string; productOptionId: number}[]>("/carts")
+        .then(items => items.find(item =>
+          item.cartType === "NORMAL" && item.productOptionId === productOptionId
+        )?.cartItemId)
+        .catch(() => undefined);
+
+      if (cartItemId != null) {
+        navigate("/checkout", {state: {cartItemIds: [cartItemId], cartType: "NORMAL"}});
       } else {
         navigate("/cart");
       }
-    } catch (error) {
-      console.error("장바구니 추가 실패", error);
-      window.alert("장바구니에 담지 못했습니다. 로그인 상태와 상품 옵션을 확인해주세요.");
+    } catch {
+      setPurchaseError("장바구니에 담지 못했어요. 로그인 상태와 선택한 옵션을 확인해 주세요.");
     } finally {
       setIsAddingToCart(false);
     }
   };
-
-  const handleAddToCart = () => addSelectedOptionToCart(false);
-  const handleBuyNow = () => addSelectedOptionToCart(true);
 
   return (
       <div className="mx-auto max-w-[1320px] px-4 py-6 font-[Inter,sans-serif] text-slate-900 sm:px-6 sm:py-8 lg:px-8" style={styleHubTheme}>
@@ -472,11 +503,11 @@ export function ProductDetail() {
         <div className="mb-12 grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(400px,0.95fr)] lg:gap-12 xl:gap-16">
           {/* Left: Images */}
           <div className="min-w-0">
-            <div className="group relative mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <div className="group relative mb-3 aspect-[4/5] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
               {mainImages.length > 0 ? (
-                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} className="block h-auto w-full" />
+                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} width={800} height={1000} className="absolute inset-0 block h-full w-full object-cover" />
               ) : (
-                  <div className="flex aspect-[4/5] w-full items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
+                  <div className="flex h-full w-full items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
               )}
               {mainImages.length > 1 && (
                   <>
@@ -516,7 +547,7 @@ export function ProductDetail() {
                           aria-label={`${i + 1}번째 상품 이미지 보기`}
                           className={`overflow-hidden rounded-xl border transition-colors ${selectedImage === i ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-400"}`}
                       >
-                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="block aspect-square w-full bg-slate-50 object-contain" />
+                        <img src={img.imageUrl} alt={`${product.productName} ${i + 1}`} className="block aspect-[4/5] w-full bg-slate-50 object-cover" />
                       </button>
                   ))}
                 </div>
@@ -534,9 +565,8 @@ export function ProductDetail() {
                   {product.oemAvailable && (
                       <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">OEM/ODM 가능</span>
                   )}
-                  {product.sampleAvailable && (
-                      <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">샘플 제공</span>
-                  )}
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600">{product.categoryName}</span>
+                  {product.season && <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600">{product.season}</span>}
                   {product.whiteLabel && (
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">화이트라벨</span>
                   )}
@@ -551,9 +581,6 @@ export function ProductDetail() {
                 )}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
                   <span className="font-semibold text-slate-800">{product.brandName}</span>
-                  <span>·</span>
-                  <span>{product.categoryName}</span>
-                  {product.season && <><span>·</span><span>{product.season}</span></>}
                 </div>
               </div>
               {/* 하트 버튼 */}
@@ -566,18 +593,29 @@ export function ProductDetail() {
               </button>
             </div>
 
-            <div className="mb-6 rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/70 p-6 shadow-sm">
+            <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <div className="flex items-baseline gap-2 mb-1">
                 <span className="text-3xl font-bold tracking-tight text-slate-950">₩{product.unitPrice.toLocaleString()}</span>
                 <span className="text-sm text-slate-500">도매 단가</span>
               </div>
-              <div className="mb-5 text-sm text-slate-500">최소 주문 수량 <span className="font-semibold text-slate-800">{product.moq.toLocaleString()}</span></div>
+              <dl className="mb-5 mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200">
+                {[
+                  ["최소 발주", `${product.moq.toLocaleString()}개`],
+                  ["예상 납기", product.leadTimeDays > 0 ? `${product.leadTimeDays}일` : "확인 필요"],
+                  ["샘플", product.sampleAvailable ? "가능" : "불가"],
+                ].map(([label, content]) => (
+                  <div key={label} className="bg-slate-50 px-2 py-2.5 sm:px-3">
+                    <dt className="text-xs text-slate-500">{label}</dt>
+                    <dd className="mt-1 text-sm font-semibold text-slate-900">{content}</dd>
+                  </div>
+                ))}
+              </dl>
 
               <div className="space-y-5">
                 {/* 옵션 선택 — 그룹(옵션명)별로 벨류 버튼을 보여주는 방식. 구조화된 값이 없는 레거시 상품은 기존 플랫 버튼으로 폴백 */}
                 {hasStructuredOptions ? (
                     <div className="space-y-4">
-                      {optionGroupNames.map(name => (
+                      {[...optionGroupNames].sort((a, b) => Number(isColorOption(b)) - Number(isColorOption(a))).map(name => (
                           <div key={name}>
                             <label className="mb-2 block text-sm font-semibold text-slate-800">{name}</label>
                             <div className="flex flex-wrap gap-2">
@@ -585,15 +623,20 @@ export function ProductDetail() {
                                 const isSelected = selectedValues[name] === value;
                                 // [수정] 이 값을 선택했을 때 현재 다른 그룹 선택값들과 합쳐지는 조합의 옵션을 찾음
                                 // → 존재 여부(exists) 판단과 추가금액 표시 모두 여기서 가져옴
-                                const candidateOption = findOptionForCandidate(name, value);
-                                const exists = candidateOption !== null;
+                                const exactOption = findOptionForCandidate(name, value);
+                                const candidateOption = exactOption ?? (isColorOption(name) ? product.options.find(option =>
+                                  option.isActive !== false && option.optionValues.some(v => v.optionName === name && v.optionValue === value)
+                                ) : null);
+                                const exists = candidateOption != null && candidateOption.isActive !== false;
+                                const swatch = isColorOption(name) && Object.hasOwn(colorSwatches, value) ? colorSwatches[value] : null;
                                 return (
                                     <button
                                         key={value}
                                         type="button"
                                         disabled={!exists}
-                                        onClick={() => setSelectedValues(prev => ({ ...prev, [name]: value }))}
-                                        className={`px-3 py-1.5 text-xs rounded border transition-colors ${
+                                        aria-pressed={isSelected}
+                                        onClick={() => { if (candidateOption) selectOptionValue(name, candidateOption); }}
+                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                                             isSelected
                                         ? "border-[#416fc6] bg-[#416fc6] text-white"
                                                 : exists
@@ -601,6 +644,7 @@ export function ProductDetail() {
                                                     : "cursor-not-allowed border-slate-200 text-slate-400 opacity-40"
                                         }`}
                                     >
+                                      {swatch && <span aria-hidden="true" className="size-3.5 rounded-full border border-slate-400/50" style={{backgroundColor: swatch}}/>}
                                       {value}
                                       {/* [수정] 이 조합의 추가금액을 버튼 옆에 괄호로 표시 (0원이면 표시 안 함, 마이너스는 -₩ 로 표시) */}
                                       {exists && candidateOption!.additionalPrice !== 0 && (
@@ -657,25 +701,24 @@ export function ProductDetail() {
                 )}
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-800">주문 수량</label>
-                  <div className="flex items-center gap-2">
-                    <button aria-label="주문 수량 100 감소" onClick={() => updateQuantity(-100)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 transition hover:border-blue-500 hover:text-blue-700">
-                      <Minus size={16} />
+                  <label htmlFor="product-order-quantity" className="mb-2 block text-sm font-semibold text-slate-800">주문 수량</label>
+                  <div className="inline-grid grid-cols-[42px_70px_42px] overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <button type="button" aria-label="수량 줄이기" disabled={quantity <= product.moq} onClick={() => updateQuantity(-1)}
+                        className="grid h-11 place-items-center bg-slate-50 text-slate-700 hover:bg-blue-50 disabled:cursor-default disabled:text-slate-300">
+                      <Minus size={16}/>
                     </button>
-                    <input
-                        type="number"
-                        value={quantity}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value) || product.moq;
-                          if (val >= product.moq) setQuantity(val);
-                        }}
-                        aria-label="주문 수량"
-                        className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-4 text-center text-base font-semibold outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    />
-                    <button aria-label="주문 수량 100 증가" onClick={() => updateQuantity(100)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 transition hover:border-blue-500 hover:text-blue-700">
-                      <Plus size={16} />
+                    <input id="product-order-quantity" type="number" inputMode="numeric" min={product.moq} step={1}
+                        value={quantity || ""} onChange={event => setQuantity(Math.max(0, Number.parseInt(event.target.value, 10) || 0))}
+                        onBlur={() => setQuantity(current => Math.max(product.moq, current))}
+                        className="min-w-0 appearance-none border-x border-slate-200 text-center font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"/>
+                    <button type="button" aria-label="수량 늘리기" disabled={!!selectedOption && quantity >= selectedOption.stockQuantity}
+                        onClick={() => updateQuantity(1)} className="grid h-11 place-items-center bg-slate-50 text-slate-700 hover:bg-blue-50 disabled:cursor-default disabled:text-slate-300">
+                      <Plus size={16}/>
                     </button>
                   </div>
+                  {selectedOption && quantity > selectedOption.stockQuantity && (
+                    <p className="mt-2 text-xs text-rose-700">선택한 옵션의 재고를 초과했어요.</p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between border-t border-slate-200 pt-4">
@@ -683,6 +726,7 @@ export function ProductDetail() {
                   <span className="text-2xl font-bold tracking-tight text-slate-950">₩{total.toLocaleString()}</span>
                 </div>
 
+                {purchaseError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{purchaseError}</p>}
                 <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
                   {isPaused ? (
                       <button
@@ -696,19 +740,15 @@ export function ProductDetail() {
                       <>
                         <button
                             type="button"
-                            onClick={handleAddToCart}
-                            disabled={isAddingToCart || !selectedOption}
+                            onClick={() => void addProductToCart()}
+                            disabled={isAddingToCart || !orderable}
                             className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-blue-700 bg-white py-3.5 font-semibold text-blue-800 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <ShoppingCart size={18} />
                           {isAddingToCart ? "담는 중..." : "장바구니 담기"}
                         </button>
-                        <button
-                            type="button"
-                            onClick={handleBuyNow}
-                            disabled={isAddingToCart || !selectedOption}
-                            className="flex min-h-12 items-center justify-center rounded-xl bg-[#416fc6] py-3.5 font-semibold text-white transition hover:bg-[#355ba5] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
+                        <button type="button" onClick={() => void addProductToCart(true)} disabled={isAddingToCart || !orderable}
+                            className="flex min-h-12 items-center justify-center rounded-xl bg-[#416fc6] py-3.5 font-semibold text-white transition hover:bg-[#355ba5] disabled:cursor-not-allowed disabled:opacity-60">
                           바로 구매하기
                         </button>
                       </>
@@ -719,9 +759,9 @@ export function ProductDetail() {
 
             <div className="grid grid-cols-3 gap-3">
               {[
-                { icon: <Shield size={18} />, label: "안전결제", desc: "에스크로 보호" },
-                { icon: <Truck size={18} />, label: "빠른 배송", desc: "전국 당일출고" },
-                { icon: <Award size={18} />, label: "품질 보증", desc: "출하 전 검수" },
+                { icon: <Shield size={18} />, label: "결제 안내", desc: "결제 전 금액 확인" },
+                { icon: <Truck size={18} />, label: "배송 안내", desc: "상품별 예상 납기" },
+                { icon: <Award size={18} />, label: "샘플 확인", desc: product.sampleAvailable ? "샘플 제공 가능" : "샘플 제공 불가" },
               ].map((item, i) => (
                   <div key={i} className="rounded-xl border border-slate-200 bg-white p-3 text-center">
                     <div className="mb-1 flex justify-center text-blue-700">{item.icon}</div>

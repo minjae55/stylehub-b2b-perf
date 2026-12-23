@@ -1,17 +1,23 @@
 package kr.remerge.stylehub.domain.sourcing.repository;
 
 import io.lettuce.core.dynamic.annotation.Param;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.Tuple;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface SourcingRequestRepository extends JpaRepository<SourcingRequest, Integer> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<SourcingRequest> findBySourcingRequestId(Integer sourcingRequestId);
+
     List<SourcingRequest> findByBuyer_UserIdAndTypeOrderByCreatedAtDesc(Integer buyerId, String type);
 
     // 대표 전용 - 회사 전체 요청 조회

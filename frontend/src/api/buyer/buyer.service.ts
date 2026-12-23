@@ -1,6 +1,7 @@
 import api from "@/api/axios";
 import {
     BuyerDispute,
+    BuyerContractSummary,
     BuyerNegotiationResponse,
     BuyerOrderResponse,
     BuyerQuoteResponse,
@@ -9,6 +10,10 @@ import {
 } from "./buyer.type";
 
 export const buyerService = {
+    getContracts: async (): Promise<BuyerContractSummary[]> => {
+        return await api.get<BuyerContractSummary[]>("/buyer/contracts");
+    },
+
     // 1. 소싱 요청 목록 조회 (알맹이 상자가 바로 추론됩니다!)
     getSourcingRequests: async (): Promise<BuyerSourcingResponse> => {
         return await api.get<BuyerSourcingResponse>("dashboard/sourcing-requests/buyer", {

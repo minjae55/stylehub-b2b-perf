@@ -32,6 +32,8 @@ type BuyerContract = {
   createdAt: string;
   completedAt: string | null;
   pdfUrl: string | null;
+  orderId: number | null;
+  orderStatus: string | null;
 };
 
 const statusDisplay: Record<
@@ -234,7 +236,9 @@ export function BuyerContractList() {
                                 확인 및 서명
                               </Link>
                             )}
-                            {contract.status === "COMPLETED" && (
+                            {contract.status === "COMPLETED" &&
+                              (contract.orderStatus === null ||
+                                contract.orderStatus === "PENDING") && (
                               <Link
                                 to={`/checkout?contractId=${contract.contractId}`}
                                 className="inline-flex h-9 items-center gap-1.5 rounded-md bg-slate-950 px-3 text-xs font-bold text-white hover:bg-slate-800"
@@ -243,6 +247,18 @@ export function BuyerContractList() {
                                 결제하기
                               </Link>
                             )}
+                            {contract.status === "COMPLETED" &&
+                              contract.orderStatus !== null &&
+                              contract.orderStatus !== "PENDING" &&
+                              contract.orderId !== null && (
+                                <Link
+                                  to={`/buyer/orders/${contract.orderId}`}
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                                >
+                                  <FileSearch size={14} />
+                                  주문 보기
+                                </Link>
+                              )}
                           </div>
                         </td>
                       </tr>
