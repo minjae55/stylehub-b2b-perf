@@ -106,7 +106,7 @@ export function PartnerPlan() {
   }
 
   return (
-    <div className="bg-slate-50 font-[Inter,sans-serif]">
+    <div className="bg-slate-50 font-sans">
       {/* Hero */}
       <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f3460] text-white py-16">
         <div className="max-w-[1100px] mx-auto px-4 text-center">

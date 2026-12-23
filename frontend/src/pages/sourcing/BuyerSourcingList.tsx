@@ -194,7 +194,7 @@ export function BuyerSourcingList() {
   };
 
   return (
-      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6">
+      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-sans text-slate-900 sm:px-6">
         <main className="mx-auto max-w-[1120px]">
         <header className="mb-6 rounded-3xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 px-6 py-7 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:px-8">
           <p className="mb-2 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">BUYER SOURCING</p>

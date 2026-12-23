@@ -418,7 +418,7 @@ export function ProductDetail() {
   };
 
   return (
-      <div className="mx-auto max-w-[1320px] px-4 py-6 font-[Inter,sans-serif] text-slate-900 sm:px-6 sm:py-8 lg:px-8" style={styleHubTheme}>
+      <div className="mx-auto max-w-[1320px] px-4 py-6 font-sans text-slate-900 sm:px-6 sm:py-8 lg:px-8" style={styleHubTheme}>
 
         {/* 폴더 선택 모달 */}
         {folderModalOpen && (

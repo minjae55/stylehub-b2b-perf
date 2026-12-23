@@ -70,7 +70,7 @@ export function Support() {
         : faqs.filter((f) => f.category === faqCat);
 
     return (
-        <div className="min-h-[70vh] bg-[#f7f8fc] font-[Inter,sans-serif] text-slate-900">
+        <div className="min-h-[70vh] bg-[#f7f8fc] font-sans text-slate-900">
             <section className="relative overflow-hidden border-b border-blue-100 bg-gradient-to-br from-[#eef4ff] via-white to-[#f8faff]">
                 <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_auto] lg:py-20">
                     <div className="relative z-10">

@@ -494,7 +494,7 @@ export function Wishlist() {
   const isProductView = viewType === "grid" || viewType === "list";
 
   return (
-      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6 lg:px-8" style={styleHubTheme}>
+      <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-sans text-slate-900 sm:px-6 lg:px-8" style={styleHubTheme}>
       <div className="mx-auto max-w-[1480px]">
 
         {/* 새 폴더 생성 모달 */}

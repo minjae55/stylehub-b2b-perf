@@ -477,7 +477,7 @@ const styles: Record<string, React.CSSProperties> = {
     borderBottom: "0.5px solid var(--color-border-tertiary, #e5e7eb)",
     background: "var(--color-background-primary, #fff)",
     gap: 16,
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif",
+    fontFamily: "'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
   },
   left: {
     display: "flex",

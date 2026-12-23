@@ -226,7 +226,7 @@ export function SellerSourcingDetail() {
     const totalQty = (request.items ?? []).reduce((sum, o) => sum + o.quantity, 0);
 
     return (
-        <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6">
+        <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-sans text-slate-900 sm:px-6">
         <main className="mx-auto max-w-[980px]">
             <button
                 onClick={() => navigate(-1)}

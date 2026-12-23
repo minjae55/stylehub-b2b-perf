@@ -579,7 +579,7 @@ export function SellerRequestList() {
   const urgentCount = requests.filter((r) => getDday(r.deliveryDate).level === "urgent").length;
 
   return (
-      <div className="font-[Inter,sans-serif]">
+      <div className="font-sans">
         <div className="bg-[#f7f8fc] px-4 pt-8 sm:px-6">
           <div className="mx-auto max-w-[1280px] rounded-3xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 px-6 py-7 text-slate-900 shadow-[0_12px_36px_rgba(24,45,84,0.045)] sm:px-9 sm:py-8">
             <div className="flex items-start justify-between gap-4 mb-4">
