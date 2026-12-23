@@ -324,7 +324,7 @@ const styles: Record<string, React.CSSProperties> = {
     maxWidth: 520,
     boxShadow: "0 24px 64px rgba(0,0,0,0.18)",
     overflow: "hidden",
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif",
+    fontFamily: "'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
   },
   header: {
     padding: "1.25rem 1.5rem",

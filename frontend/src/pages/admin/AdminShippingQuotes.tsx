@@ -99,7 +99,7 @@ export function AdminShippingQuotes() {
   const filtered = quotes.filter((q) => filterStatus === "전체" || q.status === filterStatus);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 font-[Inter,sans-serif] sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-[1280px] px-4 py-6 font-sans sm:px-6 sm:py-8">
       {/* Admin Header */}
       
 
