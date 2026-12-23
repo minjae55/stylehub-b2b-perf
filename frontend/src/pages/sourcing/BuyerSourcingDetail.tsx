@@ -1,16 +1,14 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import api from "@/api/axios";
 import {
-  ArrowLeft, Package, FileText, FlaskConical, Clock,
-  CheckCircle, XCircle, MessageSquare, CreditCard,
-  ChevronRight, ChevronDown, X, BadgeCheck,
-  CircleDot, AlertTriangle, Loader2, Ban, Sparkles,
+  ArrowLeft, ArrowRight, BadgeCheck, Ban, Check, CheckCircle, ChevronDown,
+  FileText, FlaskConical, Loader2, MessageSquare, Sparkles, X, XCircle,
 } from "lucide-react";
-import { SourcingStatusStepper } from "./SourcingStatusStepper";
 
 const SOURCING_LIST_PATH = "/buyer/my-sourcing";
 const isDemoMode = import.meta.env.VITE_DEMO_MODE === "true";
+const won = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
 
 // ── 타입 ────────────────────────────────────────────────────────────────────
 type RequestStatus = "PENDING" | "QUOTED" | "TRADING" | "NEGOTIATING" | "CANCELLED" | "COMPLETED" | "WITHDRAWN" | "EXPIRED";
@@ -96,7 +94,7 @@ export interface SourcingRequestDetail {
   canWithdraw: boolean;
 }
 
-// ── 상태 스타일 ──────────────────────────────────────────────────────────────
+// ── 상태 이름 ──────────────────────────────────────────────────────────────
 const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
   PENDING:     "대기중",
   QUOTED:      "견적수신",
@@ -106,41 +104,6 @@ const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
   COMPLETED:   "완료",
   WITHDRAWN:   "취소함",
   EXPIRED:     "기한만료",
-};
-
-const REQUEST_STATUS_STYLE: Record<RequestStatus, string> = {
-  PENDING:     "bg-secondary text-muted-foreground border-border",
-  QUOTED:      "bg-blue-50 text-blue-600 border-blue-200",
-  TRADING:     "bg-blue-50 text-blue-600 border-blue-200",
-  NEGOTIATING: "bg-purple-50 text-purple-600 border-purple-200",
-  CANCELLED:   "bg-red-50 text-red-500 border-red-200",
-  COMPLETED:   "bg-green-50 text-green-600 border-green-200",
-  WITHDRAWN:   "bg-secondary text-muted-foreground border-border",
-  EXPIRED:     "bg-secondary text-muted-foreground border-border",
-};
-
-const BID_STATUS_LABEL: Record<BidStatus, string> = {
-  SUGGESTED:   "검토중",
-  RECOMMENDED: "검토중",
-  QUOTED:      "견적제출",
-  DECLINED:    "거절",
-  EXPIRED:     "만료",
-};
-
-const BID_STATUS_STYLE: Record<BidStatus, string> = {
-  SUGGESTED:   "bg-secondary text-muted-foreground border-border",
-  RECOMMENDED: "bg-blue-50 text-blue-600 border-blue-200",
-  QUOTED:      "bg-green-50 text-green-600 border-green-200",
-  DECLINED:    "bg-red-50 text-red-500 border-red-200",
-  EXPIRED:     "bg-secondary text-muted-foreground border-border",
-};
-
-const BID_STATUS_ICON: Partial<Record<BidStatus, React.ReactNode>> = {
-  SUGGESTED:   <CircleDot size={11} />,
-  RECOMMENDED: <CircleDot size={11} />,
-  QUOTED:      <BadgeCheck size={11} />,
-  DECLINED:    <XCircle size={11} />,
-  EXPIRED:     <Clock size={11} />,
 };
 
 // 취소는 PENDING/QUOTED 단계에서만 가능 - 협의(NEGOTIATING) 시작 이후엔
@@ -297,231 +260,142 @@ function QuoteActionConfirmModal({ action, onClose, onConfirm, isLoading }: {
   );
 }
 
-// ── 공급사 카드 ───────────────────────────────────────────────────────────────
-function SupplierCard({
-                        bid,
-                        anonymousLabel,
-                        request,
-                        onNavigateNegotiation,
-                        onRequestAction,
-                        actionLoading,
-                        onViewDetail,
-                      }: {
-  bid: BidDetail;
-  anonymousLabel: string;
-  request: SourcingRequestDetail;
-  onNavigateNegotiation: () => void;
-  onRequestAction: (quoteId: number, status: QuoteActionStatus, companyName: string) => void;
-  actionLoading: boolean;
-  onViewDetail: () => void;
-}) {
-  const budgetDiff = request.totalBudget && bid.totalAmount != null
-      ? request.totalBudget - bid.totalAmount
-      : null;
-  const displayName = bid.companyName ?? anonymousLabel;
+// ── 요청 진행 단계 ────────────────────────────────────────────────────────────
+const REQUEST_STAGES: { status: RequestStatus; label: string }[] = [
+  { status: "PENDING", label: "요청 접수" },
+  { status: "QUOTED", label: "견적 수신" },
+  { status: "NEGOTIATING", label: "조건 협의" },
+  { status: "TRADING", label: "거래 진행" },
+  { status: "COMPLETED", label: "완료" },
+];
 
-  // 아직 견적서가 없는 배정 공급사
-  if (bid.quoteId == null) {
-    const noQuoteInfo: Record<BidStatus, { label: string; icon: React.ReactNode; tone: string; desc: string }> = {
-      SUGGESTED:   { label: "견적 준비중", icon: <Clock size={11} />,   tone: "bg-secondary text-muted-foreground border-border", desc: "아직 견적서가 도착하지 않았습니다" },
-      RECOMMENDED: { label: "견적 준비중", icon: <Clock size={11} />,   tone: "bg-secondary text-muted-foreground border-border", desc: "아직 견적서가 도착하지 않았습니다" },
-      QUOTED:      { label: "견적 준비중", icon: <Clock size={11} />,   tone: "bg-secondary text-muted-foreground border-border", desc: "아직 견적서가 도착하지 않았습니다" },
-      DECLINED:    { label: "거절함",     icon: <XCircle size={11} />, tone: "bg-red-50 text-red-500 border-red-200",             desc: "공급사가 요청을 거절했습니다" },
-      EXPIRED:     { label: "기간 만료",  icon: <Clock size={11} />,   tone: "bg-secondary text-muted-foreground border-border", desc: "응답 기간이 만료되었습니다" },
-    };
-    const info = noQuoteInfo[bid.status];
+const TERMINATED_MESSAGE: Partial<Record<RequestStatus, string>> = {
+  CANCELLED: "모든 공급사가 거절하여 요청이 자동으로 반려되었습니다.",
+  WITHDRAWN: "직접 취소한 소싱 요청입니다.",
+  EXPIRED: "견적 마감 기한이 지나 요청이 자동으로 만료되었습니다.",
+};
 
+function RequestProgress({ status }: { status: RequestStatus }) {
+  const terminatedMessage = TERMINATED_MESSAGE[status];
+  if (terminatedMessage) {
     return (
-        <div className="bg-secondary/40 border border-dashed border-border rounded-xl overflow-hidden">
-          <div className="px-5 py-4 flex items-center gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="font-semibold text-muted-foreground">{displayName}</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium flex items-center gap-1 ${info.tone}`}>
-                  {info.icon} {info.label}
-                </span>
-              </div>
-              <div className="text-xs text-muted-foreground">{info.desc}</div>
-            </div>
-          </div>
-        </div>
+        <p className="mt-6 flex items-center gap-2 border-t border-white/15 pt-4 text-sm font-semibold text-slate-200">
+          <Ban size={15} className="shrink-0" aria-hidden="true" /> {terminatedMessage}
+        </p>
     );
   }
 
+  const currentStage = REQUEST_STAGES.findIndex((stage) => stage.status === status);
   return (
-      <div className="bg-white border border-border rounded-xl overflow-hidden">
-        <div className="px-5 py-4 flex items-center gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <span className="font-bold text-foreground">{displayName}</span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium flex items-center gap-1 ${BID_STATUS_STYLE[bid.status]}`}>
-                {BID_STATUS_ICON[bid.status]} {BID_STATUS_LABEL[bid.status]}
+      <ol aria-label="요청 진행 단계" className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3 border-t border-white/15 pt-4 text-xs font-semibold sm:gap-x-4">
+        {REQUEST_STAGES.map(({ label }, index) => (
+            <li key={label} aria-current={currentStage === index ? "step" : undefined} className="flex items-center gap-2 sm:gap-3">
+              {index > 0 && <span className="h-px w-2 bg-white/30 sm:w-4" aria-hidden="true" />}
+              <span className={`flex items-center gap-1.5 ${index === currentStage ? "text-white" : index < currentStage ? "text-blue-100" : "text-slate-300"}`}>
+                {index < currentStage
+                    ? <Check size={13} className="text-blue-200" aria-hidden="true" />
+                    : <span className={`grid size-5 place-items-center rounded-full text-[10px] ${index === currentStage ? "bg-blue-100 text-blue-900" : "border border-white/25"}`}>{index + 1}</span>}
+                {label}
               </span>
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {bid.totalAmount != null && `${(bid.totalAmount / 10000).toLocaleString()}만원`}
-              {budgetDiff !== null && (
-                  <span className={`ml-1.5 font-semibold ${budgetDiff >= 0 ? "text-green-600" : "text-red-500"}`}>
-                    ({budgetDiff >= 0
-                      ? `▼ ${(budgetDiff / 10000).toLocaleString()}만`
-                      : `▲ ${(Math.abs(budgetDiff) / 10000).toLocaleString()}만`})
-                  </span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
-            {isActionable(bid) ? (
-                <>
-                  <button
-                      onClick={() => bid.quoteId && onRequestAction(bid.quoteId, "REJECTED", displayName)}
-                      disabled={actionLoading}
-                      className="flex items-center gap-1.5 px-3 py-1.5 border border-red-200 text-red-500 hover:bg-red-50 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <XCircle size={12} /> 거절
-                  </button>
-                  {request.needSample === "Y" ? (
-                      <button
-                          onClick={() => bid.quoteId && onRequestAction(bid.quoteId, "SAMPLE_REQUESTED", displayName)}
-                          disabled={actionLoading}
-                          className="flex items-center gap-1.5 px-3 py-1.5 border border-amber-200 text-amber-600 hover:bg-amber-50 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <FlaskConical size={12} /> 샘플 결제하기
-                      </button>
-                  ) : (
-                      <button
-                          onClick={() => bid.quoteId && onRequestAction(bid.quoteId, "APPROVED", displayName)}
-                          disabled={actionLoading}
-                          className="flex items-center gap-1.5 px-3 py-1.5 border border-green-200 text-green-600 hover:bg-green-50 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <CheckCircle size={12} /> 승인
-                      </button>
-                  )}
-                  <button
-                      onClick={onNavigateNegotiation}
-                      className="flex items-center gap-1.5 px-3 py-1.5 border border-purple-200 text-purple-600 hover:bg-purple-50 rounded-lg text-xs font-semibold transition-colors"
-                  >
-                    <MessageSquare size={12} /> 협의하기
-                  </button>
-                </>
-            ) : (
-                <span className="text-xs font-semibold text-slate-400 px-1">
-                  {bid.quoteStatus ? (QUOTE_STATUS_DONE_LABEL[bid.quoteStatus] ?? bid.quoteStatus) : "-"}
-                </span>
-            )}
-            {/* 상세보기 → QuoteDetail 페이지로 이동 */}
-            <button
-                onClick={onViewDetail}
-                className="flex items-center gap-1.5 px-3 py-1.5 border border-border text-muted-foreground hover:border-primary hover:text-primary rounded-lg text-xs font-semibold transition-colors"
-            >
-              상세보기 <ChevronRight size={12} />
-            </button>
-          </div>
-        </div>
-      </div>
+            </li>
+        ))}
+      </ol>
   );
 }
 
-// ── 견적 비교표 ───────────────────────────────────────────────────────────────
-// 접수된 견적이 2건 이상일 때, 가격/납기/샘플 여부를 나란히 비교할 수 있도록 보여준다.
-// 회사명은 SupplierCard와 동일하게 승인 전까지 익명(공급사 N) 처리한다.
-function QuoteComparisonTable({
-                                bids,
-                                getLabel,
-                                onViewDetail,
-                              }: {
-  bids: BidDetail[];
-  getLabel: (bid: BidDetail) => string;
-  onViewDetail: (quoteId: number) => void;
+// ── 견적 행 ───────────────────────────────────────────────────────────────────
+const NO_QUOTE_LABEL: Record<BidStatus, string> = {
+  SUGGESTED: "견적 준비 중",
+  RECOMMENDED: "견적 준비 중",
+  QUOTED: "견적 준비 중",
+  DECLINED: "공급사가 요청을 거절했습니다",
+  EXPIRED: "응답 기간이 만료되었습니다",
+};
+
+const secondaryActionClass = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition-colors hover:border-blue-200 hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-50";
+
+function QuoteRow({ bid, supplierName, request, isLowest, isFastest, actionLoading, onNegotiate, onRequestAction }: {
+  bid: BidDetail;
+  supplierName: string;
+  request: SourcingRequestDetail;
+  isLowest: boolean;
+  isFastest: boolean;
+  actionLoading: boolean;
+  onNegotiate: () => void;
+  onRequestAction: (quoteId: number, status: QuoteActionStatus, companyName: string) => void;
 }) {
-  const amounts = bids
-      .map((bid) => bid.totalAmount)
-      .filter((value): value is number => value != null);
-  const leadTimes = bids
-      .map((bid) => bid.leadTimeDays)
-      .filter((value): value is number => value != null);
-  const lowestAmount = amounts.length > 0 ? Math.min(...amounts) : null;
-  const shortestLeadTime = leadTimes.length > 0 ? Math.min(...leadTimes) : null;
+  const [expanded, setExpanded] = useState(false);
+  const { quoteId } = bid;
+
+  if (quoteId == null) {
+    return (
+        <li className="flex flex-wrap items-center justify-between gap-2 border border-transparent border-b-slate-100 px-2.5 py-4 last:border-b-transparent sm:px-3">
+          <span className="text-sm font-semibold text-slate-600">{supplierName}</span>
+          <span className="text-xs text-slate-600">{NO_QUOTE_LABEL[bid.status]}</span>
+        </li>
+    );
+  }
+
+  const doneLabel = bid.quoteStatus && QUOTE_STATUS_DONE_LABEL[bid.quoteStatus];
+  const budgetDiff = request.totalBudget && bid.totalAmount != null ? request.totalBudget - bid.totalAmount : null;
+  const conditions = [
+    ["상품 단가", bid.unitPrice != null ? won(bid.unitPrice) : "—"],
+    ["출고 가능일", bid.availableDate?.slice(0, 10) ?? "—"],
+    ["샘플", bid.sampleAvailable === "AVAILABLE" ? "제공 가능" : "제공 불가"],
+    ["견적 유효기간", bid.validUntil?.slice(0, 10) ?? "—"],
+    ...(budgetDiff != null ? [["예산 대비", budgetDiff === 0 ? "예산과 같음" : `${won(Math.abs(budgetDiff))} ${budgetDiff > 0 ? "절감" : "초과"}`]] : []),
+  ];
+  const primaryStatus: QuoteActionStatus = request.needSample === "Y" ? "SAMPLE_REQUESTED" : "APPROVED";
 
   return (
-      <div className="mb-4 overflow-x-auto bg-white border border-border rounded-xl">
-        <table className="w-full min-w-[720px] text-left">
-          <thead className="border-b border-border bg-secondary/40 text-xs font-semibold text-muted-foreground">
-            <tr>
-              <th className="px-4 py-3">공급사</th>
-              <th className="px-4 py-3 text-right">총 견적 금액</th>
-              <th className="px-4 py-3">납기</th>
-              <th className="px-4 py-3">샘플</th>
-              <th className="px-4 py-3">유효기간</th>
-              <th className="px-4 py-3 text-right"> </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {bids.map((bid) => {
-              const isLowest = lowestAmount !== null && bid.totalAmount === lowestAmount;
-              const isFastest = shortestLeadTime !== null && bid.leadTimeDays === shortestLeadTime;
-              const sampleAvailable = bid.sampleAvailable === "AVAILABLE";
+      <li className={`px-2.5 sm:px-3 ${expanded ? "rounded-xl border border-blue-200 bg-blue-50/45" : "border border-transparent border-b-slate-100 last:border-b-transparent"}`}>
+        <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((current) => !current)}
+            className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-4 text-left"
+        >
+          <span className="min-w-0">
+            <strong className="block truncate text-sm font-bold text-slate-950">{supplierName}</strong>
+            <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+              {isLowest && <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800 ring-1 ring-inset ring-blue-200">최저 금액</span>}
+              {isFastest && <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">가장 빠른 납기</span>}
+              {doneLabel && <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{doneLabel}</span>}
+            </span>
+          </span>
+          <span className="text-right">
+            <strong className="block font-extrabold tabular-nums text-slate-950">{bid.totalAmount != null ? won(bid.totalAmount) : "—"}</strong>
+            <span className="text-xs text-slate-600">{bid.leadTimeDays != null ? `납기 ${bid.leadTimeDays}일` : "납기 미정"}</span>
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className={`transition ${expanded ? "rotate-180 text-blue-700" : "text-slate-500"}`} />
+        </button>
 
-              return (
-                  <tr
-                      key={bid.sourcingSupplierId}
-                      role={bid.quoteId ? "link" : undefined}
-                      tabIndex={bid.quoteId ? 0 : undefined}
-                      onClick={() => bid.quoteId && onViewDetail(bid.quoteId)}
-                      onKeyDown={(event) => {
-                        if (bid.quoteId && (event.key === "Enter" || event.key === " ")) {
-                          event.preventDefault();
-                          onViewDetail(bid.quoteId);
-                        }
-                      }}
-                      className={`align-middle transition-colors ${bid.quoteId ? "cursor-pointer hover:bg-secondary/40" : ""}`}
-                  >
-                    <td className="px-4 py-3">
-                      <span className="font-semibold text-foreground">{getLabel(bid)}</span>
-                      <div className="mt-1">
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${BID_STATUS_STYLE[bid.status]}`}>
-                          {BID_STATUS_LABEL[bid.status]}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <p className="font-bold text-foreground">
-                        {bid.totalAmount != null ? `${bid.totalAmount.toLocaleString()}원` : "—"}
-                      </p>
-                      {isLowest && bids.length > 1 && (
-                          <span className="mt-1 inline-flex rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-bold text-green-700">
-                            최저가
-                          </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-foreground">
-                        {bid.leadTimeDays != null ? `${bid.leadTimeDays}일` : "—"}
-                      </p>
-                      {isFastest && bids.length > 1 && (
-                          <span className="mt-1 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                            최단 납기
-                          </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-semibold ${sampleAvailable ? "text-green-600" : "text-muted-foreground"}`}>
-                        {sampleAvailable ? "가능" : "불가"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                      {bid.validUntil ? bid.validUntil.slice(0, 10) : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {bid.quoteId != null && (
-                          <span className="text-xs font-semibold text-primary">상세보기 →</span>
-                      )}
-                    </td>
-                  </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+        {expanded && (
+            <div className="mb-3 rounded-lg border border-blue-100 bg-white p-4">
+              <h3 className="mb-3 text-sm font-bold text-blue-800">견적 조건</h3>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                {conditions.map(([label, value]) => (
+                    <div key={label}><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-1 font-bold">{value}</dd></div>
+                ))}
+              </dl>
+              {bid.sellerMemo && <p className="mt-3 whitespace-pre-line border-t border-slate-200 pt-3 text-sm leading-relaxed text-slate-700">{bid.sellerMemo}</p>}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 pt-3">
+                <Link to={`/buyer/quotes/${quoteId}`} className="inline-flex min-h-9 items-center gap-1 text-xs font-bold text-blue-800 hover:underline">
+                  견적서 보기 <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+                {isActionable(bid) && (
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={actionLoading} onClick={() => onRequestAction(quoteId, "REJECTED", supplierName)} className={secondaryActionClass}>거절</button>
+                      <button type="button" onClick={onNegotiate} className={secondaryActionClass}>협의하기</button>
+                      <button type="button" disabled={actionLoading} onClick={() => onRequestAction(quoteId, primaryStatus, supplierName)} className="min-h-9 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50">
+                        {primaryStatus === "SAMPLE_REQUESTED" ? "샘플 결제" : "견적 승인"}
+                      </button>
+                    </div>
+                )}
+              </div>
+            </div>
+        )}
+      </li>
   );
 }
 
@@ -574,7 +448,7 @@ export function BuyerSourcingDetail() {
     setWithdrawing(true);
     try {
       await withdrawSourcingRequest(request.sourcingRequestId);
-      setRequest((prev) => prev ? { ...prev, status: "WITHDRAWN" } : prev);
+      setRequest((prev) => prev ? { ...prev, status: "WITHDRAWN", canWithdraw: false } : prev);
       setShowWithdraw(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "취소 처리 중 오류가 발생했습니다.");
@@ -645,299 +519,207 @@ export function BuyerSourcingDetail() {
   const pendingBidsCount = allBids.length - quotedBids.length;
   const exampleAction = demoQuoteAction?.requestId === request.sourcingRequestId ? demoQuoteAction : null;
   const canRequestExampleQuotes = isDemoMode && request.status === "PENDING" && quotedBids.length === 0;
+  const isWithdrawn = request.status === "WITHDRAWN";
+  const visibleBids = isWithdrawn ? (showWithdrawnBids ? quotedBids : []) : allBids;
+  const withdrawUnavailableReason = getWithdrawUnavailableReason(request.status);
 
-  // 카드 목록과 동일한 "공급사 N" 번호를 비교표에서도 그대로 사용해 혼동을 줄인다.
-  const supplierLabelById = new Map(
-      allBids.map((bid, index) => [bid.sourcingSupplierId, `공급사 ${index + 1}`])
-  );
-  const getSupplierLabel = (bid: BidDetail) =>
-      bid.companyName ?? supplierLabelById.get(bid.sourcingSupplierId) ?? "공급사";
+  const canCompare = quotedBids.length > 1;
+  const lowestAmount = Math.min(...quotedBids.map((bid) => bid.totalAmount ?? Infinity));
+  const shortestLeadTime = Math.min(...quotedBids.map((bid) => bid.leadTimeDays ?? Infinity));
 
-  const renderSupplierCard = (bid: BidDetail, index: number) => (
-      <SupplierCard
-          key={bid.sourcingSupplierId}
-          bid={bid}
-          anonymousLabel={`공급사 ${index + 1}`}
-          request={request}
-          onNavigateNegotiation={() => navigate("/negotiations", {
-            state: { supplierId: bid.sellerCompanyId, requestId: request.sourcingRequestId },
-          })}
-          onRequestAction={requestQuoteAction}
-          actionLoading={actionQuoteId === bid.quoteId}
-          // 상세보기 클릭 → QuoteDetail 페이지로 이동 (perspective는 백엔드가 authUser.companyId 기준으로 판단)
-          onViewDetail={() => bid.quoteId && navigate(`/buyer/quotes/${bid.quoteId}`)}
-      />
-  );
+  const requestConditions = [
+    ["요청 수량", totalQty > 0 ? `${totalQty.toLocaleString("ko-KR")}개` : "수량 미등록"],
+    request.type === "CUSTOM"
+        ? ["전체 예산", request.totalBudget ? won(request.totalBudget) : "—"]
+        : ["희망 단가", request.unitPrice ? won(request.unitPrice) : "—"],
+    ["샘플", request.needSample === "Y" ? "요청" : "요청 없음"],
+    ["희망 납기", request.deliveryDate ?? "—"],
+    ["등록일", request.createdAt.slice(0, 10)],
+  ];
 
   return (
-      <div
-        className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-[Inter,sans-serif] text-slate-900 sm:px-6"
-        style={{
-          "--primary": "#2868ff",
-          "--color-primary": "#2868ff",
-          "--secondary": "#eff6ff",
-          "--color-secondary": "#eff6ff",
-          "--border": "#e2e8f0",
-          "--color-border": "#e2e8f0",
-          "--ring": "#2868ff",
-        } as React.CSSProperties}
-      >
-      <main className="mx-auto max-w-[980px]">
-        <button
-            onClick={() => navigate(SOURCING_LIST_PATH)}
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
-        >
-          <ArrowLeft size={15} /> 소싱 요청 목록
-        </button>
+      <div className="min-h-screen bg-[#f3f5f8] px-4 py-6 text-[#14233e] sm:px-7 sm:py-9">
+        <main className="mx-auto max-w-[1200px]">
+          <Link to={SOURCING_LIST_PATH} className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-700">
+            <ArrowLeft size={16} aria-hidden="true" /> 소싱 요청 목록
+          </Link>
 
-        {/* ── 요청 정보 카드 ── */}
-        <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_36px_rgba(24,45,84,0.045)]">
-          <div className="px-6 py-5 border-b border-border">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                  <span className="text-xs text-muted-foreground font-mono">{request.sourcingNo}</span>
-                  <span className="text-xs bg-secondary text-primary px-2 py-0.5 rounded font-medium">
-                    {request.type === "CUSTOM" ? "✂️ 주문제작" : "🏷️ 기성품"}
-                  </span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${REQUEST_STATUS_STYLE[request.status]}`}>
-                    {REQUEST_STATUS_LABEL[request.status]}
-                  </span>
-                </div>
-                <h1 className="mb-1 text-xl font-extrabold tracking-tight text-slate-950">{request.productName}</h1>
-                <div className="text-xs text-muted-foreground">{request.createdAt.slice(0, 10)} 등록</div>
+          <header className="rounded-2xl bg-[radial-gradient(ellipse_at_top_right,#334d76,#14233e_65%)] px-5 py-6 text-white sm:px-7">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-blue-100">
+                  <span className="tabular-nums">{request.sourcingNo}</span><span aria-hidden="true">·</span><span>{request.type === "CUSTOM" ? "주문 제작" : "기성품"}</span>
+                </p>
+                <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{request.productName}</h1>
               </div>
-              {request.canWithdraw ? (
-                  <button
-                      onClick={() => setShowWithdraw(true)}
-                      className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border border-red-200 text-red-500 hover:bg-red-50 rounded-lg text-xs font-medium transition-colors"
-                  >
-                    <Ban size={12} /> 취소
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-bold text-blue-50">
+                  <span className="size-1.5 rounded-full bg-blue-300" aria-hidden="true" />
+                  {REQUEST_STATUS_LABEL[request.status]}
+                </span>
+                {request.canWithdraw && (
+                    <button type="button" onClick={() => setShowWithdraw(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/20 px-3 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white">
+                      <Ban size={14} aria-hidden="true" /> 요청 취소
+                    </button>
+                )}
+              </div>
+            </div>
+            <RequestProgress status={request.status} />
+            {!request.canWithdraw && withdrawUnavailableReason && <p className="mt-3 text-xs text-slate-300">{withdrawUnavailableReason}</p>}
+          </header>
+
+          <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(275px,1fr)]">
+            <section aria-labelledby="received-quotes" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5 sm:px-6">
+                <div>
+                  <h2 id="received-quotes" className="flex items-center gap-2 text-lg font-extrabold text-slate-950" aria-live="polite">
+                    접수된 견적 <span className="text-sm font-semibold tabular-nums text-slate-500">{quotedBids.length}건</span>
+                  </h2>
+                  {pendingBidsCount > 0 && !isWithdrawn && (
+                      <p className="mt-1 text-xs text-slate-600">배정된 {allBids.length}개사 중 {pendingBidsCount}개사의 견적이 아직 없어요.</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {canRequestExampleQuotes && (
+                      <button type="button" onClick={loadExampleQuotes} disabled={exampleAction?.loading} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-50 px-3 text-sm font-bold text-blue-800 transition-colors hover:bg-blue-100 disabled:opacity-60">
+                        {exampleAction?.loading
+                            ? <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                            : <Sparkles size={15} aria-hidden="true" />}
+                        {exampleAction?.loading ? "예시 견적 받는 중…" : "예시 견적 받기"}
+                      </button>
+                  )}
+                  {quotedBids.length > 0 && (
+                      <Link to={request.status === "TRADING" ? "/buyer/quotes?status=APPROVED" : "/buyer/quotes"} className={secondaryActionClass}>
+                        견적 관리 <ArrowRight size={13} aria-hidden="true" />
+                      </Link>
+                  )}
+                </div>
+              </div>
+
+              {exampleAction?.error && <p role="alert" className="mx-5 mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{exampleAction.error}</p>}
+              {actionError && <p role="alert" className="mx-5 mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{actionError}</p>}
+              {request.status === "TRADING" && (
+                  <p className="mx-5 mt-4 flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-blue-800">
+                    <BadgeCheck size={16} className="shrink-0" aria-hidden="true" /> 거래가 진행 중입니다. 자세한 내용은 견적 관리에서 확인해 주세요.
+                  </p>
+              )}
+              {isWithdrawn && quotedBids.length > 0 && (
+                  <button type="button" aria-expanded={showWithdrawnBids} onClick={() => setShowWithdrawnBids((prev) => !prev)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm text-slate-700 hover:bg-slate-50 sm:px-6">
+                    취소 시점에 접수된 견적 {quotedBids.length}건 (모두 미채택 처리됨)
+                    <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-slate-500 transition ${showWithdrawnBids ? "rotate-180" : ""}`} />
                   </button>
-              ) : (
-                  getWithdrawUnavailableReason(request.status) && (
-                      <span className="flex-shrink-0 text-[11px] text-muted-foreground text-right max-w-[160px] leading-snug">
-                        {getWithdrawUnavailableReason(request.status)}
-                      </span>
-                  )
               )}
-            </div>
-          </div>
 
-          <div className="px-6 py-5 border-b border-border">
-            <SourcingStatusStepper status={request.status} needSample={request.needSample} />
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border border-b border-border">
-            {[
-              {
-                label: "희망 수량",
-                value: totalQty > 0 ? `${totalQty.toLocaleString()}개` : "수량 미등록",
-                icon: <Package size={13} />,
-              },
-              {
-                label: request.type === "CUSTOM" ? "전체 예산" : "희망 단가",
-                value: request.type === "CUSTOM"
-                    ? request.totalBudget ? `${(request.totalBudget / 10000).toLocaleString()}만원` : "—"
-                    : request.unitPrice ? `${request.unitPrice.toLocaleString()}원` : "—",
-                icon: <CreditCard size={13} />,
-              },
-              { label: "희망 납기", value: request.deliveryDate ?? "—", icon: null },
-              { label: "샘플", value: request.needSample === "Y" ? "필요" : "불필요", icon: <FlaskConical size={13} />, highlight: request.needSample === "Y" },
-            ].map(({ label, value, icon, highlight }) => (
-                <div key={label} className="px-5 py-4 text-center">
-                  <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground mb-1">
-                    {icon} {label}
-                  </div>
-                  <div className={`font-bold text-sm ${highlight ? "text-amber-600" : "text-foreground"}`}>
-                    {value}
-                  </div>
-                </div>
-            ))}
-          </div>
-
-          {(request.items ?? []).length > 0 && (
-              <div className="px-6 py-4 border-b border-border">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">옵션별 수량</div>
-                <div className="space-y-1.5">
-                  {request.items.map((opt) => (
-                      <div key={opt.sourcingRequestItemId} className="flex items-center justify-between text-sm bg-secondary rounded px-3 py-2">
-                        <span className="text-foreground">{opt.optionSummary || "—"}</span>
-                        <div className="flex items-center gap-3 text-muted-foreground text-xs">
-                          <span><strong className="text-foreground">{opt.quantity.toLocaleString()}</strong>개</span>
-                          {opt.sampleQuantity != null && (
-                              <span className="text-primary">샘플 <strong>{opt.sampleQuantity.toLocaleString()}</strong>개</span>
-                          )}
-                        </div>
-                      </div>
-                  ))}
-                </div>
-              </div>
-          )}
-
-          <div className="px-6 py-5 grid sm:grid-cols-2 gap-5">
-            {request.detail && (
-                <div>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">요청 상세</div>
-                  <div className="bg-secondary rounded-lg px-4 py-3 text-sm text-foreground leading-relaxed whitespace-pre-line">
-                    {request.detail}
-                  </div>
-                </div>
-            )}
-            {request.refUrl && (
-                <div>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">레퍼런스 URL</div>
-                  <a href={request.refUrl} target="_blank" rel="noopener noreferrer"
-                     className="text-sm text-primary underline underline-offset-2 break-all">
-                    {request.refUrl}
-                  </a>
-                </div>
-            )}
-            {(request.files ?? []).length > 0 && (
-                <div className={request.detail || request.refUrl ? "" : "sm:col-span-2"}>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                    첨부 파일 ({request.files.length}건)
-                  </div>
-                  <div className="space-y-1.5">
-                    {request.files.map((f) => (
-                        <a key={f.sourcingRequestFileId} href={f.fileUrl} target="_blank" rel="noopener noreferrer"
-                           className="flex items-center gap-3 border border-border rounded px-3 py-2 bg-secondary hover:border-primary transition-colors group/file">
-                          <FileText size={13} className="text-primary flex-shrink-0" />
-                          <span className="text-xs text-foreground flex-1 truncate">{f.fileName}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {f.fileType === "WORK_FILE" ? "작업지시서" : "참고이미지"}
-                          </span>
-                          <span className="text-xs text-primary opacity-0 group-hover/file:opacity-100 transition-opacity">다운로드</span>
-                        </a>
+              {visibleBids.length > 0 && (
+                  <ul className="space-y-1 px-3 py-2 sm:px-4">
+                    {visibleBids.map((bid) => (
+                        <QuoteRow
+                            key={bid.sourcingSupplierId}
+                            bid={bid}
+                            supplierName={bid.companyName ?? `공급사 ${allBids.indexOf(bid) + 1}`}
+                            request={request}
+                            isLowest={canCompare && bid.totalAmount === lowestAmount}
+                            isFastest={canCompare && bid.leadTimeDays === shortestLeadTime}
+                            actionLoading={actionQuoteId === bid.quoteId}
+                            onNegotiate={() => navigate("/negotiations", {
+                              state: { supplierId: bid.sellerCompanyId, requestId: request.sourcingRequestId },
+                            })}
+                            onRequestAction={requestQuoteAction}
+                        />
                     ))}
-                  </div>
-                </div>
-            )}
-          </div>
-        </div>
-
-        {/* ── 견적 목록 ── */}
-        <div>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="font-bold text-foreground">접수된 견적</h2>
-              <span className={`text-xs px-2 py-0.5 rounded-full font-mono font-bold ${quotedBids.length > 0 ? "bg-primary text-white" : "bg-secondary text-muted-foreground"}`}>
-                {quotedBids.length}건
-              </span>
-              {pendingBidsCount > 0 && request.status !== "WITHDRAWN" && (
-                  <span className="text-xs text-muted-foreground">
-                    배정 {allBids.length}개사 중 {pendingBidsCount}개사 준비중
-                  </span>
+                  </ul>
               )}
-            </div>
-            {canRequestExampleQuotes && (
-              <button
-                type="button"
-                onClick={loadExampleQuotes}
-                disabled={exampleAction?.loading}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-sm font-semibold text-blue-800 transition hover:bg-blue-100 disabled:opacity-60"
-              >
-                {exampleAction?.loading
-                  ? <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-                  : <Sparkles size={15} aria-hidden="true" />}
-                {exampleAction?.loading ? "예시 견적 받는 중…" : "예시 견적 받기"}
-              </button>
-            )}
+              {(isWithdrawn ? quotedBids : allBids).length === 0 && (
+                  <div className="grid min-h-56 place-content-center justify-items-center gap-3 px-5 py-10 text-center">
+                    <span className="grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-600"><FileText size={22} aria-hidden="true" /></span>
+                    <p className="text-sm font-semibold text-slate-700">{isWithdrawn ? "접수된 견적이 없어요." : "아직 배정된 공급사가 없어요."}</p>
+                    {request.status === "PENDING" && <p className="text-xs text-slate-600">공급사가 배정되면 이곳에 표시됩니다.</p>}
+                  </div>
+              )}
+            </section>
+
+            <aside aria-labelledby="conditions" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+              <h2 id="conditions" className="text-lg font-extrabold text-slate-950">요청 조건</h2>
+              <dl className="mt-3 divide-y divide-slate-100 text-sm">
+                {requestConditions.map(([label, value]) => (
+                    <div key={label} className="flex items-baseline justify-between gap-3 py-2.5">
+                      <dt className="text-slate-600">{label}</dt><dd className="text-right font-bold tabular-nums text-slate-950">{value}</dd>
+                    </div>
+                ))}
+              </dl>
+
+              <details open className="mt-3 rounded-xl border border-blue-200 bg-blue-50/50 px-3 py-2.5">
+                <summary className="cursor-pointer rounded-md py-1 text-sm font-bold text-blue-800">상품 정보</summary>
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-600">주소재</dt><dd className="text-right font-semibold">{request.mainMaterial || "—"}</dd></div>
+                  {request.type === "READY" && <div className="flex justify-between gap-3"><dt className="shrink-0 text-slate-600">브랜드</dt><dd className="text-right font-semibold">{request.brandName || "—"}</dd></div>}
+                </dl>
+                {(request.items ?? []).length > 0 && (
+                    <div className="mt-3 border-t border-blue-100 pt-3">
+                      <h3 className="text-xs font-bold text-slate-700">옵션별 수량</h3>
+                      <ul className="mt-2 space-y-2 text-sm">
+                        {request.items.map((option) => (
+                            <li key={option.sourcingRequestItemId} className="flex justify-between gap-3">
+                              <span className="min-w-0 break-words text-slate-700">{option.optionSummary || "—"}</span>
+                              <span className="shrink-0 text-right font-semibold tabular-nums">
+                                {option.quantity.toLocaleString("ko-KR")}개
+                                {option.sampleQuantity != null && <span className="block text-xs text-blue-800">샘플 {option.sampleQuantity.toLocaleString("ko-KR")}개</span>}
+                              </span>
+                            </li>
+                        ))}
+                      </ul>
+                    </div>
+                )}
+              </details>
+
+              {request.detail && (
+                  <div className="mt-5">
+                    <h3 className="text-sm font-bold text-slate-950">요청 상세</h3>
+                    <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">{request.detail}</p>
+                  </div>
+              )}
+              {request.refUrl && (
+                  <div className="mt-5">
+                    <h3 className="text-sm font-bold text-slate-950">레퍼런스 URL</h3>
+                    <a href={request.refUrl} target="_blank" rel="noopener noreferrer" className="mt-2 block break-all text-sm text-blue-700 underline underline-offset-2">{request.refUrl}</a>
+                  </div>
+              )}
+              {(request.files ?? []).length > 0 && (
+                  <div className="mt-5">
+                    <h3 className="text-sm font-bold text-slate-950">첨부 파일 {request.files.length}건</h3>
+                    <ul className="mt-2 space-y-1.5">
+                      {request.files.map((file) => (
+                          <li key={file.sourcingRequestFileId}>
+                            <a href={file.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs hover:border-blue-200 hover:text-blue-800">
+                              <FileText size={14} className="shrink-0 text-blue-700" aria-hidden="true" />
+                              <span className="min-w-0 flex-1 truncate">{file.fileName}</span>
+                              <span className="shrink-0 text-slate-600">{file.fileType === "WORK_FILE" ? "작업지시서" : "참고 이미지"}</span>
+                            </a>
+                          </li>
+                      ))}
+                    </ul>
+                  </div>
+              )}
+            </aside>
           </div>
 
-          {exampleAction?.error && (
-            <p role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-              {exampleAction.error}
-            </p>
-          )}
-
-          {actionError && (
-              <div className="mb-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-                {actionError}
-              </div>
-          )}
-
-          {quotedBids.length > 1 && (
-              <QuoteComparisonTable
-                  bids={quotedBids}
-                  getLabel={getSupplierLabel}
-                  onViewDetail={(quoteId) => navigate(`/buyer/quotes/${quoteId}`)}
+          {showWithdraw && (
+              <WithdrawConfirmModal
+                  onClose={() => setShowWithdraw(false)}
+                  onConfirm={handleWithdraw}
+                  isLoading={withdrawing}
               />
           )}
 
-          {request.status === "TRADING" && (
-              <div className="flex items-center justify-between gap-3 mb-4 bg-blue-50 border border-blue-200 rounded-xl px-5 py-4">
-                <div className="flex items-center gap-2 text-sm text-blue-700">
-                  <BadgeCheck size={16} className="flex-shrink-0" />
-                  <span>거래가 진행중입니다. 자세한 내용은 견적관리에서 확인해 주세요.</span>
-                </div>
-                <button
-                    onClick={() => navigate("/buyer/quotes?status=APPROVED")}
-                    className="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-colors"
-                >
-                  견적관리로 이동 <ChevronRight size={12} />
-                </button>
-              </div>
+          {pendingAction && (
+              <QuoteActionConfirmModal
+                  action={pendingAction}
+                  onClose={() => setPendingAction(null)}
+                  onConfirm={() => executeQuoteAction(pendingAction.quoteId, pendingAction.status)}
+                  isLoading={actionQuoteId === pendingAction.quoteId}
+              />
           )}
-
-          {request.status === "WITHDRAWN" && quotedBids.length > 0 ? (
-              <div className="bg-white border border-border rounded-xl overflow-hidden">
-                <button
-                    onClick={() => setShowWithdrawnBids((prev) => !prev)}
-                    className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-secondary/50 transition-colors"
-                >
-                  <div className="flex items-center gap-2 text-sm">
-                    <Ban size={14} className="text-muted-foreground flex-shrink-0" />
-                    <span className="text-foreground">
-                      취소 시점에 접수된 견적 <strong>{quotedBids.length}건</strong> (모두 미채택 처리됨)
-                    </span>
-                  </div>
-                  <ChevronDown
-                      size={16}
-                      className={`text-muted-foreground flex-shrink-0 transition-transform ${showWithdrawnBids ? "rotate-180" : ""}`}
-                  />
-                </button>
-                {showWithdrawnBids && (
-                    <div className="border-t border-border px-5 py-4 space-y-3 bg-secondary/30">
-                      {quotedBids.map((bid, index) => renderSupplierCard(bid, index))}
-                    </div>
-                )}
-              </div>
-          ) : allBids.length === 0 ? (
-              <div className="text-center py-16 text-muted-foreground bg-white border border-border rounded-xl">
-                <div className="text-4xl mb-3">📭</div>
-                <div className="font-medium mb-1">아직 배정된 공급사가 없습니다</div>
-                <div className="text-sm">공급사가 배정되면 이곳에 표시됩니다.</div>
-                {request.status === "PENDING" && (
-                    <div className="mt-4 inline-flex items-center gap-1.5 text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-3 py-1.5">
-                      <AlertTriangle size={11} /> 공급사 배정까지 시간이 걸릴 수 있습니다
-                    </div>
-                )}
-              </div>
-          ) : (
-              <div className="space-y-3">
-                {allBids.map((bid, index) => renderSupplierCard(bid, index))}
-              </div>
-          )}
-        </div>
-
-        {showWithdraw && (
-            <WithdrawConfirmModal
-                onClose={() => setShowWithdraw(false)}
-                onConfirm={handleWithdraw}
-                isLoading={withdrawing}
-            />
-        )}
-
-        {pendingAction && (
-            <QuoteActionConfirmModal
-                action={pendingAction}
-                onClose={() => setPendingAction(null)}
-                onConfirm={() => executeQuoteAction(pendingAction.quoteId, pendingAction.status)}
-                isLoading={actionQuoteId === pendingAction.quoteId}
-            />
-        )}
-      </main>
+        </main>
       </div>
   );
 }
