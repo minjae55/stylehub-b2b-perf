@@ -48,7 +48,7 @@ class TossWebhookServiceTest {
         TossPayments payment = payment(PaymentStatus.WAITING_FOR_DEPOSIT);
         Order order = order();
         givenVerified(PaymentStatus.DONE);
-        given(tossPaymentRepository.findByTossPaymentId(PAYMENT_KEY)).willReturn(Optional.of(payment));
+        given(tossPaymentRepository.findForUpdate(PAYMENT_KEY)).willReturn(Optional.of(payment));
         given(orderRepository.findByOrderNoIn(List.of("ORD-1"))).willReturn(List.of(order));
 
         tossWebhookService.handle(payload());
@@ -70,7 +70,7 @@ class TossWebhookServiceTest {
     @Test
     void handle_이미_완료된_결제면_중복_웹훅으로_보고_건너뛴다() {
         givenVerified(PaymentStatus.DONE);
-        given(tossPaymentRepository.findByTossPaymentId(PAYMENT_KEY)).willReturn(Optional.of(payment(PaymentStatus.DONE)));
+        given(tossPaymentRepository.findForUpdate(PAYMENT_KEY)).willReturn(Optional.of(payment(PaymentStatus.DONE)));
 
         tossWebhookService.handle(payload());
 
@@ -81,7 +81,7 @@ class TossWebhookServiceTest {
     void handle_취소된_결제에_입금_웹훅이_오면_예외_없이_건너뛰고_주문을_확정하지_않는다() {
         TossPayments payment = payment(PaymentStatus.CANCELED);
         givenVerified(PaymentStatus.DONE);
-        given(tossPaymentRepository.findByTossPaymentId(PAYMENT_KEY)).willReturn(Optional.of(payment));
+        given(tossPaymentRepository.findForUpdate(PAYMENT_KEY)).willReturn(Optional.of(payment));
 
         tossWebhookService.handle(payload());
 

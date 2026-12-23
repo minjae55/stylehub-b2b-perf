@@ -34,6 +34,7 @@ public class OrderCancellationService {
     private final ProductOptionRepository productOptionRepository;
 
     private static final String EXPIRED_REASON = "결제 시간 초과";
+    private static final String DEPOSIT_EXPIRED_REASON = "입금 기한 초과";
 
     @Transactional
     public void cancelOrder(
@@ -67,6 +68,14 @@ public class OrderCancellationService {
             cancelPending(order, null, EXPIRED_REASON, OrderLogMemo.ORDER_EXPIRED);
         }
         return orders.size();
+    }
+
+    // 입금 기한이 지난 무통장 주문을 취소하고 재고를 돌려준다
+    @Transactional
+    public void expireUnpaidDeposit(List<Order> orders) {
+        for (Order order : orders) {
+            cancelPending(order, null, DEPOSIT_EXPIRED_REASON, OrderLogMemo.ORDER_EXPIRED);
+        }
     }
 
     private void cancelPending(Order order, User actor, String reason, OrderLogMemo memo) {

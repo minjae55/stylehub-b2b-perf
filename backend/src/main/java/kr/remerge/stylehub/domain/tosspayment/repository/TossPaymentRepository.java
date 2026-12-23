@@ -25,4 +25,6 @@ public interface TossPaymentRepository extends JpaRepository<TossPayments, Long>
     Optional<TossPayments> findForUpdate(@Param("paymentKey") String paymentKey);
 
     List<TossPayments> findByStatusAndRequestedAtBefore(PaymentStatus status, LocalDateTime cutoff, Pageable pageable);
+
+    List<TossPayments> findByStatusOrderByRequestedAtAsc(PaymentStatus status, Pageable pageable);
 }
