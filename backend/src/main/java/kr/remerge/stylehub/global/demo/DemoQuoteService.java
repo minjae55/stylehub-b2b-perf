@@ -27,10 +27,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -38,6 +41,18 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 public class DemoQuoteService {
+
+    private record Offer(int priceDeltaPercent, int leadTimeDays) {
+    }
+
+    private static final List<Offer> OFFERS = List.of(
+            new Offer(0, 7),
+            new Offer(10, 4),
+            new Offer(-5, 12),
+            new Offer(5, 6),
+            new Offer(-8, 14)
+    );
+    private static final int MIN_QUOTES = 2;
 
     private static final List<String> SELLER_EMAILS = Stream.concat(
             Stream.of(DemoCatalog.DEMO_SELLER_EMAIL),
@@ -65,7 +80,7 @@ public class DemoQuoteService {
             if (request.getExpiryDate() != null && request.getExpiryDate().isBefore(now.toLocalDate())) {
                 throw new BusinessException(ErrorCode.INVALID_QUOTE_STATUS);
             }
-            createPair(request, now);
+            createQuotes(request, now);
         }
 
         return sourcingRequestService.getDetail(requestId, actor.companyId(), actor.userId(), actor.role());
@@ -80,7 +95,7 @@ public class DemoQuoteService {
         }
     }
 
-    private void createPair(SourcingRequest request, LocalDateTime now) {
+    private void createQuotes(SourcingRequest request, LocalDateTime now) {
         Integer requestId = request.getSourcingRequestId();
         var assignments = supplierRepository.findAllBySourcingRequest_SourcingRequestId(requestId)
                 .stream().collect(Collectors.toMap(SourcingSupplier::getSellerCompanyId, Function.identity()));
@@ -92,11 +107,11 @@ public class DemoQuoteService {
                         && user.getBusinessRole() == BusinessRole.SELLER && user.getCompany() != null)
                 .filter(user -> !Objects.equals(user.getCompany().getCompanyId(), request.getBuyerCompanyId()))
                 .filter(user -> canUseAssignment(assignments.get(user.getCompany().getCompanyId())))
-                .limit(2)
+                .filter(distinctCompany())
+                .limit(OFFERS.size())
                 .toList();
 
-        if (sellers.size() < 2 || Objects.equals(sellers.get(0).getCompany().getCompanyId(),
-                sellers.get(1).getCompany().getCompanyId())) {
+        if (sellers.size() < MIN_QUOTES) {
             throw new BusinessException(ErrorCode.SOURCING_SUPPLIER_NOT_FOUND);
         }
 
@@ -111,10 +126,18 @@ public class DemoQuoteService {
             }
         }
 
-        submit(request, sellers.get(0), assignments.containsKey(sellers.get(0).getCompany().getCompanyId()),
-                items, unitPrice, 7, validUntil);
-        submit(request, sellers.get(1), assignments.containsKey(sellers.get(1).getCompany().getCompanyId()),
-                items, unitPrice + Math.max(100L, unitPrice / 10), 4, validUntil);
+        for (int i = 0; i < sellers.size(); i++) {
+            User seller = sellers.get(i);
+            Offer offer = OFFERS.get(i);
+            long price = Math.max(1L, unitPrice + unitPrice / 100 * offer.priceDeltaPercent());
+            submit(request, seller, assignments.containsKey(seller.getCompany().getCompanyId()),
+                    items, price, offer.leadTimeDays(), validUntil);
+        }
+    }
+
+    private static Predicate<User> distinctCompany() {
+        Set<Integer> seen = new HashSet<>();
+        return user -> seen.add(user.getCompany().getCompanyId());
     }
 
     private boolean canUseAssignment(SourcingSupplier assignment) {

@@ -79,6 +79,33 @@ class DemoQuoteServiceTest {
     }
 
     @Test
+    void createsFiveQuotesFromDistinctCompaniesWhenEnoughSellersExist() {
+        givenRequest(SourcingStatus.PENDING);
+        when(itemRepository.findBySourcingRequest_SourcingRequestId(REQUEST_ID)).thenReturn(List.of(
+                SourcingRequestItem.builder().quantity(30).optionSummary("색상: 블랙").build()));
+        when(quoteRepository.existsBySourcingRequest_SourcingRequestId(REQUEST_ID)).thenReturn(false);
+        when(userRepository.findByEmail(DemoCatalog.DEMO_SELLER_EMAIL)).thenReturn(Optional.of(seller(2, 21)));
+        List<String> others = DemoCatalog.BRANDS.stream().skip(1)
+                .map(brand -> "seller-" + brand.slug() + "@stylehub-demo.com").toList();
+        when(userRepository.findByEmail(others.get(0))).thenReturn(Optional.of(seller(3, 21)));
+        for (int i = 1; i < others.size(); i++) {
+            lenient().when(userRepository.findByEmail(others.get(i))).thenReturn(Optional.of(seller(3 + i, 22 + i)));
+        }
+
+        service.createExamples(BUYER, REQUEST_ID);
+
+        ArgumentCaptor<Integer> sellerIds = ArgumentCaptor.forClass(Integer.class);
+        ArgumentCaptor<QuoteCreateRequest> quotes = ArgumentCaptor.forClass(QuoteCreateRequest.class);
+        verify(quoteService, times(5)).createQuote(sellerIds.capture(), quotes.capture());
+        assertThat(sellerIds.getAllValues()).doesNotContain(3).doesNotHaveDuplicates();
+        assertThat(quotes.getAllValues()).extracting(QuoteCreateRequest::leadTimeDays)
+                .containsExactly(7, 4, 12, 6, 14);
+        assertThat(quotes.getAllValues()).extracting(quote -> quote.items().get(0).unitPrice())
+                .containsExactly(15_000L, 16_500L, 14_250L, 15_750L, 13_800L);
+        verify(supplierRepository, times(5)).save(any(SourcingSupplier.class));
+    }
+
+    @Test
     void doesNotWriteQuotesForAnotherCompany() {
         givenRequest(SourcingStatus.PENDING);
         AuthUser anotherCompany = new AuthUser(2, 20, "PRESIDENT", "BUYER");
