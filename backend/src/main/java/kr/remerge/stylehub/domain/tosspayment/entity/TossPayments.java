@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import kr.remerge.stylehub.domain.tosspayment.enumtype.PaymentStatus;
 import lombok.*;
 import kr.remerge.stylehub.domain.tosspayment.client.PaymentResult;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -126,6 +127,20 @@ public class TossPayments {
         }
         this.status = PaymentStatus.DONE;
         this.approvedAt = approvedAt;
+    }
+
+    // 입금 기한은 토스가 준 시각 문자열(예: 2026-12-30T23:59:59+09:00)이다. 기한이 없으면 만료시키지 않는다
+    public boolean isDepositOverdue(Instant now) {
+        return isWaitingForDeposit()
+                && vaDueDate != null
+                && OffsetDateTime.parse(vaDueDate).toInstant().isBefore(now);
+    }
+
+    public void expireDeposit() {
+        if (!isWaitingForDeposit()) {
+            throw new BusinessException(ErrorCode.PAYMENT_NOT_WAITING_DEPOSIT);
+        }
+        this.status = PaymentStatus.EXPIRED;
     }
 
     public void validateCancelable() {

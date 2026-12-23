@@ -38,7 +38,8 @@ public class TossWebhookService {
             return;
         }
 
-        TossPayments payment = tossPaymentRepository.findByTossPaymentId(verified.paymentKey())
+        // 같은 웹훅이 동시에 오거나 입금 기한 정리와 겹쳐도 한 번만 처리되게 결제 행을 잠근다
+        TossPayments payment = tossPaymentRepository.findForUpdate(verified.paymentKey())
                 .orElseThrow(() -> new IllegalArgumentException("결제 정보를 찾을 수 없습니다."));
 
         if (!payment.isWaitingForDeposit()) {
