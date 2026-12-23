@@ -120,6 +120,17 @@ class PaymentRecorderTest {
     }
 
     @Test
+    void prepare_같은_주문에_다른_결제키의_진행중_결제가_있으면_PAYMENT_ORDER_ALREADY_IN_PAYMENT_예외() {
+        givenOrders(order1, order2);
+        given(tossPaymentRepository.existsByOrderNosAndStatusIn(List.of(ORDER_NO_1, ORDER_NO_2),
+                List.of(PaymentStatus.IN_PROGRESS, PaymentStatus.WAITING_FOR_DEPOSIT, PaymentStatus.DONE)))
+                .willReturn(true);
+
+        assertError(() -> paymentRecorder.prepare(BUYER_ID, request(30_000L)), ErrorCode.PAYMENT_ORDER_ALREADY_IN_PAYMENT);
+        verify(tossPaymentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     void prepare_이미_저장된_DONE_결제를_다시_요청하면_결제대기_주문을_확정하고_결과를_돌려준다() {
         givenOrders(order1, order2);
         givenSaved(payment(PaymentStatus.DONE, 30_000L));

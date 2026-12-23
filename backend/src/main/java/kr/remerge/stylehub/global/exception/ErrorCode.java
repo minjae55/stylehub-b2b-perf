@@ -145,6 +145,7 @@ public enum ErrorCode {
     PAYMENT_NOT_WAITING_DEPOSIT(HttpStatus.CONFLICT,"PAYMENT_012","입금 대기 중인 결제만 입금 완료로 바꿀 수 있습니다."),
     PAYMENT_IN_PROGRESS(HttpStatus.CONFLICT,"PAYMENT_013","결제 결과를 확인하고 있습니다. 잠시 후 주문 내역에서 확인해 주세요."),
     PAYMENT_GATEWAY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE,"PAYMENT_014","결제사 장애로 지금은 결제할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+    PAYMENT_ORDER_ALREADY_IN_PAYMENT(HttpStatus.CONFLICT,"PAYMENT_015","이 주문은 이미 다른 결제가 진행 중이거나 입금을 기다리고 있습니다. 주문 내역에서 확인해 주세요."),
 
     // ───────────────────────────────────────────
     // 배송 (DELIVERY)
