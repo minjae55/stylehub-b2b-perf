@@ -12,7 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "toss_payments")
+@Table(name = "toss_payments", uniqueConstraints =
+        @UniqueConstraint(name = "uk_toss_payments_toss_payment_id", columnNames = "toss_payment_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
@@ -20,7 +21,11 @@ import java.util.List;
 public class TossPayments {
 
     @Id
-    @Column(name = "toss_payment_id", length = 200)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // 토스가 발급한 paymentKey. 외부 값이라 PK로 쓰지 않고 유일성만 보장한다
+    @Column(name = "toss_payment_id", length = 200, nullable = false)
     private String tossPaymentId;
 
     @Column(nullable = false)
@@ -51,7 +56,8 @@ public class TossPayments {
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "toss_payment_orders",
-            joinColumns = @JoinColumn(name = "toss_payment_id")
+            joinColumns = @JoinColumn(name = "payment_id"),
+            foreignKey = @ForeignKey(name = "fk_toss_payment_orders_payment")
     )
     @Column(name = "order_id")
     @Builder.Default

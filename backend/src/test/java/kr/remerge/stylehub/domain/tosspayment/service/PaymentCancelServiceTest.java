@@ -42,7 +42,7 @@ class PaymentCancelServiceTest {
     @Test
     void cancelCardPayment_완료된_결제를_토스가_취소하면_결제를_취소_상태로_바꾼다() {
         TossPayments payment = payment(PaymentStatus.DONE);
-        given(paymentRepository.findById(PAYMENT_KEY)).willReturn(Optional.of(payment));
+        given(paymentRepository.findByTossPaymentId(PAYMENT_KEY)).willReturn(Optional.of(payment));
         given(paymentGateway.cancel(eq(PAYMENT_KEY), any(PaymentCancelRequest.class)))
                 .willReturn(result(PaymentStatus.CANCELED));
 
@@ -55,7 +55,7 @@ class PaymentCancelServiceTest {
 
     @Test
     void cancelCardPayment_완료되지_않은_결제는_토스를_호출하지_않고_예외() {
-        given(paymentRepository.findById(PAYMENT_KEY))
+        given(paymentRepository.findByTossPaymentId(PAYMENT_KEY))
                 .willReturn(Optional.of(payment(PaymentStatus.WAITING_FOR_DEPOSIT)));
 
         assertThatThrownBy(() -> paymentCancelService.cancelCardPayment(PAYMENT_KEY, "사유"))
@@ -67,7 +67,7 @@ class PaymentCancelServiceTest {
     @Test
     void cancelCardPayment_토스_응답이_CANCELED가_아니면_예외와_결제_상태를_바꾸지_않는다() {
         TossPayments payment = payment(PaymentStatus.DONE);
-        given(paymentRepository.findById(PAYMENT_KEY)).willReturn(Optional.of(payment));
+        given(paymentRepository.findByTossPaymentId(PAYMENT_KEY)).willReturn(Optional.of(payment));
         given(paymentGateway.cancel(eq(PAYMENT_KEY), any(PaymentCancelRequest.class)))
                 .willReturn(result(PaymentStatus.DONE));
 

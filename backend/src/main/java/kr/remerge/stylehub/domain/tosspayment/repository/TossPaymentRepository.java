@@ -16,7 +16,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface TossPaymentRepository extends JpaRepository<TossPayments, String> {
+public interface TossPaymentRepository extends JpaRepository<TossPayments, Long> {
+
+    Optional<TossPayments> findByTossPaymentId(String tossPaymentId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM TossPayments p WHERE p.tossPaymentId = :paymentKey")
