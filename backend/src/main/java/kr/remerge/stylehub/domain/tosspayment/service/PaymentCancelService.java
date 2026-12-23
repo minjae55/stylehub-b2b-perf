@@ -25,7 +25,7 @@ public class PaymentCancelService {
 
     @Transactional
     public PaymentCancelResponse cancelCardPayment(String paymentKey, String cancelReason) {
-        TossPayments payment = paymentRepository.findById(paymentKey)
+        TossPayments payment = paymentRepository.findByTossPaymentId(paymentKey)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
 
         payment.validateCancelable();

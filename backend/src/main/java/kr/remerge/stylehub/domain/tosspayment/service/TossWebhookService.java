@@ -38,7 +38,7 @@ public class TossWebhookService {
             return;
         }
 
-        TossPayments payment = tossPaymentRepository.findById(verified.paymentKey())
+        TossPayments payment = tossPaymentRepository.findByTossPaymentId(verified.paymentKey())
                 .orElseThrow(() -> new IllegalArgumentException("결제 정보를 찾을 수 없습니다."));
 
         if (!payment.isWaitingForDeposit()) {

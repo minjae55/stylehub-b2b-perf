@@ -261,7 +261,7 @@ class PaymentRecorderTest {
     }
 
     private void givenSaved(TossPayments payment) {
-        given(tossPaymentRepository.findById(PAYMENT_KEY)).willReturn(Optional.of(payment));
+        given(tossPaymentRepository.findByTossPaymentId(PAYMENT_KEY)).willReturn(Optional.of(payment));
     }
 
     private Order order(long totalAmount, OrderStatus status) {

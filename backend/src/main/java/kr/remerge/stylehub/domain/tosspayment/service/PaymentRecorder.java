@@ -53,7 +53,7 @@ public class PaymentRecorder {
             throw new BusinessException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
         }
 
-        Optional<TossPayments> existing = tossPaymentRepository.findById(request.paymentKey());
+        Optional<TossPayments> existing = tossPaymentRepository.findByTossPaymentId(request.paymentKey());
         if (existing.isPresent()) {
             return PaymentAttempt.alreadyProcessed(handleExisting(existing.get(), orders, buyer, request));
         }
