@@ -27,4 +27,11 @@ public interface TossPaymentRepository extends JpaRepository<TossPayments, Long>
     List<TossPayments> findByStatusAndRequestedAtBefore(PaymentStatus status, LocalDateTime cutoff, Pageable pageable);
 
     List<TossPayments> findByStatusOrderByRequestedAtAsc(PaymentStatus status, Pageable pageable);
+
+    @Query("""
+            SELECT COUNT(p) > 0 FROM TossPayments p JOIN p.orderIds orderNo
+            WHERE orderNo IN :orderNos AND p.status IN :statuses
+            """)
+    boolean existsByOrderNosAndStatusIn(@Param("orderNos") List<String> orderNos,
+                                        @Param("statuses") List<PaymentStatus> statuses);
 }

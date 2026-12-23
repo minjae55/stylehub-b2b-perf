@@ -28,6 +28,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class PaymentRecorder {
 
+    private static final List<PaymentStatus> ACTIVE_STATUSES =
+            List.of(PaymentStatus.IN_PROGRESS, PaymentStatus.WAITING_FOR_DEPOSIT, PaymentStatus.DONE);
+
     private final TossPaymentRepository tossPaymentRepository;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
@@ -60,6 +63,11 @@ public class PaymentRecorder {
 
         if (orders.stream().anyMatch(order -> order.getStatus() != OrderStatus.PENDING)) {
             throw new BusinessException(ErrorCode.INVALID_ORDER_STATUS);
+        }
+
+        // 주문 행을 잠근 뒤 확인하므로, 같은 주문에 다른 결제 키로 동시에 와도 하나만 토스 승인까지 간다
+        if (tossPaymentRepository.existsByOrderNosAndStatusIn(orderNos, ACTIVE_STATUSES)) {
+            throw new BusinessException(ErrorCode.PAYMENT_ORDER_ALREADY_IN_PAYMENT);
         }
 
         saveNew(TossPayments.inProgress(request.paymentKey(), request.orderId(), dbAmount, orderNos));
