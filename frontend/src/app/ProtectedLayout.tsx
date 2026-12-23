@@ -13,6 +13,7 @@ export function ProtectedLayout() {
     const matches = useMatches();
     const [authCheckFailed, setAuthCheckFailed] = useState(false);
     const [authRetry, setAuthRetry] = useState(0);
+    const [authChecked, setAuthChecked] = useState(false);
 
     // ───────────────────────────────────────────
     // Step 1. 로컬스토리지에서 로그인 흔적 확인 (동기)
@@ -60,6 +61,7 @@ export function ProtectedLayout() {
             } finally {
                 // 성공/실패 무관하게 로딩 종료 (무한 로딩 방지)
                 setLoading(false);
+                setAuthChecked(true);
             }
         };
 
@@ -76,13 +78,16 @@ export function ProtectedLayout() {
     // Step 3. 화면 흐름 제어
     // ───────────────────────────────────────────
 
+    // /auth가 전역 로딩을 꺼도, 로그인 흔적을 확인하는 동안은 /auth로 돌려보내지 않는다 (/auth ↔ / 반복 방지)
+    const isCheckingAuth = hasToken && !user && !authChecked;
+
     // 로그인 흔적이 있는 홈은 인증 확인 중에도 상품 조회를 시작한다.
-    if (hasToken && isLoading && matches.some((match) => (match.handle as {eagerHome?: boolean} | undefined)?.eagerHome)) {
+    if ((isLoading || isCheckingAuth) && hasToken && matches.some((match) => (match.handle as {eagerHome?: boolean} | undefined)?.eagerHome)) {
         return <Outlet/>;
     }
 
     // 서버 검증 완료 전까지 로딩 화면 유지
-    if (isLoading) {
+    if (isLoading || isCheckingAuth) {
         return (
             <div
                 className="h-screen w-screen flex items-center justify-center text-sm text-muted-foreground bg-white fixed inset-0 z-50">
@@ -102,6 +107,7 @@ export function ProtectedLayout() {
                         type="button"
                         onClick={() => {
                             setAuthCheckFailed(false);
+                            setAuthChecked(false);
                             setLoading(true);
                             setAuthRetry((retry) => retry + 1);
                         }}
