@@ -6,10 +6,10 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
-  FlaskConical,
   Loader2,
   Minus,
   Package,
+  PackageOpen,
   Plus,
   ShoppingCart,
   Truck,
@@ -532,18 +532,18 @@ export function Cart() {
       <div className="mx-auto max-w-[1180px]">
         <PageTitle />
 
-        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_28px_rgba(24,45,84,0.04)]">
-          <div className="grid grid-cols-2 gap-2">
+        <div className="mb-6">
+          <div className="inline-flex rounded-full bg-[#f1f4fb] p-1">
             <TabButton
               active={tab === "BULK"}
-              icon={<ShoppingCart size={16} />}
+              icon={<ShoppingCart size={15} />}
               label="일반 주문"
               count={bulkItems.length}
               onClick={() => setTab("BULK")}
             />
             <TabButton
               active={tab === "SAMPLE"}
-              icon={<FlaskConical size={16} />}
+              icon={<PackageOpen size={15} />}
               label="샘플 주문"
               count={sampleItems.length}
               onClick={() => setTab("SAMPLE")}
@@ -594,14 +594,6 @@ export function Cart() {
                                 {group.items.length}개 상품
                               </span>
                             </div>
-                            <p className="mt-1 pl-11 text-xs text-slate-500">
-                              {group.items.length > 1 && "같은 출고처 상품 · 배송비 함께 계산 · "}
-                              선택 합계 <strong className="font-bold text-slate-800">{formatPrice(sellerSubtotal)}</strong>
-                            </p>
-                          </div>
-                          <div className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-slate-500 sm:self-auto">
-                            <Truck size={14} className="text-slate-400" />
-                            {qualifiesForFreeShipping ? "무료배송" : `배송비 ${formatPrice(shippingFee)}`}
                           </div>
                           </div>
                         </div>
@@ -627,6 +619,26 @@ export function Cart() {
                           />
                         ))}
                       </div>
+                      {showSellerGroup && (
+                        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-slate-100 bg-[#f3f6ff] px-4 py-3 text-xs text-slate-600 sm:text-sm">
+                          {selectedGroupItems.length === 0 ? (
+                            <span className="text-slate-400">선택한 상품이 없어요</span>
+                          ) : (
+                            <>
+                              <span>상품 {formatPrice(sellerSubtotal)}</span>
+                              <span className="text-slate-400">+</span>
+                              <span>배송비 {qualifiesForFreeShipping ? "무료" : formatPrice(shippingFee)}</span>
+                              <span className="text-slate-400">=</span>
+                              <strong className="font-extrabold text-[#2868ff]">
+                                {formatPrice(sellerSubtotal + (qualifiesForFreeShipping ? 0 : shippingFee))}
+                              </strong>
+                              {!qualifiesForFreeShipping && freeShippingThreshold > 0 && (
+                                <span className="text-slate-400">({formatPrice(freeShippingThreshold - sellerSubtotal)} 더 담으면 무료)</span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
                     </section>
                   );
                 })}
@@ -667,13 +679,9 @@ export function Cart() {
 
 function PageTitle() {
   return (
-    <header className="mb-7 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <header className="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div>
-        <p className="mb-2 text-[11px] font-bold tracking-[0.18em] text-blue-600">YOUR ORDER</p>
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">장바구니</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          상품 수량과 판매처별 배송비를 확인하고 주문을 진행하세요.
-        </p>
       </div>
     </header>
   );
@@ -696,13 +704,13 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-bold transition ${
-        active ? "bg-blue-600 text-white shadow-md shadow-blue-600/15" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+      className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition ${
+        active ? "bg-white text-[#2868ff] shadow-[0_2px_8px_rgba(24,45,84,0.1)]" : "text-slate-500 hover:text-slate-900"
       }`}
     >
       {icon}
       {label}
-      <span className={`rounded-full px-2 py-0.5 text-[11px] ${active ? "bg-white/20" : "bg-slate-100"}`}>
+      <span className={`text-xs ${active ? "text-[#2868ff]" : "text-slate-400"}`}>
         {count}
       </span>
     </button>
@@ -803,7 +811,7 @@ function CartProductCard({
     >
       {isSample && (
         <div className="flex items-center gap-2 border-b border-blue-400/10 bg-blue-50 px-5 py-2 text-xs font-bold text-blue-600">
-          <FlaskConical size={13} />
+          <PackageOpen size={13} />
           샘플 주문
           <span className="ml-auto text-[11px] text-blue-600/70">
             최대 {sampleMaxQuantity.toLocaleString()}개까지 선택 가능
@@ -840,16 +848,22 @@ function CartProductCard({
                     type="button"
                     onClick={onAddSample}
                     disabled={sampleAdded || isAddingSample}
-                    className="inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:border-blue-100 disabled:bg-blue-50 disabled:text-blue-600"
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-full pl-1 pr-3 text-xs font-bold transition disabled:cursor-default ${
+                      sampleAdded
+                        ? "bg-[#f3f6ff] text-[#2868ff]"
+                        : "border border-[#2868ff]/25 bg-white text-[#2868ff] hover:border-[#2868ff] hover:bg-[#f3f6ff]"
+                    }`}
                   >
-                    {isAddingSample ? (
-                      <Loader2 size={11} className="animate-spin" />
-                    ) : sampleAdded ? (
-                      <Check size={11} />
-                    ) : (
-                      <FlaskConical size={11} />
-                    )}
-                    {isAddingSample ? "추가 중" : sampleAdded ? "샘플 추가됨" : "샘플 요청"}
+                    <span className={`grid h-5 w-5 place-items-center rounded-full ${sampleAdded ? "bg-[#2868ff] text-white" : "bg-[#eef3ff]"}`}>
+                      {isAddingSample ? (
+                        <Loader2 size={12} className="animate-spin" />
+                      ) : sampleAdded ? (
+                        <Check size={12} />
+                      ) : (
+                        <PackageOpen size={12} />
+                      )}
+                    </span>
+                    {isAddingSample ? "담는 중" : sampleAdded ? "샘플 담김" : "샘플 요청"}
                   </button>
                 )}
               </div>
@@ -1071,7 +1085,7 @@ function SampleCart({
   if (sampleItems.length === 0) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
-        <FlaskConical size={40} className="mx-auto mb-4 text-slate-300" />
+        <PackageOpen size={40} className="mx-auto mb-4 text-slate-300" />
         <h2 className="mb-2 text-lg font-bold text-slate-950">샘플 주문 상품이 없습니다</h2>
         <p className="mb-5 text-sm text-slate-500">일반 주문 탭에서 샘플을 먼저 추가해 주세요.</p>
         <button
@@ -1087,13 +1101,6 @@ function SampleCart({
 
   return (
     <>
-      <div className="rounded-xl border border-blue-400/20 bg-blue-50 px-4 py-3 text-sm text-slate-800">
-        <div className="mb-1 flex items-center gap-2 font-bold text-blue-600">
-          <FlaskConical size={14} />
-          샘플 주문 안내
-        </div>
-        샘플 결제 후 실물 확인을 진행하고, 본 주문 진행 여부를 선택할 수 있습니다.
-      </div>
       <SelectBar
         checked={allSelected}
         onClick={onSelectAll}
@@ -1202,6 +1209,18 @@ function OrderSummary({
           쇼핑 계속하기
         </Link>
       </div>
+
+      {isSample && (
+        <div className="mt-3 flex gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eef3ff] text-[#2868ff]">
+            <PackageOpen size={17} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900">샘플 주문 안내</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">샘플 결제 후 실물 확인을 진행하고, 본 주문 진행 여부를 선택할 수 있습니다.</p>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }
