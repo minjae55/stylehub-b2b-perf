@@ -75,31 +75,15 @@ public class AuthController {
             throw new BusinessException(ErrorCode.REFRESH_TOKEN_EXPIRED);
         }
 
-        try {
-            // 2. 정상 재발급 흐름
-            TokenResponse tokenResponse = authService.refresh(refreshToken);
-            long accessTokenMaxAge = jwtProperties.getAccessTokenExpiration() / 1000;
-            ResponseCookie accessTokenCookie = createCookie(
-                    "accessToken", tokenResponse.accessToken(), accessTokenMaxAge);
+        // 실패 시 쿠키를 지우지 않는다: 늦게 도착한 옛 토큰 요청이 다른 탭에서 방금 받은 새 쿠키를 지울 수 있다
+        TokenResponse tokenResponse = authService.refresh(refreshToken);
+        long accessTokenMaxAge = jwtProperties.getAccessTokenExpiration() / 1000;
+        ResponseCookie accessTokenCookie = createCookie(
+                "accessToken", tokenResponse.accessToken(), accessTokenMaxAge);
 
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString())
-                    .body(ApiResponse.successWithMessage("토큰이 재발급되었습니다."));
-
-        } catch (BusinessException e) {
-            // 레디스에 토큰이 없거나 만료되어 예외가 터지면 쿠키를 싹 구워서 구워 날려줍니다.
-            ResponseCookie deleteAccessToken = createCookie("accessToken", "", 0);
-            ResponseCookie deleteRefreshToken = createCookie("refreshToken", "", 0);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.add(HttpHeaders.SET_COOKIE, deleteAccessToken.toString());
-            headers.add(HttpHeaders.SET_COOKIE, deleteRefreshToken.toString());
-
-            // 쿠키 삭제 헤더를 실어서 에러 응답을 내려보냅니다.
-            return ResponseEntity.status(e.getErrorCode().getHttpStatus())
-                    .headers(headers)
-                    .body(ApiResponse.fail(e.getErrorCode()));
-        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString())
+                .body(ApiResponse.successWithMessage("토큰이 재발급되었습니다."));
     }
 // ───────────────────────────────────────────
     // 회원가입 (Register Step 1) 전용 이메일/휴대폰 인증
