@@ -623,7 +623,7 @@ export function BuyerSourcingDetail() {
                             isFastest={canCompare && bid.leadTimeDays === shortestLeadTime}
                             actionLoading={actionQuoteId === bid.quoteId}
                             onNegotiate={() => navigate("/negotiations", {
-                              state: { supplierId: bid.sellerCompanyId, requestId: request.sourcingRequestId },
+                              state: { quoteId: bid.quoteId, requestId: request.sourcingRequestId },
                             })}
                             onRequestAction={requestQuoteAction}
                         />
