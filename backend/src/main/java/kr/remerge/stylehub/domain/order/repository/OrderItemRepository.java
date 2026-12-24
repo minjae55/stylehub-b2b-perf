@@ -3,7 +3,6 @@ package kr.remerge.stylehub.domain.order.repository;
 import io.lettuce.core.dynamic.annotation.Param;
 import kr.remerge.stylehub.domain.order.entity.OrderItem;
 import kr.remerge.stylehub.domain.order.enumtype.OrderItemStatus;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -17,8 +16,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Integer> {
 
     List<OrderItem> findByOrder_OrderIdInOrderByOrderItemIdAsc(List<Integer> orderIds);
 
-    @EntityGraph(attributePaths = "order")
-    List<OrderItem> findByAssignedUser_UserIdOrderByOrder_CreatedAtDesc(Integer userId);
+    List<OrderItem> findByOrder_OrderIdInAndAssignedUser_UserIdOrderByOrderItemIdAsc(List<Integer> orderIds, Integer userId);
 
     Optional<OrderItem> findByOrderItemIdAndAssignedUser_UserId(Integer orderItemId, Integer userId);
 

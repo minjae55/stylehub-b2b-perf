@@ -36,13 +36,12 @@ export default function OrderCompletePage() {
 
         let cancelled = false;
 
-        api.get<BuyerOrderListItem[]>('/buyer/orders')
-            .then((allOrders) => {
+        api.get<{ items: BuyerOrderListItem[] }>('/buyer/orders', {
+            params: { orderNos: orderNumbers.join(',') },
+        })
+            .then((response) => {
                 if (cancelled) return;
-                const matched = allOrders.filter((order) =>
-                    orderNumbers.includes(order.orderNo),
-                );
-                setOrders(matched);
+                setOrders(response.items);
             })
             .catch((error) => {
                 console.error('주문 요약 조회 실패', error);

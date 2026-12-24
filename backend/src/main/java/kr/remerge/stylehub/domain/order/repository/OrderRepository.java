@@ -3,6 +3,7 @@ package kr.remerge.stylehub.domain.order.repository;
 import io.lettuce.core.dynamic.annotation.Param;
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,7 +14,9 @@ import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Integer> {
@@ -37,7 +40,86 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             Pageable pageable
     );
 
-    List<Order> findByBuyer_UserIdOrderByCreatedAtDesc(Integer userId);
+    List<Order> findByOrderNoInAndBuyer_UserIdOrderByCreatedAtDesc(Collection<String> orderNos, Integer buyerId);
+
+    // 판매사명 검색은 목록에 공개되는 판매사명만 대상으로 한다 (소싱 샘플은 최신 계약 체결 후 공개)
+    @Query(value = """
+            SELECT o FROM Order o
+            WHERE o.buyer.userId = :buyerId
+              AND o.status IN :statuses
+              AND (:productKeyword IS NULL OR EXISTS (
+                    SELECT 1 FROM OrderItem oi
+                    WHERE oi.order = o AND oi.productName LIKE CONCAT('%', :productKeyword, '%')))
+              AND (:sellerKeyword IS NULL OR (
+                    o.sellerCompanyName LIKE CONCAT('%', :sellerKeyword, '%')
+                    AND (o.orderType <> kr.remerge.stylehub.domain.order.enumtype.OrderType.CUSTOM
+                         OR o.isSample = false
+                         OR EXISTS (
+                            SELECT 1 FROM Contract c
+                            WHERE c.quote = o.quote
+                              AND c.status = kr.remerge.stylehub.domain.contract.enumtype.ContractStatus.COMPLETED
+                              AND c.version = (SELECT MAX(latest.version) FROM Contract latest WHERE latest.quote = o.quote)))))
+            """)
+    Page<Order> searchBuyerOrders(
+            Integer buyerId,
+            Collection<OrderStatus> statuses,
+            String productKeyword,
+            String sellerKeyword,
+            Pageable pageable
+    );
+
+    @Query("SELECT o.status AS status, COUNT(o) AS count FROM Order o WHERE o.buyer.userId = :buyerId GROUP BY o.status")
+    List<OrderStatusCount> countBuyerOrdersByStatus(Integer buyerId);
+
+    @Query("""
+            SELECT o FROM Order o
+            WHERE o.sellerCompany.companyId = :companyId
+              AND o.status IN :statuses
+              AND (:keyword IS NULL OR o.orderNo LIKE CONCAT('%', :keyword, '%') OR EXISTS (
+                    SELECT 1 FROM OrderItem oi
+                    WHERE oi.order = o AND oi.productName LIKE CONCAT('%', :keyword, '%')))
+            """)
+    Page<Order> searchSellerCompanyOrders(
+            Integer companyId,
+            Collection<OrderStatus> statuses,
+            String keyword,
+            Pageable pageable
+    );
+
+    // 직원은 자기에게 배정된 항목이 있는 주문만 본다
+    @Query("""
+            SELECT o FROM Order o
+            WHERE EXISTS (SELECT 1 FROM OrderItem mine WHERE mine.order = o AND mine.assignedUser.userId = :userId)
+              AND o.status IN :statuses
+              AND (:keyword IS NULL OR o.orderNo LIKE CONCAT('%', :keyword, '%') OR EXISTS (
+                    SELECT 1 FROM OrderItem oi
+                    WHERE oi.order = o AND oi.productName LIKE CONCAT('%', :keyword, '%')))
+            """)
+    Page<Order> searchAssignedOrders(
+            Integer userId,
+            Collection<OrderStatus> statuses,
+            String keyword,
+            Pageable pageable
+    );
+
+    @Query("SELECT o.status AS status, COUNT(o) AS count FROM Order o WHERE o.sellerCompany.companyId = :companyId GROUP BY o.status")
+    List<OrderStatusCount> countSellerCompanyOrdersByStatus(Integer companyId);
+
+    @Query("""
+            SELECT o.status AS status, COUNT(o) AS count FROM Order o
+            WHERE EXISTS (SELECT 1 FROM OrderItem mine WHERE mine.order = o AND mine.assignedUser.userId = :userId)
+            GROUP BY o.status
+            """)
+    List<OrderStatusCount> countAssignedOrdersByStatus(Integer userId);
+
+    List<Order> findBySellerCompany_CompanyIdAndStatusIn(Integer companyId, Collection<OrderStatus> statuses);
+
+    @Query("""
+            SELECT o FROM Order o
+            WHERE EXISTS (SELECT 1 FROM OrderItem mine WHERE mine.order = o AND mine.assignedUser.userId = :userId)
+              AND o.status IN :statuses
+            """)
+    List<Order> findAssignedOrdersByStatusIn(Integer userId, Collection<OrderStatus> statuses);
 
     Optional<Order> findByOrderIdAndBuyer_UserId(Integer orderId, Integer userId);
 
@@ -58,7 +140,6 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     List<Order> findByOrderIdInAndBuyer_UserId(List<Integer> orderIds, Integer userId);
 
-    List<Order> findBySellerCompany_CompanyIdOrderByCreatedAtDesc(Integer companyId);
 
     @Query("""
     select count(o) > 0
@@ -209,5 +290,17 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
         Integer getOrderId();
 
         LocalDate getDeliveryDate();
+    }
+
+    interface OrderStatusCount {
+        OrderStatus getStatus();
+
+        long getCount();
+
+        static Map<OrderStatus, Long> toMap(List<OrderStatusCount> counts) {
+            Map<OrderStatus, Long> byStatus = new EnumMap<>(OrderStatus.class);
+            counts.forEach(count -> byStatus.put(count.getStatus(), count.getCount()));
+            return byStatus;
+        }
     }
 }

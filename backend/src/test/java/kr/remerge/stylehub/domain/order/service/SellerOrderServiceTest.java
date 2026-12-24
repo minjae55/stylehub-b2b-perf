@@ -26,8 +26,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -113,19 +116,33 @@ class SellerOrderServiceTest {
     @Test
     void getSellerOrderList_대표인데_회사주문이없으면_빈목록() {
         given(userReader.getCompanyUser(USER_ID)).willReturn(president);
-        given(orderRepository.findBySellerCompany_CompanyIdOrderByCreatedAtDesc(1)).willReturn(List.of());
+        given(orderRepository.searchSellerCompanyOrders(eq(1), any(), any(), any())).willReturn(Page.empty());
 
-        assertThat(sellerOrderService.getSellerOrderList(USER_ID)).isEmpty();
+        assertThat(sellerOrderService.getSellerOrderList(USER_ID, List.of(), null, PageRequest.of(0, 20)).items()).isEmpty();
         verify(orderItemRepository, never()).findByOrder_OrderIdInOrderByOrderItemIdAsc(any());
     }
 
     @Test
     void getSellerOrderList_직원은_회사전체가아닌_배정된항목으로만_조회한다() {
         given(userReader.getCompanyUser(USER_ID)).willReturn(employee);
-        given(orderItemRepository.findByAssignedUser_UserIdOrderByOrder_CreatedAtDesc(USER_ID)).willReturn(List.of());
+        given(orderRepository.searchAssignedOrders(eq(USER_ID), any(), any(), any())).willReturn(Page.empty());
 
-        assertThat(sellerOrderService.getSellerOrderList(USER_ID)).isEmpty();
-        verify(orderRepository, never()).findBySellerCompany_CompanyIdOrderByCreatedAtDesc(anyInt());
+        assertThat(sellerOrderService.getSellerOrderList(USER_ID, List.of(), null, PageRequest.of(0, 20)).items()).isEmpty();
+        verify(orderRepository, never()).searchSellerCompanyOrders(anyInt(), any(), any(), any());
+    }
+
+    @Test
+    void getSellerOrderCounts_출고기한이_지난_출고대기주문을_지연으로_센다() {
+        given(userReader.getCompanyUser(USER_ID)).willReturn(president);
+        given(orderRepository.countSellerCompanyOrdersByStatus(1)).willReturn(List.of());
+        Order waiting = order(OrderStatus.CONFIRMED, OrderType.NORMAL, false);
+        given(orderRepository.findBySellerCompany_CompanyIdAndStatusIn(eq(1), any())).willReturn(List.of(waiting));
+        OrderLogRepository.OrderStatusChangedAt paidLongAgo = mock(OrderLogRepository.OrderStatusChangedAt.class);
+        given(paidLongAgo.getOrderId()).willReturn(ORDER_ID);
+        given(paidLongAgo.getChangedAt()).willReturn(LocalDateTime.now().minusDays(30));
+        given(orderLogRepository.findFirstChangedAt(List.of(ORDER_ID), OrderStatus.CONFIRMED)).willReturn(List.of(paidLongAgo));
+
+        assertThat(sellerOrderService.getSellerOrderCounts(USER_ID).overdue()).isEqualTo(1);
     }
 
     // ===== getSellerOrderDetail =====

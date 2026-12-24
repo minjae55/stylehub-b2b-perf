@@ -33,8 +33,14 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import kr.remerge.stylehub.global.metrics.OrderStepTimer;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import kr.remerge.stylehub.domain.order.dto.OrderPageResponse;
+import kr.remerge.stylehub.domain.order.dto.buyer.BuyerOrderCountsResponse;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -338,7 +344,7 @@ class BuyerOrderServiceTest {
         Order sourcingMain = listOrder(3, OrderType.CUSTOM, false, 70);
         givenOrders(normal, normalSample, sourcingMain);
 
-        List<BuyerOrderListResponse> result = buyerOrderService.geyBuyerOrderList(10);
+        List<BuyerOrderListResponse> result = listFirstPage();
 
         assertThat(result).extracting(BuyerOrderListResponse::sellerCompanyName)
                 .containsExactly("셀러회사", "셀러회사", "셀러회사");
@@ -353,15 +359,59 @@ class BuyerOrderServiceTest {
         given(contractRepository.findQuoteIdsWhoseLatestContractIs(List.of(70, 71), ContractStatus.COMPLETED))
                 .willReturn(Set.of(70));
 
-        List<BuyerOrderListResponse> result = buyerOrderService.geyBuyerOrderList(10);
+        List<BuyerOrderListResponse> result = listFirstPage();
 
         assertThat(result).extracting(BuyerOrderListResponse::sellerCompanyName)
                 .containsExactly("셀러회사", null);
         verify(contractRepository).findQuoteIdsWhoseLatestContractIs(any(), any());
     }
 
+    // ===== geyBuyerOrderList: 페이지 조회 =====
+
+    @Test
+    void geyBuyerOrderList_상태를_지정하지_않으면_모든_상태로_조회하고_페이지정보를_담는다() {
+        Pageable pageable = PageRequest.of(0, 20);
+        given(orderRepository.searchBuyerOrders(10, EnumSet.allOf(OrderStatus.class), null, null, pageable))
+                .willReturn(new PageImpl<>(List.of(), pageable, 45));
+
+        OrderPageResponse<BuyerOrderListResponse> result =
+                buyerOrderService.geyBuyerOrderList(10, List.of(), null, null, pageable);
+
+        assertThat(result.items()).isEmpty();
+        assertThat(result.totalElements()).isEqualTo(45);
+        assertThat(result.totalPages()).isEqualTo(3);
+        assertThat(result.hasNext()).isTrue();
+        verifyNoInteractions(orderItemRepository);
+    }
+
+    @Test
+    void getBuyerOrderCounts_상태별_건수와_합계를_돌려준다() {
+        List<OrderRepository.OrderStatusCount> counts = List.of(
+                statusCount(OrderStatus.PENDING, 3),
+                statusCount(OrderStatus.COMPLETED, 2)
+        );
+        given(orderRepository.countBuyerOrdersByStatus(10)).willReturn(counts);
+
+        BuyerOrderCountsResponse result = buyerOrderService.getBuyerOrderCounts(10);
+
+        assertThat(result.total()).isEqualTo(5);
+        assertThat(result.byStatus()).containsEntry(OrderStatus.PENDING, 3L).containsEntry(OrderStatus.COMPLETED, 2L);
+    }
+
+    private List<BuyerOrderListResponse> listFirstPage() {
+        return buyerOrderService.geyBuyerOrderList(10, List.of(), null, null, PageRequest.of(0, 20)).items();
+    }
+
+    private OrderRepository.OrderStatusCount statusCount(OrderStatus status, long count) {
+        OrderRepository.OrderStatusCount statusCount = mock(OrderRepository.OrderStatusCount.class);
+        given(statusCount.getStatus()).willReturn(status);
+        given(statusCount.getCount()).willReturn(count);
+        return statusCount;
+    }
+
     private void givenOrders(Order... orders) {
-        given(orderRepository.findByBuyer_UserIdOrderByCreatedAtDesc(10)).willReturn(List.of(orders));
+        given(orderRepository.searchBuyerOrders(eq(10), any(), any(), any(), any()))
+                .willReturn(new PageImpl<>(List.of(orders)));
         given(orderItemRepository.findByOrder_OrderIdInOrderByOrderItemIdAsc(any())).willReturn(List.of());
     }
 

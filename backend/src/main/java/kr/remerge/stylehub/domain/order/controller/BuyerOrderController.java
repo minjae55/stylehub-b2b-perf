@@ -4,6 +4,9 @@ import jakarta.validation.Valid;
 import kr.remerge.stylehub.domain.order.dto.OrderCancelRequest;
 import kr.remerge.stylehub.domain.order.dto.OrderCreateRequest;
 import kr.remerge.stylehub.domain.order.dto.OrderCreateResponse;
+import kr.remerge.stylehub.domain.order.dto.OrderPageResponse;
+import kr.remerge.stylehub.domain.order.dto.buyer.BuyerOrderCountsResponse;
+import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 import kr.remerge.stylehub.domain.order.dto.contract.ContractOrderCreateRequest;
 import kr.remerge.stylehub.domain.order.dto.contract.ContractOrderCreateResponse;
 import kr.remerge.stylehub.domain.order.dto.sample.SampleOrderCreateRequest;
@@ -41,14 +44,36 @@ public class BuyerOrderController {
     private final OrderStepTimer stepTimer;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<BuyerOrderListResponse>>> getOrderList(
-            @LoginUser AuthUser authUser
+    public ResponseEntity<ApiResponse<OrderPageResponse<BuyerOrderListResponse>>> getOrderList(
+            @LoginUser AuthUser authUser,
+            @RequestParam(required = false) List<OrderStatus> statuses,
+            @RequestParam(defaultValue = "product") String searchType,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) List<String> orderNos,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
+        if (orderNos != null && !orderNos.isEmpty()) {
+            List<BuyerOrderListResponse> orders = buyerOrderService.getBuyerOrdersByOrderNos(authUser.userId(), orderNos);
+            return ResponseEntity.ok(ApiResponse.success(
+                    new OrderPageResponse<>(orders, 0, orders.size(), orders.size(), 1, false)));
+        }
 
-        List<BuyerOrderListResponse> orders =
-                buyerOrderService.geyBuyerOrderList(authUser.userId());
+        String trimmed = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        OrderPageResponse<BuyerOrderListResponse> orders = buyerOrderService.geyBuyerOrderList(
+                authUser.userId(),
+                statuses == null ? List.of() : statuses,
+                "brand".equals(searchType) ? null : trimmed,
+                "brand".equals(searchType) ? trimmed : null,
+                OrderPaging.latestFirst(page, size)
+        );
 
         return ResponseEntity.ok(ApiResponse.success(orders));
+    }
+
+    @GetMapping("/counts")
+    public ResponseEntity<ApiResponse<BuyerOrderCountsResponse>> getOrderCounts(@LoginUser AuthUser authUser) {
+        return ResponseEntity.ok(ApiResponse.success(buyerOrderService.getBuyerOrderCounts(authUser.userId())));
     }
 
     @GetMapping("/{orderId}")

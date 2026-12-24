@@ -66,6 +66,28 @@ type SellerOrderListResponse = {
   overdue: boolean;
 };
 
+type OrderPageResponse<T> = {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+type SellerOrderCountsResponse = {
+  total: number;
+  byStatus: Partial<Record<SellerOrderStatus, number>>;
+  overdue: number;
+};
+
+const PAGE_SIZE = 20;
+
+const FILTER_STATUSES: Record<string, SellerOrderStatus[]> = {
+  ALL: [],
+  SHIPMENT_PENDING: ["CONFIRMED", "PREPARING"],
+};
+
 const initialOrders: SellerOrder[] = [
   {
     orderId: 100,
@@ -285,6 +307,10 @@ export function SellerOrders() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [serverCounts, setServerCounts] = useState<SellerOrderCountsResponse | null>(null);
 
   const isPresident = user?.role === "PRESIDENT" || user?.role === "ADMIN";
   const isDemo = searchParams.get("demo") === "seller-orders";
@@ -296,22 +322,48 @@ export function SellerOrders() {
     : "ALL";
 
   useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [activeStatus, debouncedQuery]);
+
+  useEffect(() => {
+    if (isDemo) return;
+    api.get<SellerOrderCountsResponse>("/seller/orders/counts")
+      .then(setServerCounts)
+      .catch((error) => console.error("셀러 주문 건수 조회 실패", error));
+  }, [isDemo, isPresident]);
+
+  useEffect(() => {
     if (isDemo) {
       setOrders(initialOrders);
       setIsLoading(false);
       return;
     }
 
+    let cancelled = false;
     const loadSellerOrders = async () => {
       try {
         setIsLoading(true);
         setLoadError("");
 
-        const response =
-          await api.get<SellerOrderListResponse[]>("/seller/orders");
+        const statuses = FILTER_STATUSES[activeStatus] ?? [activeStatus];
+        const response = await api.get<OrderPageResponse<SellerOrderListResponse>>("/seller/orders", {
+          params: {
+            statuses: statuses.join(",") || undefined,
+            keyword: debouncedQuery.trim() || undefined,
+            page,
+            size: PAGE_SIZE,
+          },
+        });
+        if (cancelled) return;
+        setTotalPages(response.totalPages);
 
         setOrders(
-          response.map((order) => ({
+          response.items.map((order) => ({
             orderId: order.orderId,
             orderNo: order.orderNo,
             buyerReference: "판매 주문",
@@ -338,15 +390,19 @@ export function SellerOrders() {
           }))
         );
       } catch (error) {
+        if (cancelled) return;
         console.error("셀러 주문 목록 조회 실패", error);
         setLoadError("주문 목록을 불러오지 못했습니다.");
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
     void loadSellerOrders();
-  }, [isDemo, isPresident]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isDemo, isPresident, activeStatus, debouncedQuery, page]);
 
   const visibleOrders = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -368,7 +424,13 @@ export function SellerOrders() {
 
   const scopeOrders = orders;
 
-  const counts = {
+  const counts = serverCounts && !isDemo ? {
+    pending: serverCounts.byStatus.PENDING ?? 0,
+    confirmed: serverCounts.byStatus.CONFIRMED ?? 0,
+    preparing: serverCounts.byStatus.PREPARING ?? 0,
+    shipped: serverCounts.byStatus.SHIPPED ?? 0,
+    overdue: serverCounts.overdue,
+  } : {
     pending: scopeOrders.filter((order) => order.status === "PENDING").length,
     confirmed: scopeOrders.filter((order) => order.status === "CONFIRMED").length,
     preparing: scopeOrders.filter((order) => order.status === "PREPARING").length,
@@ -653,6 +715,10 @@ export function SellerOrders() {
             </table>
           </div>
 
+          {!isDemo && totalPages > 1 && (
+            <PageNumbers page={page} totalPages={totalPages} onChange={setPage} />
+          )}
+
           {!isLoading && !loadError && visibleOrders.length === 0 && (
             <div className="flex min-h-64 flex-col items-center justify-center px-6 py-12 text-center">
               <Clock3 size={36} className="text-slate-300" />
@@ -667,5 +733,45 @@ export function SellerOrders() {
         </section>
       </main>
     </div>
+  );
+}
+
+function PageNumbers({
+  page,
+  totalPages,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+}) {
+  const start = Math.max(0, Math.min(page - 2, totalPages - 5));
+  const pages = Array.from({ length: Math.min(5, totalPages) }, (_, index) => start + index);
+  const buttonClass =
+    "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40";
+
+  return (
+    <nav aria-label="주문 목록 페이지" className="flex items-center justify-center gap-1.5 border-t border-slate-100 px-4 py-4">
+      <button type="button" onClick={() => onChange(page - 1)} disabled={page === 0} className={`${buttonClass} border-slate-200 bg-white text-slate-600 hover:border-blue-300`}>
+        이전
+      </button>
+      {pages.map((number) => (
+        <button
+          key={number}
+          type="button"
+          onClick={() => onChange(number)}
+          aria-current={number === page ? "page" : undefined}
+          className={`${buttonClass} ${number === page ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"}`}
+        >
+          {number + 1}
+        </button>
+      ))}
+      <button type="button" onClick={() => onChange(page + 1)} disabled={page >= totalPages - 1} className={`${buttonClass} border-slate-200 bg-white text-slate-600 hover:border-blue-300`}>
+        다음
+      </button>
+      <span className="ml-2 text-xs font-semibold text-slate-400">
+        {page + 1} / {totalPages.toLocaleString()}쪽
+      </span>
+    </nav>
   );
 }
