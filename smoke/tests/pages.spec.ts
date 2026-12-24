@@ -2,8 +2,8 @@ import {expect, test, type Page} from "@playwright/test";
 
 // 데모 빌드(VITE_DEMO_MODE=true) 로그인 화면의 데모 계정 버튼
 const LOGIN_BUTTONS = {
-  buyer: "구매자 로그인",
-  seller: "판매자 로그인",
+  buyer: "구매자로 둘러보기",
+  seller: "판매자로 둘러보기",
 };
 
 const PAGES = {
