@@ -111,6 +111,7 @@ type BuyerOrderOverviewResponse = {
   orderStatus: OrderStatus;
   logs: BuyerOrderLogResponse[];
   quoteId: number | null;
+  sampleRequested: boolean;
 };
 type StepKey =
   | "PENDING"
@@ -160,6 +161,7 @@ type Order = {
   stepTimestamps?: Partial<Record<StepKey, string>>;
   issueMemo?: string;
   quoteId?: number | null;
+  sampleRequested?: boolean;
 };
 
 const STEP_LABELS: Record<StepKey, string> = {
@@ -184,14 +186,13 @@ const SAMPLE_STEPS: StepKey[] = [
   "SAMPLE_SHIPPED",
   "SAMPLE_DELIVERED",
 ];
+const SAMPLE_STEP_KEYS: StepKey[] = ["SAMPLE_PREPARING", "SAMPLE_SHIPPED", "SAMPLE_DELIVERED"];
+// 소싱 주문은 샘플 확인과 계약이 끝난 뒤에 만들어지므로, 그 단계들을 결제보다 앞에 둔다.
 const SOURCING_STEPS: StepKey[] = [
+  ...SAMPLE_STEP_KEYS,
+  "CONTRACT_CONFIRMED",
   "PENDING",
   "CONFIRMED",
-  "SAMPLE_PREPARING",
-  "SAMPLE_SHIPPED",
-  "SAMPLE_DELIVERED",
-  "CONTRACT_SIGNING",
-  "CONTRACT_CONFIRMED",
   "PREPARING",
   "SHIPPED",
   "DELIVERED",
@@ -426,6 +427,7 @@ items: overview.items.map((item) => ({
     receiverAddressDetail: summary.receiverAddressDetail,
     stepTimestamps: buildStepTimestamps(order.type, overview.logs ?? []),
     quoteId: overview.quoteId,
+    sampleRequested: overview.sampleRequested,
   };
 }
 
@@ -540,6 +542,10 @@ function buildStepTimestamps(
 function buildTimeline(order: Order) {
   let sequence = getTimelineSequence(order.type);
 
+  if (order.type === "SOURCING" && !order.sampleRequested) {
+    sequence = sequence.filter((key) => !SAMPLE_STEP_KEYS.includes(key));
+  }
+
   if (order.status === "SAMPLE_RENEGOTIATING" && !sequence.includes("SAMPLE_RENEGOTIATING")) {
     const index = sequence.indexOf("SAMPLE_DELIVERED");
     sequence = [...sequence.slice(0, index + 1), "SAMPLE_RENEGOTIATING", ...sequence.slice(index + 1)];
@@ -549,7 +555,7 @@ function buildTimeline(order: Order) {
   // 이 주문이 존재한다는 것 자체가 샘플~계약 단계는 이미 끝났다는 뜻이다.
   const alwaysDone = new Set<StepKey>(
     order.type === "SOURCING"
-      ? ["SAMPLE_PREPARING", "SAMPLE_SHIPPED", "SAMPLE_DELIVERED", "CONTRACT_SIGNING", "CONTRACT_CONFIRMED"]
+      ? [...SAMPLE_STEP_KEYS, "CONTRACT_CONFIRMED"]
       : []
   );
 
@@ -557,12 +563,15 @@ function buildTimeline(order: Order) {
   const effectiveKey = resolveStepKeyForStatus(order.type, milestoneStatus);
   const reachedIndex = effectiveKey ? sequence.indexOf(effectiveKey) : -1;
 
-  return sequence.map((key, index) => ({
-    key,
-    label: STEP_LABELS[key],
-    done: alwaysDone.has(key) || index <= reachedIndex,
-    time: order.stepTimestamps?.[key] ?? "대기 중",
-  }));
+  return sequence.map((key, index) => {
+    const done = alwaysDone.has(key) || index <= reachedIndex;
+    return {
+      key,
+      label: STEP_LABELS[key],
+      done,
+      time: order.stepTimestamps?.[key] ?? (done ? "완료" : "대기 중"),
+    };
+  });
 }
 
 function getNextAction(order: Order) {
@@ -1718,7 +1727,7 @@ function OrderCard({
                       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${isCurrent ? "bg-blue-600 text-white ring-4 ring-blue-100" : step.done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
                         {step.done ? <CheckCircle size={14} /> : <Clock size={14} />}
                       </span>
-                      {index < timeline.length - 1 && <span className={`h-px flex-1 ${step.done ? "bg-emerald-300" : "bg-slate-200"}`} />}
+                      {index < timeline.length - 1 && <span className={`h-px flex-1 ${timeline[index + 1].done ? "bg-emerald-300" : "bg-slate-200"}`} />}
                     </div>
                     <p className={`mt-3 text-xs font-extrabold ${isCurrent ? "text-blue-700" : step.done ? "text-slate-800" : "text-slate-400"}`}>{step.label}{isCurrent && <span className="ml-1 text-[10px]">현재</span>}</p>
                     <p className="mt-1 text-[11px] text-slate-500">{formatTimelineDate(step.time)}</p>
