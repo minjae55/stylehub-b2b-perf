@@ -193,7 +193,8 @@ public enum ErrorCode {
     FILE_UPLOAD_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON_004", "파일 업로드 중 오류가 발생했습니다."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "COMMON_005", "요청한 주소를 찾을 수 없습니다."),
     DEMO_READ_ONLY(HttpStatus.FORBIDDEN, "COMMON_006", "데모에서는 계정·회사 정보를 바꿀 수 없어요."),
-    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "COMMON_007", "지원하지 않는 요청 방식입니다.");
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "COMMON_007", "지원하지 않는 요청 방식입니다."),
+    FILE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "COMMON_008", "잠시 후 다시 시도해 주세요.");
 
     private final HttpStatus httpStatus; // 400, 500 대신 HttpStatus 객체로 명확히 관리
     private final String code;           // 프론트엔드가 식별할 비즈니스 커스텀 에러 코드 (ex: COMPANY_002)
