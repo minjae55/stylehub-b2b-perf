@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import {toast} from "sonner";
 import {
   AlertCircle,
   Clock,
@@ -311,7 +312,7 @@ export function Disputes() {
       );
     } catch (error) {
       console.error("이의제기 처리 완료 실패", error);
-      alert("처리 완료에 실패했습니다.");
+      toast.error("처리 완료에 실패했습니다.");
     }
   };
 
@@ -339,7 +340,7 @@ export function Disputes() {
       setIsAdminModalOpen(false);
     } catch (error) {
       console.error("관리자 검토 요청 실패", error);
-      alert("관리자 검토 요청에 실패했습니다.");
+      toast.error("관리자 검토 요청에 실패했습니다.");
     }
   };
 

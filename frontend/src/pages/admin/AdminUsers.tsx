@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import {toast} from "sonner";
 import { Users, UserPlus, UserX } from 'lucide-react';
 
 interface User {
@@ -130,7 +131,7 @@ export const AdminUsers: React.FC = () => {
       );
     } catch (error) {
       console.error("유저 상태 갱신 실패:", error);
-      alert(error instanceof Error ? error.message : "상태를 변경하는 도중 오류가 발생했습니다.");
+      toast.error(error instanceof Error ? error.message : "상태를 변경하는 도중 오류가 발생했습니다.");
     }
   };
 

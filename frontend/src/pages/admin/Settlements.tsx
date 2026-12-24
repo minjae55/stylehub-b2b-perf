@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import {toast} from "sonner";
 import {
   DollarSign,
   TrendingUp,
@@ -91,10 +92,10 @@ export default function Settlements() {
     if (window.confirm('해당 건의 정산 지급을 승인하시겠습니까?')) {
       try {
         await settlementApi.updateSettlementStatus(settlement_id.toString(), '완료');
-        alert('정산 승인이 완료되었습니다.');
+        toast.success('정산 승인이 완료되었습니다.');
         loadSettlementData();
       } catch (error) {
-        alert('정산 승인 처리 중 오류가 발생했습니다.');
+        toast.error('정산 승인 처리 중 오류가 발생했습니다.');
       }
     }
   };
@@ -103,10 +104,10 @@ export default function Settlements() {
     if (window.confirm('포트원을 통해 결제 취소(환불)를 진행하시겠습니까?')) {
       try {
         await settlementApi.updateSettlementStatus(settlement_id.toString(), '환불완료');
-        alert('환불 처리가 완료되었습니다.');
+        toast.success('환불 처리가 완료되었습니다.');
         loadSettlementData();
       } catch (error) {
-        alert('환불 처리 중 오류가 발생했습니다.');
+        toast.error('환불 처리 중 오류가 발생했습니다.');
       }
     }
   };

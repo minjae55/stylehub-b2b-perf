@@ -1672,18 +1672,18 @@ function OrderActions({
               <LinkButton to={`/checkout?orderIds=${order.orderId}`} icon={<Clock size={13} />}>결제하러 가기</LinkButton>
             </>
           ) : (
-              <ActionButton tone="ghost" icon={<Clock size={13}/>} onClick={() => undefined}>결제 대기</ActionButton>
+              <StatusChip icon={<Clock size={13}/>}>결제 대기</StatusChip>
           )}
           <ActionButton tone="red" icon={<XCircle size={13} />} onClick={() => onCancel(order)}>주문 취소</ActionButton>
         </>
       )}
 
       {order.status === "CONFIRMED" && (
-        <ActionButton tone="ghost" icon={<CheckCircle size={13} />} onClick={() => undefined}>주문 확정</ActionButton>
+        <StatusChip icon={<CheckCircle size={13} />}>주문 확정</StatusChip>
       )}
 
       {order.status === "PREPARING" && (
-        <ActionButton tone="ghost" icon={<Package size={13} />} onClick={() => undefined}>출고 준비 중</ActionButton>
+        <StatusChip icon={<Package size={13} />}>출고 준비 중</StatusChip>
       )}
 
       {order.status === "SAMPLE_DELIVERED" && (
@@ -1696,7 +1696,7 @@ function OrderActions({
           {order.quoteId ? (
             <LinkButton to={`/buyer/quotes/${order.quoteId}`} icon={<PenLine size={13} />}>견적 확인하러 가기</LinkButton>
           ) : (
-            <ActionButton tone="ghost" icon={<PenLine size={13} />} onClick={() => undefined}>연결된 견적 없음</ActionButton>
+            <StatusChip icon={<PenLine size={13} />}>연결된 견적 없음</StatusChip>
           )}
         </>
       )}
@@ -1726,7 +1726,7 @@ function OrderActions({
       )}
 
       {(order.status === "SHIPPED" || order.status === "SAMPLE_SHIPPED") && !order.trackingNo && (
-        <ActionButton tone="ghost" icon={<Truck size={13} />} onClick={() => undefined}>배송 진행 중</ActionButton>
+        <StatusChip icon={<Truck size={13} />}>배송 진행 중</StatusChip>
       )}
 
       {/* SAMPLE_DELIVERED(샘플 도착)는 위쪽에 이미 전용 액션(거절/재협상/본생산 확정)이 있어
@@ -1743,7 +1743,7 @@ function OrderActions({
       )}
 
       {order.status === "REFUNDED" && (
-        <ActionButton tone="ghost" icon={<RotateCcw size={13} />} onClick={() => undefined}>환불 완료</ActionButton>
+        <StatusChip icon={<RotateCcw size={13} />}>환불 완료</StatusChip>
       )}
 
       <Link
@@ -1801,6 +1801,15 @@ function ActionButton({
       {icon}
       {children}
     </button>
+  );
+}
+
+function StatusChip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500">
+      {icon}
+      {children}
+    </span>
   );
 }
 

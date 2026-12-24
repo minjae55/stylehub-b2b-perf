@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import {toast} from "sonner";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import api from "@/api/axios";
@@ -548,7 +549,7 @@ export function Checkout() {
       (isSampleQuoteCheckout || isContractCheckout)
       && (!user?.name || !user.phone)
     ) {
-      alert("배송을 위한 이름과 연락처를 회원정보에서 확인해 주세요.");
+      toast.error("배송을 위한 이름과 연락처를 회원정보에서 확인해 주세요.");
       return;
     }
 
@@ -611,7 +612,7 @@ export function Checkout() {
       const realOrderNumber = orderNumbers[0];
 
       if (!realOrderNumber) {
-        alert("주문 번호를 발급받지 못했습니다.");
+        toast.error("주문 번호를 발급받지 못했습니다.");
         return;
       }
 
@@ -645,7 +646,7 @@ export function Checkout() {
 
     } catch (error) {
       console.error("주문 생성 또는 결제 요청 실패:", error);
-      alert("결제 처리 중 오류가 발생했습니다.");
+      toast.error("결제 처리 중 오류가 발생했습니다.");
     } finally {
       setIsPaymentLoading(false);
     }

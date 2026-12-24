@@ -1,4 +1,5 @@
 import {Navigate, Outlet, useMatches} from "react-router";
+import {toast} from "sonner";
 import {useAuthStore} from "@/store/useAuthStore";
 import {useEffect, useState} from "react";
 import {getMe} from "@/api/user/user.service";
@@ -143,7 +144,7 @@ export function ProtectedLayout() {
 
     if (isPageForAdminOnly) {
         if (user.role !== "ADMIN") {
-            alert("접근 권한이 없는 페이지입니다.");
+            toast.error("접근 권한이 없는 페이지입니다.", {id: "access-denied"});
             return <Navigate to="/" replace/>;
         }
         return <Outlet/>;
@@ -152,7 +153,7 @@ export function ProtectedLayout() {
 
     if (isPageForPresidentOnly) {
         if (user.role !== "PRESIDENT") {
-            alert("접근 권한이 없는 페이지입니다.");
+            toast.error("접근 권한이 없는 페이지입니다.", {id: "access-denied"});
             return <Navigate to="/" replace/>;
         }
         return <Outlet/>;
@@ -169,14 +170,14 @@ export function ProtectedLayout() {
     // Case A: 라우터에 배열 형태 권한 설정이 있을 때 (예: roles: ["SELLER", "BOTH"])
     if (requiredRoles) {
         if (!requiredRoles.includes(userBizRole)) {
-            alert("해당 기능에 대한 접근 권한이 없습니다.");
+            toast.error("해당 기능에 대한 접근 권한이 없습니다.", {id: "access-denied"});
             return <Navigate to="/" replace />;
         }
     }
     // Case B: 라우터에 단일 문자열 권한 설정이 있을 때 (예: role: "SELLER")
     else if (requiredRole) {
         if (userBizRole !== requiredRole) {
-            alert("해당 기능에 대한 접근 권한이 없습니다.");
+            toast.error("해당 기능에 대한 접근 권한이 없습니다.", {id: "access-denied"});
             return <Navigate to="/" replace />;
         }
     }

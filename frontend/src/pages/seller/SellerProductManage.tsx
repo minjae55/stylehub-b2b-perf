@@ -1,4 +1,5 @@
 import { productThumbnailUrl } from "@/utils/productImage";
+import {toast} from "sonner";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import api from "../../api/axios";
@@ -82,7 +83,7 @@ export function SellerProductManage() {
     } catch (err: any) {
       console.error(err);
       // axios 인터셉터가 error.message에 서버 메시지를 세팅해주므로 그대로 노출
-      alert(err?.message || "삭제 중 오류가 발생했습니다.");
+      toast.error(err?.message || "삭제 중 오류가 발생했습니다.");
     } finally {
       setDeletingId(null);
     }
@@ -102,7 +103,7 @@ export function SellerProductManage() {
       );
     } catch (err: any) {
       console.error(err);
-      alert(err?.message || "처리 중 오류가 발생했습니다.");
+      toast.error(err?.message || "처리 중 오류가 발생했습니다.");
     } finally {
       setTogglingId(null);
     }

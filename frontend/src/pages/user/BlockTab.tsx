@@ -46,14 +46,8 @@ export function BlockTab() {
         setTimeout(() => setToast(null), 2500);
     };
 
-    const handleUnblock = (id: number, name: string) => {
-        setUnblocking(id);
-        // TODO: DELETE /blocks/:companyId
-        setTimeout(() => {
-            setBlocked((prev) => prev.filter((b) => b.companyId !== id));
-            setUnblocking(null);
-            showToast(`${name} 차단을 해제했습니다.`);
-        }, 700);
+    const handleUnblock = (_id: number, _name: string) => {
+        showToast("차단 해제는 준비 중입니다.", "err");
     };
 
     const visible = blocked.filter((b) => {

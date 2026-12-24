@@ -1,4 +1,5 @@
 import { productThumbnailUrl } from "@/utils/productImage";
+import {toast} from "sonner";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import api from "@/api/axios";
@@ -329,7 +330,7 @@ export function Cart() {
           cartItem.cartItemId === id ? item : cartItem
         )
       );
-      window.alert("수량을 변경하지 못했습니다. 다시 시도해주세요.");
+      toast.error("수량을 변경하지 못했습니다. 다시 시도해주세요.");
     } finally {
       setUpdatingQuantityIds((prev) => {
         const next = new Set(prev);
@@ -383,7 +384,7 @@ export function Cart() {
         apiError.response?.status,
         JSON.stringify(apiError.response?.data),
       );
-      window.alert("장바구니 상품을 삭제하지 못했습니다. 다시 시도해주세요.");
+      toast.error("장바구니 상품을 삭제하지 못했습니다. 다시 시도해주세요.");
     }
   };
 
@@ -427,7 +428,7 @@ export function Cart() {
       );
       setTab("SAMPLE");
     } catch {
-      window.alert("샘플 상품을 장바구니에 담지 못했습니다. 다시 시도해주세요.");
+      toast.error("샘플 상품을 장바구니에 담지 못했습니다. 다시 시도해주세요.");
     } finally {
       setAddingSampleOptionId(null);
     }

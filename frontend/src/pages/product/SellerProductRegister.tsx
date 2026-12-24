@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
+import {toast} from "sonner";
 import { Link, useParams } from "react-router";
 import api from "../../api/axios";
 import {
@@ -622,7 +623,7 @@ export function SellerProductRegister() {
         }
       } catch (err) {
         console.error(err);
-        alert("상품 정보를 불러오지 못했습니다.");
+        toast.error("상품 정보를 불러오지 못했습니다.");
       } finally {
         setLoadingDetail(false);
       }
@@ -825,7 +826,7 @@ export function SellerProductRegister() {
         },
       }));
     } catch {
-      alert("인증서 업로드 중 오류가 발생했습니다.");
+      toast.error("인증서 업로드 중 오류가 발생했습니다.");
     }
     setCertModalTarget(null);
   };
@@ -833,7 +834,7 @@ export function SellerProductRegister() {
   const handleDetailPdfUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const file = files[0];
-    if (file.type !== "application/pdf") { alert("PDF 파일만 업로드 가능합니다."); return; }
+    if (file.type !== "application/pdf") { toast.error("PDF 파일만 업로드 가능합니다."); return; }
     setDetailPdfUploading(true);
     try {
       const formData = new FormData();
@@ -842,7 +843,7 @@ export function SellerProductRegister() {
       setDetailPdfUrl(res as string);
       setDetailPdfName(file.name);
     } catch {
-      alert("PDF 업로드 중 오류가 발생했습니다.");
+      toast.error("PDF 업로드 중 오류가 발생했습니다.");
     }
     setDetailPdfUploading(false);
   };
@@ -871,12 +872,12 @@ export function SellerProductRegister() {
 
   const handleRegisterSubmit = async () => {
     if (!form.productName || !form.mainCategory || !form.subCategory || !selectedCategoryId || !form.moq || !form.unitPrice || !form.mainMaterial || !form.description) {
-      alert("필수 입력 사항(*)을 모두 기재해 주세요.");
+      toast.error("필수 입력 사항(*)을 모두 기재해 주세요.");
       return;
     }
 
     if (combinations.length === 0) {
-      alert("옵션(예: 색상, 패턴 등) 라벨과 값을 최소 1개 이상 입력해 주세요.");
+      toast.error("옵션(예: 색상, 패턴 등) 라벨과 값을 최소 1개 이상 입력해 주세요.");
       return;
     }
 
@@ -885,7 +886,7 @@ export function SellerProductRegister() {
       return !input || input.stockQuantity.trim() === "" || isNaN(parseInt(input.stockQuantity, 10));
     });
     if (missingStock) {
-      alert("모든 옵션 조합의 재고 수량을 입력해 주세요.");
+      toast.error("모든 옵션 조합의 재고 수량을 입력해 주세요.");
       return;
     }
 
@@ -940,7 +941,7 @@ export function SellerProductRegister() {
       setSubmitted(true);
     } catch (error) {
       console.error("제품 등록/수정 실패:", error);
-      alert("처리 중 문제가 발생했습니다. 관리자에게 문의하세요.");
+      toast.error("처리 중 문제가 발생했습니다. 관리자에게 문의하세요.");
     }
   };
 

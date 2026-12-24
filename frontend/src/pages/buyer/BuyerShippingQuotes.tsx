@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {toast} from "sonner";
 import { useSearchParams, Link } from "react-router";
 import { Package, Truck, Zap, CheckCircle2, Clock, ArrowLeft, Weight, Ruler, MapPin, RefreshCw, XCircle } from "lucide-react";
 
@@ -109,7 +110,7 @@ export function BuyerShippingQuotes() {
 
   const handleConfirm = () => {
     if (!selectedId || !trackingNo) {
-      alert("운송장 번호를 입력해주세요");
+      toast.error("운송장 번호를 입력해주세요");
       return;
     }
 
@@ -118,15 +119,15 @@ export function BuyerShippingQuotes() {
         q.id === selectedId ? { ...q, status: "ACCEPTED" as const } : q
       )
     );
-    alert("배송이 확정되었습니다!");
+    toast.success("배송이 확정되었습니다!");
   };
 
   const handleReRequest = () => {
-    alert("셀러에게 재견적 요청이 발송되었습니다.");
+    toast.success("셀러에게 재견적 요청이 발송되었습니다.");
   };
 
   const handleReject = () => {
-    alert("견적서가 거절되었습니다.");
+    toast.success("견적서가 거절되었습니다.");
     setShowRejectConfirm(false);
   };
 
