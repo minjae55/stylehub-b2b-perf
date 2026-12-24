@@ -1,5 +1,6 @@
 import api from "../../api/axios";
 import { demoProductEditorial } from "./demoProductEditorial";
+import { takeProductDetail } from "../../api/product/productDetailPrefetch";
 import { useState, useEffect, useLayoutEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
@@ -197,9 +198,11 @@ export function ProductDetail() {
   const [allProducts, setAllProducts] = useState<{productId: number; mainImageUrl: string | null}[]>([]);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
 
+  // 관심 폴더 썸네일에만 쓰므로 폴더 창을 열 때 한 번만 불러온다
   useEffect(() => {
+    if (!folderModalOpen || allProducts.length > 0) return;
     api.get("/products").then(res => setAllProducts(res)).catch(() => {});
-  }, []);
+  }, [folderModalOpen, allProducts.length]);
 
   const favorites = [...new Set(folders.flatMap(f => f.productIds))];
   const productId = product?.productId ?? null;
@@ -222,7 +225,7 @@ export function ProductDetail() {
     setLoading(true);
     setLoadError(false);
     setPurchaseError(null);
-    api.get(`/products/${id}`)
+    takeProductDetail(id)
         .then(res => {
           if (cancelled) return;
           setProduct(res);
@@ -505,7 +508,7 @@ export function ProductDetail() {
           <div className="min-w-0">
             <div className="group relative mb-3 aspect-[4/5] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
               {mainImages.length > 0 ? (
-                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} width={800} height={1000} className="absolute inset-0 block h-full w-full object-cover" />
+                  <img src={mainImages[selectedImage]?.imageUrl} alt={product.productName} width={800} height={1000} fetchPriority="high" className="absolute inset-0 block h-full w-full object-cover" />
               ) : (
                   <div className="flex h-full w-full items-center justify-center text-sm text-slate-400">등록된 상품 이미지가 없습니다</div>
               )}
