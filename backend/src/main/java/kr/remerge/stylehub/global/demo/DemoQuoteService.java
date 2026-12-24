@@ -169,6 +169,6 @@ public class DemoQuoteService {
         quoteService.createQuote(seller.getUserId(), new QuoteCreateRequest(
                 request.getSourcingRequestId(), request.getBrandName(), request.getProductName(), null,
                 request.getMainMaterial(), leadTimeDays, null, 0L, validUntil, false,
-                "체험용 예시 견적입니다.", quoteItems));
+                "요청 사양 기준 견적입니다. 원단 수급에 따라 납기가 2~3일 달라질 수 있습니다.", quoteItems));
     }
 }
