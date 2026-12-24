@@ -6,6 +6,7 @@ import kr.remerge.stylehub.domain.order.checkout.dto.CheckoutValidationErrorResp
 import kr.remerge.stylehub.domain.order.checkout.exception.CheckoutValidationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -86,6 +87,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(ErrorCode.INVALID_INPUT.getHttpStatus())
                 .body(ApiResponse.fail(ErrorCode.INVALID_INPUT, fieldErrors));
+    }
+
+    // 본문이 비었거나 JSON 형식이 아니면 클라이언트 잘못이므로 400
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotReadable(HttpMessageNotReadableException e) {
+        log.warn("[NotReadable] {}", e.getMostSpecificCause().getMessage());
+
+        return ResponseEntity
+                .status(ErrorCode.INVALID_INPUT.getHttpStatus())
+                .body(ApiResponse.fail(ErrorCode.INVALID_INPUT));
     }
 
     // ───────────────────────────────────────────
