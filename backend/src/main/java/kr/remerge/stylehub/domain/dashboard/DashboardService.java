@@ -68,6 +68,19 @@ public class DashboardService {
         return userNameById;
     }
 
+    private Map<Integer, String> findCompanyNames(Collection<Integer> userIds) {
+        Map<Integer, String> companyNameByUserId = new HashMap<>();
+        if (userIds.isEmpty()) {
+            return companyNameByUserId;
+        }
+        userRepository.findAllById(userIds).forEach(user -> {
+            if (user.getCompany() != null) {
+                companyNameByUserId.put(user.getUserId(), user.getCompany().getName());
+            }
+        });
+        return companyNameByUserId;
+    }
+
     // =================================================================
     // ── BUYER DASHBOARD SERVICES (바이어 7개 비즈니스 로직) ──
     // =================================================================
@@ -285,15 +298,19 @@ public class DashboardService {
                         (o, n) -> n
                 ));
 
-        Map<Integer, String> sellerNameById = findUserNames(
-                negotiations.stream().map(Negotiation::getSellerId).collect(Collectors.toSet()));
+        Map<Integer, String> companyNameBySellerId = findCompanyNames(negotiations.stream()
+                .filter(n -> n.getQuote() == null)
+                .map(Negotiation::getSellerId)
+                .collect(Collectors.toSet()));
 
         // 5. 루프 돌며 DTO 조립 (변수가 final이므로 에러 없음!)
         List<BuyerNegotiationDashboardResponse> dtoList = negotiations.stream().map(n -> {
 
             String lastMessage = lastMessageMap.getOrDefault(n.getNegotiationId(), "진행 중인 협의 내용이 있습니다.");
-            String sellerName = sellerNameById.get(n.getSellerId());
-            String sellerCompanyName = sellerName != null ? "공급사 " + sellerName : "미지정 공급사";
+            String companyName = n.getQuote() != null
+                    ? n.getQuote().getCompanyName()
+                    : companyNameBySellerId.get(n.getSellerId());
+            String sellerCompanyName = companyName != null ? companyName : "미지정 공급사";
 
             int qty = 0;
             if (n.getQuote() != null) {
