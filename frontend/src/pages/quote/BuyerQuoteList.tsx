@@ -14,8 +14,11 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import api from "@/api/axios";
 import { quoteThemeStyle } from "./quoteTheme";
+
+const isDemoMode = import.meta.env.VITE_DEMO_MODE === "true";
 
 type QuoteStatus =
   | "SUBMITTED"
@@ -352,6 +355,19 @@ export default function BuyerQuoteList() {
 
     void loadQuotes();
   }, []);
+
+  const [exampleContractQuoteId, setExampleContractQuoteId] = useState<number | null>(null);
+
+  const receiveExampleContract = async (quoteId: number) => {
+    setExampleContractQuoteId(quoteId);
+    try {
+      const contractId = await api.post<number>(`/buyer/quotes/${quoteId}/demo-contract`);
+      navigate(`/buyer/contracts/${contractId}/sign`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "예시 계약서를 받지 못했어요. 다시 시도해 주세요.");
+      setExampleContractQuoteId(null);
+    }
+  };
 
   useEffect(() => {
     if (!revisionComparison) return;
@@ -1221,6 +1237,22 @@ export default function BuyerQuoteList() {
                                     >
                                       <FileText size={14} />
                                       계약서 확인 및 서명
+                                    </button>
+                                  )}
+                                  {isDemoMode &&
+                                    quote.status === "APPROVED" &&
+                                    quote.contractId === null && (
+                                    <button
+                                      type="button"
+                                      disabled={exampleContractQuoteId !== null}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        void receiveExampleContract(quote.quoteId);
+                                      }}
+                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-600 bg-blue-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+                                    >
+                                      {exampleContractQuoteId === quote.quoteId ? <LoaderCircle size={14} className="animate-spin" /> : <FileText size={14} />}
+                                      {exampleContractQuoteId === quote.quoteId ? "계약서 받는 중…" : "예시 계약서 받기"}
                                     </button>
                                   )}
                                   {!canRespond &&

@@ -55,7 +55,7 @@ public class DemoQuoteService {
     );
     private static final int MIN_QUOTES = 2;
 
-    private static final List<String> SELLER_EMAILS = Stream.concat(
+    static final List<String> SELLER_EMAILS = Stream.concat(
             Stream.of(DemoCatalog.DEMO_SELLER_EMAIL),
             DemoCatalog.BRANDS.stream().skip(1).map(brand -> "seller-" + brand.slug() + "@stylehub-demo.com")
     ).toList();
@@ -87,7 +87,7 @@ public class DemoQuoteService {
         return sourcingRequestService.getDetail(requestId, actor.companyId(), actor.userId(), actor.role());
     }
 
-    private void verifyBuyer(AuthUser actor, SourcingRequest request) {
+    static void verifyBuyer(AuthUser actor, SourcingRequest request) {
         boolean buyerRole = "BUYER".equals(actor.businessRole()) || "BOTH".equals(actor.businessRole());
         boolean owner = request.getBuyer().getUserId().equals(actor.userId());
         if (!buyerRole || !request.getBuyerCompanyId().equals(actor.companyId())
