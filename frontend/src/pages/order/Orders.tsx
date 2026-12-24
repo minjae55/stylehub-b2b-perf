@@ -58,6 +58,7 @@ type BuyerOrderListResponse = {
   createdAt: string;
   canceledAt: string | null;
   canceledReason: string | null;
+  sellerCompanyName: string | null;
   quoteId: number | null;
 };
 
@@ -358,7 +359,7 @@ function mapOrderResponse(order: BuyerOrderListResponse): Order {
     orderId: order.orderId,
     id: order.orderNo,
     date: formatOrderDate(order.createdAt),
-    supplier: "판매사 정보 확인 중",
+    supplier: order.sellerCompanyName ?? "판매사 확정 전",
     buyer: "내 주문",
     type,
     items: [
@@ -1529,7 +1530,7 @@ function OrderCard({
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.tone}`}>{status.icon}{status.label}</span>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-slate-500">{order.supplier}</p>
               <h2 className="mt-1 truncate text-base font-black text-slate-950">{getMainItemLabel(order)}</h2>
@@ -1538,11 +1539,8 @@ function OrderCard({
             <div className="sm:text-right">
               <p className="text-xs font-semibold text-slate-500">결제 금액</p>
               <p className="mt-0.5 whitespace-nowrap text-xl font-black text-slate-950">{formatPrice(getOrderTotal(order))}</p>
+              <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700">{expanded ? "상세 접기" : "상세 보기"}<span className={`transition ${expanded ? "rotate-180" : ""}`}>⌄</span></span>
             </div>
-          </div>
-
-          <div className="mt-4 flex justify-end">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700">{expanded ? "상세 접기" : "상세 보기"}<span className={`transition ${expanded ? "rotate-180" : ""}`}>⌄</span></span>
           </div>
         </div>
       </button>
