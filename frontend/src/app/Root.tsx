@@ -27,6 +27,7 @@ import api from "@/api/axios";
 import {productThumbnailUrl} from "@/utils/productImage";
 import {logout as apiLogout} from "@/api/auth/auth.service";
 import {useNotification} from "@/api/notification/useNotification";
+import {installProductLinkPrefetch} from "@/api/product/productDetailPrefetch";
 import {
     getNotifications,
     getUnreadCount,
@@ -176,6 +177,11 @@ export function Root() {
     };
 
     useNotification(!!user);  // 로그인 상태일 때만 SSE 연결
+
+    useEffect(() => {
+        if (!user) return;
+        return installProductLinkPrefetch();
+    }, [user]);
 
     // 마운트 시 알림 첫 페이지 + 안읽음 개수 조회
     useEffect(() => {

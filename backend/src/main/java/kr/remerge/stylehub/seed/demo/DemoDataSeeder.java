@@ -69,6 +69,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import kr.remerge.stylehub.global.notification.entity.Notification;
+import kr.remerge.stylehub.global.notification.enumtype.NotificationType;
+import kr.remerge.stylehub.global.notification.repository.NotificationRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -109,6 +112,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final OrderLogRepository orderLogRepository;
     private final ContractRepository contractRepository;
     private final ContractItemRepository contractItemRepository;
+    private final NotificationRepository notificationRepository;
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transactionTemplate;
     private final CartRepository cartRepository;
@@ -150,6 +154,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         createOrders(buyers, products, sellers.get(DEMO_SELLER_BRAND).company());
         createCart(buyers.get(0), products);
         createTrades(buyers.get(0), sellers, categories);
+        createNotifications(buyers, sellers);
 
         log.info("[DemoDataSeeder] 데모 데이터 생성 완료: 판매사 {}곳, 바이어 {}곳, 상품 {}개",
                 sellers.size(), buyers.size(), products.size());
@@ -687,6 +692,53 @@ public class DemoDataSeeder implements CommandLineRunner {
                 createContract(agreedQuote, demoQuote.quote().getSourcingRequest(), buyer, buyerSigned, contractSeq++);
             }
         }
+    }
+
+    record DemoNotice(NotificationType type, int hoursAgo, boolean read, String message) {
+    }
+
+    // 시드 거래(견적·협의·계약·주문)와 맞는 알림을 회사별로 넣어 대시보드 "최근 거래 소식"과 헤더 알림을 채운다
+    private void createNotifications(List<Buyer> buyers, Map<String, Seller> sellers) {
+        Map<Integer, List<DemoNotice>> byCompany = new LinkedHashMap<>();
+        byCompany.put(buyers.get(0).company().getCompanyId(), List.of(
+                new DemoNotice(NotificationType.ORDER_DELIVERED, 70, true, "주문하신 상품의 배송이 완료되었습니다."),
+                new DemoNotice(NotificationType.QUOTE_RECEIVED, 52, true, "오버핏 기모 맨투맨 견적이 새로 도착했습니다."),
+                new DemoNotice(NotificationType.QUOTE_RECEIVED, 46, true, "울 혼방 하프 코트 견적이 새로 도착했습니다."),
+                new DemoNotice(NotificationType.ORDER_SHIPPED, 30, true, "주문하신 상품이 발송되었습니다. 운송장 번호를 확인해 보세요."),
+                new DemoNotice(NotificationType.QUOTE_RECEIVED, 20, false, "레더 첼시 부츠 견적이 새로 도착했습니다."),
+                new DemoNotice(NotificationType.QUOTE_NEGOTIATING, 9, false, "미니 레더 크로스백 협의 요청에 공급사가 답변했습니다."),
+                new DemoNotice(NotificationType.CONTRACT_CREATED, 5, false, "세미 와이드 데님 팬츠 계약서가 도착했습니다. 서명해 주세요."),
+                new DemoNotice(NotificationType.ORDER_SHIPPED, 2, false, "주문하신 상품이 발송되었습니다. 운송장 번호를 확인해 보세요.")));
+        byCompany.put(sellers.get(DEMO_SELLER_BRAND).company().getCompanyId(), List.of(
+                new DemoNotice(NotificationType.ORDER_CONFIRMED, 60, true, "새 주문이 결제되어 확정되었습니다. 출고를 준비해 주세요."),
+                new DemoNotice(NotificationType.QUOTE_APPROVED, 40, true, "바이어가 세미 와이드 데님 팬츠 견적 조건에 합의했습니다."),
+                new DemoNotice(NotificationType.ORDER_CONFIRMED, 26, true, "새 주문이 결제되어 확정되었습니다. 출고를 준비해 주세요."),
+                new DemoNotice(NotificationType.SOURCING_ASSIGNED, 14, false, "린넨 블렌드 셔츠 자켓 소싱 요청이 배정되었습니다. 견적을 보내 보세요."),
+                new DemoNotice(NotificationType.QUOTE_NEGOTIATING, 6, false, "바이어가 울 혼방 하프 코트 견적에 협의를 요청했습니다."),
+                new DemoNotice(NotificationType.ORDER_CONFIRMED, 3, false, "새 주문이 결제되어 확정되었습니다. 출고를 준비해 주세요.")));
+        byCompany.put(sellers.get("PLAIN & CO").company().getCompanyId(), List.of(
+                new DemoNotice(NotificationType.QUOTE_APPROVED, 34, true, "바이어가 오버핏 기모 맨투맨 견적 조건에 합의했습니다."),
+                new DemoNotice(NotificationType.CONTRACT_SIGNED, 12, false, "바이어가 오버핏 기모 맨투맨 계약서에 서명했습니다.")));
+        byCompany.put(sellers.get("SOFT ARCHIVE").company().getCompanyId(), List.of(
+                new DemoNotice(NotificationType.QUOTE_NEGOTIATING, 8, false, "바이어가 레더 첼시 부츠 견적에 협의를 요청했습니다.")));
+        for (int i = 1; i < buyers.size(); i++) {
+            byCompany.put(buyers.get(i).company().getCompanyId(), List.of(
+                    new DemoNotice(NotificationType.ORDER_SHIPPED, 28 + i, true, "주문하신 상품이 발송되었습니다. 운송장 번호를 확인해 보세요."),
+                    new DemoNotice(NotificationType.ORDER_DELIVERED, 10 + i, false, "주문하신 상품의 배송이 완료되었습니다.")));
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        List<Notification> notifications = new ArrayList<>();
+        byCompany.forEach((companyId, notices) -> notices.forEach(notice -> notifications.add(Notification.builder()
+                .type(notice.type())
+                .message(notice.message())
+                .targetCompanyId(companyId)
+                .isRead(notice.read())
+                .createdAt(now.minusHours(notice.hoursAgo()))
+                .build())));
+        // 목록은 id 역순으로 보이므로 오래된 알림부터 저장한다
+        notifications.sort(Comparator.comparing(Notification::getCreatedAt));
+        notificationRepository.saveAll(notifications);
     }
 
     private void createContract(Quote quote, SourcingRequest request, Buyer buyer, boolean buyerSigned, int seq) {
