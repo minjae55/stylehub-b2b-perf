@@ -27,6 +27,7 @@ import api from "@/api/axios";
 import {productThumbnailUrl} from "@/utils/productImage";
 import {logout as apiLogout} from "@/api/auth/auth.service";
 import {useNotification} from "@/api/notification/useNotification";
+import toast from "react-hot-toast";
 import {installProductLinkPrefetch} from "@/api/product/productDetailPrefetch";
 import {
     getNotifications,
@@ -118,6 +119,8 @@ function getSearchCategories(products: SearchProduct[]): SearchCategory[] {
     return [...categories.values()];
 }
 
+const WELCOME_SHOWN_KEY = "welcome-shown";
+
 export function Root() {
     const [searchQuery, setSearchQuery] = useState("");
     const [searchProducts, setSearchProducts] = useState<SearchProduct[]>([]);
@@ -177,6 +180,16 @@ export function Root() {
     };
 
     useNotification(!!user);  // 로그인 상태일 때만 SSE 연결
+
+    // 데모 계정은 여러 방문자가 같이 쓰므로 서버 기록이 아니라 브라우저마다 처음 한 번만 보여 준다
+    useEffect(() => {
+        if (!user || localStorage.getItem(WELCOME_SHOWN_KEY)) return;
+        localStorage.setItem(WELCOME_SHOWN_KEY, "1");
+        const guide = user.businessRole === "SELLER"
+            ? "판매자 계정으로 둘러보는 중이에요. 소싱 요청에 견적을 보내 보세요."
+            : "구매자 계정으로 둘러보는 중이에요. 견적·협의·주문 흐름을 자유롭게 눌러 보세요.";
+        toast(<div><p className="font-semibold">StyleHub에 방문해 주셔서 감사합니다</p><p className="mt-0.5 text-xs text-slate-500">{guide}</p></div>, {icon: "👋", duration: 6000});
+    }, [user]);
 
     useEffect(() => {
         if (!user) return;

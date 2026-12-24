@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -126,13 +127,35 @@ public class DemoQuoteService {
             }
         }
 
+        List<Long> prices = offerPrices(unitPrice, sellers.size());
         for (int i = 0; i < sellers.size(); i++) {
             User seller = sellers.get(i);
-            Offer offer = OFFERS.get(i);
-            long price = Math.max(1L, unitPrice + unitPrice / 100 * offer.priceDeltaPercent());
             submit(request, seller, assignments.containsKey(seller.getCompany().getCompanyId()),
-                    items, price, offer.leadTimeDays(), validUntil);
+                    items, prices.get(i), OFFERS.get(i).leadTimeDays(), validUntil);
         }
+    }
+
+    // 정수 나눗셈(unitPrice / 100)은 100원 미만 단가에서 0이 되어 모든 견적이 같은 금액이 됐다.
+    // 비율을 곱해 반올림하고, 같은 금액이 나오면 할인 견적은 내리고 할증 견적은 올려 견적마다 다르게 한다.
+    static List<Long> offerPrices(long unitPrice, int count) {
+        Set<Long> used = new HashSet<>();
+        List<Long> prices = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int delta = OFFERS.get(i).priceDeltaPercent();
+            long price = Math.max(1L, Math.round(unitPrice * (100.0 + delta) / 100.0));
+            boolean down = delta < 0;
+            while (used.contains(price)) {
+                if (down && price > 1) {
+                    price--;
+                } else {
+                    down = false;
+                    price++;
+                }
+            }
+            used.add(price);
+            prices.add(price);
+        }
+        return prices;
     }
 
     private static Predicate<User> distinctCompany() {

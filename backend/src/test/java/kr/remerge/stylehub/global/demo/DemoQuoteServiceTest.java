@@ -137,6 +137,12 @@ class DemoQuoteServiceTest {
         verify(supplierRepository, never()).save(any(SourcingSupplier.class));
     }
 
+    @Test
+    void offerPrices_단가가_100원_미만이어도_견적마다_금액이_다르다() {
+        assertThat(DemoQuoteService.offerPrices(15L, 5)).containsExactly(15L, 17L, 14L, 16L, 13L);
+        assertThat(DemoQuoteService.offerPrices(1L, 5)).doesNotHaveDuplicates().allMatch(price -> price >= 1);
+    }
+
     private void givenRequest(SourcingStatus status) {
         SourcingRequest request = SourcingRequest.builder().sourcingRequestId(REQUEST_ID).buyerCompanyId(10)
                 .buyer(User.builder().userId(1).build()).status(status)
