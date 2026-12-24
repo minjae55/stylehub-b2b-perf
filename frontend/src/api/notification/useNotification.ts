@@ -36,10 +36,11 @@ const NOTIFICATION_ICONS: Record<string, string> = {
 // JWT 쿠키 기반 — userId 파라미터 불필요
 // withCredentials 옵션이 없는 EventSource는 쿠키를 안 보내서
 // 커스텀 fetch + ReadableStream 방식 대신 withCredentials 지원하는 방식 사용
-export function useNotification(b: boolean) {
+export function useNotification(enabled: boolean) {
   const esRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     const es = new EventSource(
         `${import.meta.env.VITE_API_URL ?? ""}/api/notifications/subscribe`,
         { withCredentials: true }  // JWT 쿠키 포함
@@ -70,5 +71,5 @@ export function useNotification(b: boolean) {
       es.close();
       esRef.current = null;
     };
-  }, []); // 마운트 시 1회만 — 로그인 상태는 쿠키가 보장
+  }, [enabled]);
 }

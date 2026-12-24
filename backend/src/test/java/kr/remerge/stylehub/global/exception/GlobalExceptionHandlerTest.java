@@ -66,6 +66,17 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_INPUT.getCode()));
     }
 
+    @Test
+    void 지원하지_않는_메서드는_405로_응답한다() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new EchoController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(get("/echo"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value(ErrorCode.METHOD_NOT_ALLOWED.getCode()));
+    }
+
     @RestController
     static class EchoController {
         record Body(String name) {}
