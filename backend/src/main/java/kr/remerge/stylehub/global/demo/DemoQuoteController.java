@@ -16,10 +16,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class DemoQuoteController {
 
     private final DemoQuoteService demoQuoteService;
+    private final DemoContractService demoContractService;
 
     @PostMapping("/api/sourcing/requests/{requestId}/demo-quotes")
     public ApiResponse<SourcingRequestDto.DetailResponse> createExamples(
             @LoginUser AuthUser actor, @PathVariable Integer requestId) {
         return ApiResponse.success(demoQuoteService.createExamples(actor, requestId));
+    }
+
+    @PostMapping("/api/buyer/quotes/{quoteId}/demo-contract")
+    public ApiResponse<Integer> createExampleContract(
+            @LoginUser AuthUser actor, @PathVariable Integer quoteId) {
+        return ApiResponse.success(demoContractService.createExample(actor, quoteId));
     }
 }

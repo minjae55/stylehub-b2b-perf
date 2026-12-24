@@ -45,8 +45,12 @@ import kr.remerge.stylehub.domain.quote.repository.QuoteRepository;
 import kr.remerge.stylehub.domain.quote.service.QuoteService;
 import kr.remerge.stylehub.domain.contract.entity.Contract;
 import kr.remerge.stylehub.domain.contract.entity.ContractItem;
+import kr.remerge.stylehub.domain.contract.entity.ContractSignature;
+import kr.remerge.stylehub.domain.contract.enumtype.SignerRole;
 import kr.remerge.stylehub.domain.contract.repository.ContractItemRepository;
 import kr.remerge.stylehub.domain.contract.repository.ContractRepository;
+import kr.remerge.stylehub.domain.contract.repository.ContractSignatureRepository;
+import kr.remerge.stylehub.domain.contract.support.ContractHashGenerator;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequestItem;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingSupplier;
@@ -112,6 +116,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final OrderLogRepository orderLogRepository;
     private final ContractRepository contractRepository;
     private final ContractItemRepository contractItemRepository;
+    private final ContractSignatureRepository contractSignatureRepository;
+    private final ContractHashGenerator contractHashGenerator;
     private final NotificationRepository notificationRepository;
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transactionTemplate;
@@ -766,11 +772,24 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .map(item -> new ContractItem(contract, null, null, quote.getProductName(),
                         item.getOptionSummary(), quote.getMaterial(), item.getQuantity(), item.getUnitPrice()))
                 .toList());
+        // 구매자 서명 때 계약 해시와 판매자 서명 기록을 확인하므로, 실제 서명과 같은 기록을 남긴다.
+        String hash = contractHashGenerator.generateHash(contract, contractItems);
+        contract.updateContractHash(hash);
+        contractRepository.save(contract);
+        contractSignatureRepository.save(signature(contract, quote.getSeller(), SignerRole.SELLER, hash));
+        if (buyerSigned) {
+            contractSignatureRepository.save(signature(contract, buyer.user(), SignerRole.BUYER, hash));
+        }
         request.trade();
         sourcingRequestRepository.save(request);
         if (buyerSigned) {
             createContractOrder(contract, contractItems, buyer, seq);
         }
+    }
+
+    private ContractSignature signature(Contract contract, User signer, SignerRole role, String hash) {
+        return new ContractSignature(contract, signer, role, signer.getName(), DemoSignatureImage.path(),
+                hash, "127.0.0.1", "StyleHub demo seed");
     }
 
     private void createContractOrder(Contract contract, List<ContractItem> contractItems, Buyer buyer, int seq) {
