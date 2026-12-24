@@ -165,9 +165,9 @@ public class ProductService {
     // [READ] 상품 단건 조회 (조회수 증가)
     @Transactional
     public ProductDto.DetailResponse getById(Integer productId) {
+        productRepository.increaseViewCount(productId);
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("상품을 찾을 수 없습니다."));
-        product.increaseViewCount();
         List<ProductCertification> certifications = productCertificationRepository.findByProduct_ProductId(productId);
         return ProductDto.DetailResponse.from(product, certifications);
     }
