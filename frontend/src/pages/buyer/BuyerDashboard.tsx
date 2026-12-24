@@ -3,18 +3,16 @@ import {Link, useNavigate} from "react-router";
 import {
   AlertCircle,
   ArrowRight,
-  Bell,
   Building2,
   CheckSquare,
   FileText,
   Layers,
   MessageSquare,
   Plus,
-  Search,
   Settings,
   ShoppingBag,
 } from "lucide-react";
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useState} from "react";
 import {buyerService} from "@/api/buyer/buyer.service";
 import type {
   BuyerDispute,
@@ -195,11 +193,6 @@ export function BuyerDashboard() {
     isLoading, error,
   } = useBuyerDashboardData();
 
-  // 💡 알림 종 모양 뱃지에 쓸 전체 건수 계산식도 totalCount 구조에 맞추어 보정
-  const totalCount = useMemo(
-      () => sourcingRequests.totalCount + quotes.totalCount + negotiations.totalCount + payments.totalCount + receipts.length + disputes.length,
-      [sourcingRequests, quotes, negotiations, payments, receipts, disputes],
-  );
 
   return (
       <div
@@ -250,10 +243,6 @@ export function BuyerDashboard() {
               </div>
             </div>
             <div className="flex shrink-0 flex-row flex-wrap items-center gap-2">
-                <Link to="/products" className="flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-xs font-bold text-slate-900 transition hover:bg-blue-50">
-                  <Search size={15} aria-hidden="true"/>
-                  도매 상품 찾기
-                </Link>
                 {businessRole === "BOTH" && (
                     <button
                         onClick={() => navigate("/seller")}
@@ -263,21 +252,6 @@ export function BuyerDashboard() {
                       판매관리로 전환
                     </button>
                 )}
-
-                <div className="relative">
-                  <button
-                      className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                      aria-label={`알림 ${totalCount}건`}
-                  >
-                    <Bell size={16}/>
-                  </button>
-                  {totalCount > 0 && (
-                      <span
-                          className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-black text-white">
-        {totalCount}
-      </span>
-                  )}
-                </div>
 
                 {jobRole === "PRESIDENT" && (
                     <Link

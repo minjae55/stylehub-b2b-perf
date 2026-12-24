@@ -1,5 +1,5 @@
 import {Link, useNavigate} from "react-router";
-import {AlertCircle, ArrowRight, Bell, Building2, FileText, Inbox, MessageSquare, Plus, Settings, ShoppingBag, Truck} from "lucide-react";
+import {AlertCircle, ArrowRight, Building2, FileText, Inbox, MessageSquare, Plus, Settings, ShoppingBag, Truck} from "lucide-react";
 import {useEffect, useState} from "react";
 import {sellerService} from "@/api/seller/seller.service";
 import type {
@@ -90,7 +90,6 @@ export function SellerDashboard() {
   const newRequestCount = sourcingRequests.filter(item => item.isNew).length;
   const unreadCount = negotiations.filter(item => item.hasNewMessage).length;
   const overdueDraftCount = quoteDrafts.filter(item => item.deadline && item.isOverdue).length;
-  const totalCount = sourcingRequests.length + quoteDrafts.length + negotiations.length + shipments.length + disputes.length;
   const menu = [
     {label: "소싱 요청", summary: `신규 요청 ${newRequestCount}건`, icon: Inbox, href: sourcingPath},
     {label: "견적 관리", summary: `작성 중 ${quoteDrafts.length}건`, icon: FileText, href: "/seller/quotes"},
@@ -177,16 +176,6 @@ export function SellerDashboard() {
                   <ShoppingBag size={13} aria-hidden="true"/> 구매관리로 전환
                 </button>
               )}
-              <div className="relative">
-                <button type="button" aria-label={`알림 ${totalCount}건`} className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-blue-50 hover:text-blue-700">
-                  <Bell size={16} aria-hidden="true"/>
-                </button>
-                {totalCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-black text-white">
-                    {totalCount}
-                  </span>
-                )}
-              </div>
               {user?.role === "PRESIDENT" && (
                 <Link to="/settings" className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:bg-blue-50 hover:text-blue-700">
                   <Settings size={14} aria-hidden="true"/> 회사 설정
