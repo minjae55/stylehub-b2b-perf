@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {toast} from "sonner";
 import {AlertCircle, CheckCircle, Eye, EyeOff, Link, ShieldCheck, Unlink} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {changePassword} from "@/api/user/user.service";
@@ -243,24 +244,10 @@ function PasswordSection() {
 // ── Social Section ────────────────────────────────────────────────────────────
 
 function SocialSection() {
-    const [accounts, setAccounts] = useState<SocialAccount[]>(INITIAL_SOCIALS);
-    const [loading, setLoading]   = useState<SocialProvider | null>(null);
+    const accounts = INITIAL_SOCIALS;
 
-    const handle = (provider: SocialProvider, isConnected: boolean) => {
-        setLoading(provider);
-        // TODO: redirect to OAuth / DELETE /social-accounts/:provider
-        setTimeout(() => {
-            setAccounts((prev) =>
-                prev.map((a) =>
-                    a.provider === provider
-                        ? isConnected
-                            ? { ...a, providerUid: null, connectedAt: null }
-                            : { ...a, providerUid: `${provider.toLowerCase()}_uid_demo`, connectedAt: new Date().toLocaleDateString("ko-KR").replace(/\. /g, ".").replace(/\.$/, "") }
-                        : a,
-                ),
-            );
-            setLoading(null);
-        }, 900);
+    const handle = (_provider: SocialProvider, _isConnected: boolean) => {
+        toast.info("소셜 계정 연동은 준비 중입니다.");
     };
 
     return (
@@ -275,7 +262,7 @@ function SocialSection() {
                 {accounts.map((acc) => {
                     const m           = PROVIDER_META[acc.provider];
                     const isConnected = acc.providerUid !== null;
-                    const isLoading   = loading === acc.provider;
+                    const isLoading   = false;
 
                     return (
                         <div

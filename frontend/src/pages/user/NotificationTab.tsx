@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Bell, ShoppingBag, MessageSquare, Tag, Shield, Mail, Smartphone } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -124,13 +125,7 @@ export function NotificationTab() {
     };
 
     const handleSave = () => {
-        setSaving(true);
-        // TODO: PUT /users/me/notification-settings
-        setTimeout(() => {
-            setSaving(false);
-            setSaved(true);
-            setTimeout(() => setSaved(false), 2500);
-        }, 800);
+        toast.info("알림 설정 저장은 준비 중입니다.");
     };
 
     return (

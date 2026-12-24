@@ -364,25 +364,10 @@ export function WithdrawPage() {
     const [detail, setDetail] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleWithdraw = async (password: string) => {
-        try {
-            setIsSubmitting(true);
-            // TODO: DELETE /api/users/me
-            // body: { password, reason, detail }
-            await new Promise((r) => setTimeout(r, 1200)); // mock
-
-            toast.success("탈퇴가 완료되었습니다.", {
-                description: "그동안 이용해 주셔서 감사합니다.",
-            });
-            clearUser();
-            navigate("/auth");
-        } catch (error: any) {
-            toast.error("탈퇴 실패", {
-                description: error.message || "탈퇴 처리 중 오류가 발생했습니다.",
-            });
-        } finally {
-            setIsSubmitting(false);
-        }
+    const handleWithdraw = async (_password: string) => {
+        toast.info("회원 탈퇴는 준비 중입니다.", {
+            description: "지금은 탈퇴가 처리되지 않습니다.",
+        });
     };
 
     if (!user) return null;

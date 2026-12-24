@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {toast} from "sonner";
 import {
     CreditCard,
     Plus,
@@ -322,7 +323,7 @@ export function BankAccountTab() {
 
     const handleVerify = (id: number) => {
         // TODO: POST /company/bank-accounts/:id/verify
-        alert(`1원 인증 요청 (id: ${id})`);
+        toast.info("1원 계좌 인증은 준비 중입니다.");
     };
 
     const handleAdd = (account: BankAccount) => {

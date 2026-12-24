@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import {toast} from "sonner";
 import { Link, useNavigate, useParams } from "react-router";
 import api from "@/api/axios";
 import { orderThemeStyle } from "./orderTheme";
@@ -740,7 +741,7 @@ export function OrderDetail() {
     );
 
     if (reorderableItems.length === 0) {
-      alert("다시 담을 수 있는 상품이 없습니다. 판매가 종료됐거나 옵션이 변경된 상품일 수 있습니다.");
+      toast.error("다시 담을 수 있는 상품이 없습니다. 판매가 종료됐거나 옵션이 변경된 상품일 수 있습니다.");
       return;
     }
 
@@ -776,14 +777,14 @@ export function OrderDetail() {
       const succeededCount = reorderableItems.length - failedCount;
       if (succeededCount > 0) {
         messages.push(`나머지 ${succeededCount}개 상품은 장바구니에 담겼습니다.`);
-        alert(messages.join(" "));
+        toast.warning(messages.join(" "));
         navigate("/cart");
       } else {
-        alert(messages.join(" "));
+        toast.error(messages.join(" "));
       }
     } catch (reorderError) {
       console.error("다시 주문하기 실패", reorderError);
-      alert("장바구니에 담는 중 오류가 발생했습니다.");
+      toast.error("장바구니에 담는 중 오류가 발생했습니다.");
     } finally {
       setIsReordering(false);
     }
@@ -817,7 +818,7 @@ export function OrderDetail() {
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (downloadError) {
       console.error("주문 내역서 다운로드 실패", downloadError);
-      alert("주문 내역서를 다운로드하지 못했습니다. 다시 시도해주세요.");
+      toast.error("주문 내역서를 다운로드하지 못했습니다. 다시 시도해주세요.");
     } finally {
       setIsDownloadingReceipt(false);
     }
