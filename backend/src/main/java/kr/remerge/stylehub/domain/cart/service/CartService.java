@@ -27,27 +27,28 @@ public class CartService {
     private final ProductOptionRepository productOptionRepository;
 
     @Transactional
-    public void addToCart(Integer userId, CartAddRequest request) {
+    public Integer addToCart(Integer userId, CartAddRequest request) {
         User user = findUser(userId);
         ProductOption productOption = findProductOption(request);
 
         validateSampleOption(productOption, request);
 
-        cartRepository.findByUserAndProductOptionAndCartType(
+        CartItem cartItem = cartRepository.findByUserAndProductOptionAndCartType(
                 user,
                 productOption,
                 request.cartType()
-        ).ifPresentOrElse(
-                cartItem -> cartItem.addQuantity(request.quantity()),
-                () -> cartRepository.save(
-                        new CartItem(
-                                user,
-                                productOption,
-                                request.quantity(),
-                                request.cartType()
-                        )
+        ).map(existing -> {
+            existing.addQuantity(request.quantity());
+            return existing;
+        }).orElseGet(() -> cartRepository.save(
+                new CartItem(
+                        user,
+                        productOption,
+                        request.quantity(),
+                        request.cartType()
                 )
-        );
+        ));
+        return cartItem.getCartItemId();
     }
 
     private void validateSampleOption(ProductOption option, CartAddRequest request) {
