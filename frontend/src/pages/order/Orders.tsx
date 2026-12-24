@@ -62,6 +62,20 @@ type BuyerOrderListResponse = {
   quoteId: number | null;
 };
 
+type OrderPageResponse<T> = {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+type BuyerOrderCountsResponse = {
+  total: number;
+  byStatus: Partial<Record<OrderStatus, number>>;
+};
+
 type BuyerOrderItemResponse = {
   orderItemId: number;
   productName: string;
@@ -417,10 +431,20 @@ items: overview.items.map((item) => ({
 
 const searchOptions = [
   { value: "product", label: "제품명" },
-  { value: "quantity", label: "수량" },
   { value: "brand", label: "브랜드" },
-  { value: "material", label: "소재" },
 ] as const;
+
+const PAGE_SIZE = 20;
+
+// matchesFilter와 같은 기준을 서버 주문 상태로 옮긴 것. 샘플 상태(SAMPLE_*)는 서버에서 일반 상태와 같은 값이다.
+const FILTER_STATUSES: Record<string, OrderStatus[]> = {
+  ALL: [],
+  PROGRESS: ["PENDING", "CONFIRMED", "PREPARING"],
+  SHIPPING: ["SHIPPED"],
+  DELIVERED: ["DELIVERED"],
+  DONE: ["COMPLETED"],
+  ISSUE: ["DISPUTE", "CANCELED", "REFUNDED"],
+};
 
 type SearchType = (typeof searchOptions)[number]["value"];
 
@@ -647,6 +671,11 @@ export function Orders({ role = "BUYER" }: { role?: "BUYER" | "SELLER" }) {
   };
   const [searchType, setSearchType] = useState<SearchType>("product");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [nextPage, setNextPage] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [counts, setCounts] = useState<BuyerOrderCountsResponse | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<Order | null>(null);
   const [disputeTarget, setDisputeTarget] = useState<Order | null>(null);
   const [disputeType, setDisputeType] = useState("PRODUCT_DEFECT");
@@ -703,6 +732,8 @@ const handleCancelOrder = async () => {
     );
 
     setActiveFilter("ISSUE");
+
+    void loadCounts();
     setCancelTarget(null);
     setCancelReason("");
   } catch (error) {
@@ -713,40 +744,87 @@ const handleCancelOrder = async () => {
   }
 };
 
-  useEffect(() => {
-    const loadOrders = async () => {
-      if (isOrderDemo) {
-        setOrders(exampleOrders);
-        setIsLoading(false);
-        return;
-      }
+  const loadCounts = async () => {
+    try {
+      setCounts(await api.get<BuyerOrderCountsResponse>("/buyer/orders/counts"));
+    } catch (error) {
+      console.error("주문 건수 조회 실패", error);
+    }
+  };
 
+  const fetchOrderPage = (page: number) =>
+    api.get<OrderPageResponse<BuyerOrderListResponse>>("/buyer/orders", {
+      params: {
+        statuses: FILTER_STATUSES[activeFilter]?.join(",") || undefined,
+        searchType,
+        keyword: debouncedSearch.trim() || undefined,
+        page,
+        size: PAGE_SIZE,
+      },
+    });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    if (isOrderDemo) {
+      setOrders(exampleOrders);
+      setIsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadFirstPage = async () => {
       try {
         setIsLoading(true);
         setLoadError(null);
-
-        const response = await api.get<BuyerOrderListResponse[]>("/buyer/orders");
-        const orderResponses = Array.isArray(response) ? response : [];
-        const nextOrders = orderResponses.map(mapOrderResponse);
-
-        if (!Array.isArray(response)) {
-          setLoadError("주문 목록 응답 형식이 올바르지 않습니다.");
-        }
-
-        setOrders(nextOrders);
+        const response = await fetchOrderPage(0);
+        if (cancelled) return;
+        setOrders(response.items.map(mapOrderResponse));
+        setHasNext(response.hasNext);
+        setNextPage(1);
         setExpandedId(null);
         setSelectedPaymentOrderIds([]);
       } catch (error) {
+        if (cancelled) return;
         console.error("주문 목록 조회 실패", error);
         setLoadError("주문 목록을 불러오지 못했습니다.");
         setOrders([]);
+        setHasNext(false);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
-    loadOrders();
-  }, [isOrderDemo]);
+    void loadFirstPage();
+    void loadCounts();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOrderDemo, activeFilter, searchType, debouncedSearch]);
+
+  const handleLoadMore = async () => {
+    if (isLoadingMore || !hasNext) return;
+    try {
+      setIsLoadingMore(true);
+      const response = await fetchOrderPage(nextPage);
+      const loaded = response.items.map(mapOrderResponse);
+      setOrders((previous) => [
+        ...previous,
+        ...loaded.filter((order) => !previous.some((existing) => existing.id === order.id)),
+      ]);
+      setHasNext(response.hasNext);
+      setNextPage((page) => page + 1);
+    } catch (error) {
+      console.error("주문 목록 추가 조회 실패", error);
+      setPageNotice({ type: "error", message: "주문을 더 불러오지 못했습니다." });
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   const handleToggleOrder = async (order: Order) => {
     const nextExpandedId = expandedId === order.id ? null : order.id;
@@ -820,20 +898,17 @@ const handleOpenDispute = async (order: Order) => {
   }
 };
 
+  // 서버가 탭·검색어로 거른 목록이지만, 취소·거래 확정처럼 화면에서 상태를 바꾼 주문이 탭에 남지 않게 한 번 더 거른다.
+  // 데모 데이터는 서버를 거치지 않으므로 검색어도 여기서 거른다.
   const filteredOrders = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+    const keyword = isOrderDemo ? search.trim().toLowerCase() : "";
     return orders.filter((order) => {
-      const filterMatched = matchesFilter(order, activeFilter);
-      const keywordMatched = !keyword || order.items.some((item) => {
-        if (searchType === "product") return item.name.toLowerCase().includes(keyword);
-        if (searchType === "quantity") return String(item.quantity).includes(keyword);
-        if (searchType === "brand") return order.supplier.toLowerCase().includes(keyword);
-        return item.material.toLowerCase().includes(keyword);
-      });
-
-      return filterMatched && keywordMatched;
+      const keywordMatched = !keyword || (searchType === "brand"
+        ? order.supplier.toLowerCase().includes(keyword)
+        : order.items.some((item) => item.name.toLowerCase().includes(keyword)));
+      return matchesFilter(order, activeFilter) && keywordMatched;
     });
-  }, [activeFilter, orders, search, searchType]);
+  }, [activeFilter, isOrderDemo, orders, search, searchType]);
   const payableOrders = filteredOrders.filter(
     (order): order is Order & { orderId: number } =>
       order.status === "PENDING" && order.orderId !== undefined && !order.isExample
@@ -872,24 +947,30 @@ const handleOpenDispute = async (order: Order) => {
   };
 
   const stats = useMemo(() => {
-    // matchesFilter와 동일한 기준으로 집계해야 탭 배지 숫자와 실제 탭 목록이 일치한다.
-    const inProgress = orders.filter((order) =>
-      ["PENDING", "CONFIRMED", "SAMPLE_PREPARING", "PREPARING"].includes(order.status)
-    ).length;
-    const shipping = orders.filter((order) => order.status === "SHIPPED" || order.status === "SAMPLE_SHIPPED").length;
-    const delivered = orders.filter((order) => order.status === "DELIVERED" || order.status === "SAMPLE_DELIVERED").length;
-    const done = orders.filter((order) => order.status === "COMPLETED").length;
-    const issues = orders.filter((order) => ["DISPUTE", "CANCELED", "REFUNDED"].includes(order.status)).length;
+    // 탭 숫자는 FILTER_STATUSES(=matchesFilter) 기준으로 합쳐야 실제 탭 목록과 일치한다.
+    const countOf = (filter: string) => {
+      if (isOrderDemo || !counts) {
+        return orders.filter((order) => matchesFilter(order, filter)).length;
+      }
+      if (filter === "ALL") return counts.total;
+      return FILTER_STATUSES[filter].reduce((sum, status) => sum + (counts.byStatus[status] ?? 0), 0);
+    };
+    const total = countOf("ALL");
+    const inProgress = countOf("PROGRESS");
+    const shipping = countOf("SHIPPING");
+    const delivered = countOf("DELIVERED");
+    const done = countOf("DONE");
+    const issues = countOf("ISSUE");
 
     return [
-      { filter: "ALL", label: "전체 주문", value: `${orders.length}건`, icon: <ReceiptText size={18} />, tone: "bg-blue-50 text-blue-700" },
+      { filter: "ALL", label: "전체 주문", value: `${total}건`, icon: <ReceiptText size={18} />, tone: "bg-blue-50 text-blue-700" },
       { filter: "PROGRESS", label: "진행 중", value: `${inProgress}건`, icon: <Truck size={18} />, tone: "bg-sky-50 text-sky-700" },
       { filter: "SHIPPING", label: "배송 중", value: `${shipping}건`, icon: <Package size={18} />, tone: "bg-amber-50 text-amber-700" },
       { filter: "DELIVERED", label: "배송 완료", value: `${delivered}건`, icon: <PackageCheck size={18} />, tone: "bg-emerald-50 text-emerald-700" },
       { filter: "DONE", label: "거래 완료", value: `${done}건`, icon: <CheckCircle size={18} />, tone: "bg-green-50 text-green-700" },
       { filter: "ISSUE", label: "이슈", value: `${issues}건`, icon: <AlertCircle size={18} />, tone: "bg-red-50 text-red-700" },
     ];
-  }, [orders]);
+  }, [counts, isOrderDemo, orders]);
 
   const handleConfirmTrade = async () => {
     if (!confirmTarget?.orderId || isConfirmingTrade) return;
@@ -909,6 +990,8 @@ const handleOpenDispute = async (order: Order) => {
       );
 
       setActiveFilter("DONE");
+
+      void loadCounts();
       setConfirmTarget(null);
       setPageNotice({
         type: "success",
@@ -993,6 +1076,8 @@ const handleOpenDispute = async (order: Order) => {
       );
 
       setActiveFilter("ISSUE");
+
+      void loadCounts();
       closeDisputeModal();
     } catch (error) {
       console.error("이의제기 접수 실패", error);
@@ -1156,9 +1241,10 @@ const handleOpenDispute = async (order: Order) => {
                 onChange={toggleAllPayableOrders}
                 className="h-4 w-4 accent-blue-600"
               />
-              결제 대기 주문 전체 선택
+              불러온 결제 대기 주문 전체 선택
               <span className="text-xs font-semibold text-slate-400">
                 {selectedPaymentOrderIds.length}/{payableOrders.length}건
+                {counts && !isOrderDemo && ` · 전체 결제 대기 ${(counts.byStatus.PENDING ?? 0).toLocaleString()}건`}
               </span>
             </label>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -1196,14 +1282,27 @@ const handleOpenDispute = async (order: Order) => {
           ))}
         </div>
 
+        {!isLoading && !isOrderDemo && hasNext && (
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-5 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700 disabled:cursor-wait disabled:text-slate-400"
+            >
+              {isLoadingMore ? "불러오는 중..." : "주문 더 보기"}
+            </button>
+          </div>
+        )}
+
         {!isLoading && !loadError && filteredOrders.length === 0 && (
           <div className="rounded-lg border border-dashed border-slate-300 bg-white py-16 text-center">
             <Package size={40} className="mx-auto mb-3 text-slate-300" />
             <p className="font-bold text-slate-700">
-              {orders.length === 0 ? "아직 주문 내역이 없습니다" : "조건에 맞는 주문이 없습니다"}
+              {stats[0].value === "0건" ? "아직 주문 내역이 없습니다" : "조건에 맞는 주문이 없습니다"}
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              {orders.length === 0
+              {stats[0].value === "0건"
                 ? "상품을 주문하면 이곳에서 진행 상태를 확인할 수 있습니다."
                 : "검색어를 바꾸거나 다른 상태 필터를 선택해 보세요."}
             </p>

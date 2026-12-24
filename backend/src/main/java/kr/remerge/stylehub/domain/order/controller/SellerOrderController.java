@@ -2,7 +2,10 @@ package kr.remerge.stylehub.domain.order.controller;
 
 
 import jakarta.validation.Valid;
+import kr.remerge.stylehub.domain.order.dto.OrderPageResponse;
 import kr.remerge.stylehub.domain.order.dto.seller.OrderShipmentRequest;
+import kr.remerge.stylehub.domain.order.dto.seller.SellerOrderCountsResponse;
+import kr.remerge.stylehub.domain.order.enumtype.OrderStatus;
 import kr.remerge.stylehub.domain.order.dto.seller.SellerOrderDetailResponse;
 import kr.remerge.stylehub.domain.order.dto.seller.SellerOrderListResponse;
 import kr.remerge.stylehub.domain.order.service.SellerOrderService;
@@ -23,13 +26,26 @@ public class SellerOrderController {
     private final SellerOrderService sellerOrderService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<SellerOrderListResponse>>> getOrderList(
-            @LoginUser AuthUser authUser
-            ) {
-
-        List<SellerOrderListResponse> orderList = sellerOrderService.getSellerOrderList(authUser.userId());
+    public ResponseEntity<ApiResponse<OrderPageResponse<SellerOrderListResponse>>> getOrderList(
+            @LoginUser AuthUser authUser,
+            @RequestParam(required = false) List<OrderStatus> statuses,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        OrderPageResponse<SellerOrderListResponse> orderList = sellerOrderService.getSellerOrderList(
+                authUser.userId(),
+                statuses == null ? List.of() : statuses,
+                keyword == null || keyword.isBlank() ? null : keyword.trim(),
+                OrderPaging.latestFirst(page, size)
+        );
 
         return ResponseEntity.ok(ApiResponse.success(orderList));
+    }
+
+    @GetMapping("/counts")
+    public ResponseEntity<ApiResponse<SellerOrderCountsResponse>> getOrderCounts(@LoginUser AuthUser authUser) {
+        return ResponseEntity.ok(ApiResponse.success(sellerOrderService.getSellerOrderCounts(authUser.userId())));
     }
 
     @GetMapping("/{orderId}")

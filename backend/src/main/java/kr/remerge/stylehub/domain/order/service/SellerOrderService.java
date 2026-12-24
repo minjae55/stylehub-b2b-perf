@@ -1,6 +1,7 @@
 package kr.remerge.stylehub.domain.order.service;
 
 import kr.remerge.stylehub.domain.deliveryTracker.DeliveryCarrier;
+import kr.remerge.stylehub.domain.order.dto.OrderPageResponse;
 import kr.remerge.stylehub.domain.order.dto.seller.*;
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.entity.OrderItem;
@@ -21,6 +22,8 @@ import kr.remerge.stylehub.domain.user.support.UserReader;
 import kr.remerge.stylehub.global.exception.BusinessException;
 import kr.remerge.stylehub.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +33,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,91 +54,82 @@ public class SellerOrderService {
     private final UserReader userReader;
     private final OrderStatusService orderStatusService;
 
-    public List<SellerOrderListResponse> getSellerOrderList(Integer userId) {
-
+    public OrderPageResponse<SellerOrderListResponse> getSellerOrderList(
+            Integer userId,
+            Collection<OrderStatus> statuses,
+            String keyword,
+            Pageable pageable
+    ) {
         User user = userReader.getCompanyUser(userId);
+        Collection<OrderStatus> statusFilter = statuses.isEmpty() ? EnumSet.allOf(OrderStatus.class) : statuses;
+        boolean president = user.getRole() == UserRole.PRESIDENT;
 
-        List<Order> orders;
-        Map<Integer, List<OrderItem>> itemsByOrderId;
-        Map<Integer, List<OrderItem>> allItemsByOrderId;
-
-        if (user.getRole() == UserRole.PRESIDENT) {
-            Integer companyId = user.getCompany().getCompanyId();
-
-            orders = orderRepository
-                    .findBySellerCompany_CompanyIdOrderByCreatedAtDesc(companyId);
-
-            if (orders.isEmpty()) {
-                return List.of();
-            }
-
-            List<Integer> orderIds = orders.stream()
-                    .map(Order::getOrderId)
-                    .toList();
-
-            itemsByOrderId = orderItemRepository
-                    .findByOrder_OrderIdInOrderByOrderItemIdAsc(orderIds)
-                    .stream()
-                    .collect(groupingBy(
-                            orderItem -> orderItem.getOrder().getOrderId()
-                    ));
-
-            allItemsByOrderId = itemsByOrderId;
-        } else {
-            List<OrderItem> assignedItems = orderItemRepository
-                    .findByAssignedUser_UserIdOrderByOrder_CreatedAtDesc(userId);
-
-                if (assignedItems.isEmpty()) {
-                    return List.of();
-            }
-
-            orders = assignedItems.stream()
-                    .map(OrderItem::getOrder)
-                    .distinct()
-                    .toList();
-
-            itemsByOrderId = assignedItems.stream()
-                    .collect(groupingBy(
-                            orderItem -> orderItem.getOrder().getOrderId()
-                    ));
-
-            List<Integer> orderIds = orders.stream()
-                    .map(Order::getOrderId)
-                    .toList();
-
-            allItemsByOrderId = orderItemRepository
-                    .findByOrder_OrderIdInOrderByOrderItemIdAsc(orderIds)
-                    .stream()
-                    .collect(groupingBy(
-                            orderItem -> orderItem.getOrder().getOrderId()
-                    ));
+        Page<Order> page = president
+                ? orderRepository.searchSellerCompanyOrders(user.getCompany().getCompanyId(), statusFilter, keyword, pageable)
+                : orderRepository.searchAssignedOrders(userId, statusFilter, keyword, pageable);
+        List<Order> orders = page.getContent();
+        if (orders.isEmpty()) {
+            return OrderPageResponse.of(page, List.of());
         }
+
+        List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
+        Map<Integer, List<OrderItem>> allItemsByOrderId = orderItemRepository
+                .findByOrder_OrderIdInOrderByOrderItemIdAsc(orderIds)
+                .stream()
+                .collect(groupingBy(orderItem -> orderItem.getOrder().getOrderId()));
+        Map<Integer, List<OrderItem>> itemsByOrderId = president
+                ? allItemsByOrderId
+                : orderItemRepository
+                        .findByOrder_OrderIdInAndAssignedUser_UserIdOrderByOrderItemIdAsc(orderIds, userId)
+                        .stream()
+                        .collect(groupingBy(orderItem -> orderItem.getOrder().getOrderId()));
 
         Map<Integer, LocalDate> shipDeadlines = findShipDeadlines(orders, user.getCompany().getAvgLeadTimeDays());
         LocalDate today = LocalDate.now();
 
-        return orders.stream()
+        List<SellerOrderListResponse> items = orders.stream()
                 .map(order -> {
                     LocalDate shipDeadline = shipDeadlines.get(order.getOrderId());
                     return SellerOrderListResponse.from(
                             order,
-                            itemsByOrderId.getOrDefault(
-                                    order.getOrderId(),
-                                    List.of()
-                            ),
-                            allItemsByOrderId.getOrDefault(
-                                    order.getOrderId(),
-                                    List.of()
-                            ),
+                            itemsByOrderId.getOrDefault(order.getOrderId(), List.of()),
+                            allItemsByOrderId.getOrDefault(order.getOrderId(), List.of()),
                             shipDeadline,
                             ShipDeadlines.isOverdue(order.getStatus(), shipDeadline, today)
                     );
                 })
                 .toList();
+        return OrderPageResponse.of(page, items);
+    }
 
+    // 지연 출고는 영업일로 계산하므로 출고 대기 주문만 읽어 Java에서 센다
+    public SellerOrderCountsResponse getSellerOrderCounts(Integer userId) {
+        User user = userReader.getCompanyUser(userId);
+        boolean president = user.getRole() == UserRole.PRESIDENT;
+        Integer companyId = user.getCompany().getCompanyId();
+
+        Map<OrderStatus, Long> byStatus = OrderRepository.OrderStatusCount.toMap(president
+                ? orderRepository.countSellerCompanyOrdersByStatus(companyId)
+                : orderRepository.countAssignedOrdersByStatus(userId));
+        long total = byStatus.values().stream().mapToLong(Long::longValue).sum();
+
+        List<OrderStatus> notShipped = List.of(OrderStatus.CONFIRMED, OrderStatus.PREPARING);
+        List<Order> waiting = president
+                ? orderRepository.findBySellerCompany_CompanyIdAndStatusIn(companyId, notShipped)
+                : orderRepository.findAssignedOrdersByStatusIn(userId, notShipped);
+        Map<Integer, LocalDate> deadlines = findShipDeadlines(waiting, user.getCompany().getAvgLeadTimeDays());
+        LocalDate today = LocalDate.now();
+        long overdue = waiting.stream()
+                .filter(order -> ShipDeadlines.isOverdue(order.getStatus(), deadlines.get(order.getOrderId()), today))
+                .count();
+
+        return new SellerOrderCountsResponse(total, byStatus, overdue);
     }
 
     private Map<Integer, LocalDate> findShipDeadlines(List<Order> orders, Integer shipLeadDays) {
+        if (orders.isEmpty()) {
+            return Map.of();
+        }
         List<Integer> orderIds = orders.stream().map(Order::getOrderId).toList();
 
         Map<Integer, LocalDateTime> paidAtByOrderId = orderLogRepository

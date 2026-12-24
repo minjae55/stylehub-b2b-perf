@@ -11,6 +11,7 @@ import kr.remerge.stylehub.domain.contract.enumtype.ContractStatus;
 import kr.remerge.stylehub.domain.contract.repository.ContractRepository;
 import kr.remerge.stylehub.domain.order.dto.OrderCreateRequest;
 import kr.remerge.stylehub.domain.order.dto.OrderCreateResponse;
+import kr.remerge.stylehub.domain.order.dto.OrderPageResponse;
 import kr.remerge.stylehub.domain.order.dto.buyer.*;
 import kr.remerge.stylehub.domain.order.entity.Order;
 import kr.remerge.stylehub.domain.order.entity.OrderItem;
@@ -33,12 +34,16 @@ import kr.remerge.stylehub.global.exception.BusinessException;
 import kr.remerge.stylehub.global.exception.ErrorCode;
 import kr.remerge.stylehub.global.metrics.OrderStepTimer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -308,8 +313,35 @@ public class BuyerOrderService {
         return "ORD-" + date + "-" + random;
     }
 
-    public List<BuyerOrderListResponse> geyBuyerOrderList(Integer userId) {
-        List<Order> orders = orderRepository.findByBuyer_UserIdOrderByCreatedAtDesc(userId);
+    public OrderPageResponse<BuyerOrderListResponse> geyBuyerOrderList(
+            Integer userId,
+            Collection<OrderStatus> statuses,
+            String productKeyword,
+            String sellerKeyword,
+            Pageable pageable
+    ) {
+        Page<Order> page = orderRepository.searchBuyerOrders(
+                userId,
+                statuses.isEmpty() ? EnumSet.allOf(OrderStatus.class) : statuses,
+                productKeyword,
+                sellerKeyword,
+                pageable
+        );
+        return OrderPageResponse.of(page, toListResponses(page.getContent()));
+    }
+
+    public List<BuyerOrderListResponse> getBuyerOrdersByOrderNos(Integer userId, List<String> orderNos) {
+        return toListResponses(orderRepository.findByOrderNoInAndBuyer_UserIdOrderByCreatedAtDesc(orderNos, userId));
+    }
+
+    public BuyerOrderCountsResponse getBuyerOrderCounts(Integer userId) {
+        Map<OrderStatus, Long> byStatus =
+                OrderRepository.OrderStatusCount.toMap(orderRepository.countBuyerOrdersByStatus(userId));
+        long total = byStatus.values().stream().mapToLong(Long::longValue).sum();
+        return new BuyerOrderCountsResponse(total, byStatus);
+    }
+
+    private List<BuyerOrderListResponse> toListResponses(List<Order> orders) {
         if (orders.isEmpty()) {
             return List.of();
         }
