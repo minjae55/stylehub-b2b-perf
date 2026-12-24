@@ -2,6 +2,7 @@ package kr.remerge.stylehub.domain.product.repository;
 
 import kr.remerge.stylehub.domain.product.entity.Product;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Pageable;
@@ -25,4 +26,9 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
     List<Product> findTop5ByViewCountSince(@Param("since") LocalDateTime since, Pageable pageable);
 
     List<Product> findTop18ByOrderByCreatedAtDesc();
+
+    // 조회수만 DB에서 1 올린다. 엔티티로 읽고 +1 하면 동시 조회 때 서로 덮어써 조회수가 빠진다
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Product p SET p.viewCount = COALESCE(p.viewCount, 0) + 1 WHERE p.productId = :productId")
+    int increaseViewCount(@Param("productId") Integer productId);
 }

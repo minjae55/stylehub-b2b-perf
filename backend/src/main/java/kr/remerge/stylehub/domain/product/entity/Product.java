@@ -129,10 +129,6 @@ public class Product extends BaseEntity {
         if (request.whiteLabel() != null) this.whiteLabel = request.whiteLabel();
     }
 
-    public void increaseViewCount() {
-        this.viewCount = (this.viewCount == null ? 0 : this.viewCount) + 1;
-    }
-
     // [추가] 판매 중지/재개 토글
     public void setActive(boolean active) {
         this.isActive = active;
