@@ -394,7 +394,8 @@ public class BuyerOrderService {
                 orderAmountSummaryResponse,
                 order.getStatus(),
                 orderLogResponseList,
-                order.getQuote() != null ? order.getQuote().getQuoteId() : null
+                order.getQuote() != null ? order.getQuote().getQuoteId() : null,
+                order.getQuote() != null && "Y".equals(order.getQuote().getSourcingRequest().getNeedSample())
         );
     }
 
