@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import api from "@/api/axios";
+import { formatTradePartner } from "@/pages/dashboard/DashboardOverview";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Ban, Check, CheckCircle, ChevronDown,
   FileText, FlaskConical, Loader2, MessageSquare, Sparkles, X, XCircle,
@@ -616,7 +617,7 @@ export function BuyerSourcingDetail() {
                         <QuoteRow
                             key={bid.sourcingSupplierId}
                             bid={bid}
-                            supplierName={bid.companyName ?? `공급사 ${allBids.indexOf(bid) + 1}`}
+                            supplierName={bid.companyName ?? formatTradePartner(`공급사 ${bid.sellerCompanyId}`) ?? "공급사"}
                             request={request}
                             isLowest={canCompare && bid.totalAmount === lowestAmount}
                             isFastest={canCompare && bid.leadTimeDays === shortestLeadTime}
