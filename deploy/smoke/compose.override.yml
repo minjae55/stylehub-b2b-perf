@@ -1,0 +1,9 @@
+# 배포 전 스모크 테스트용: 운영 compose(docker-compose.prod.yml)에 겹쳐 app-blue만 localhost:8080으로 연다
+# 실행: docker compose -f deploy/docker-compose.prod.yml -f deploy/smoke/compose.override.yml --env-file deploy/smoke/smoke.env --profile blue up -d app-blue
+services:
+  app-blue:
+    ports:
+      - "8080:8080"
+    environment:
+      FRONTEND_URL: http://localhost:8080
+      COOKIE_SECURE: "false"
