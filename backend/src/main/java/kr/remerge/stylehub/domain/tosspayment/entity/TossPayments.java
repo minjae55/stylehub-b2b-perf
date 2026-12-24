@@ -58,7 +58,8 @@ public class TossPayments {
     @CollectionTable(
             name = "toss_payment_orders",
             joinColumns = @JoinColumn(name = "payment_id"),
-            foreignKey = @ForeignKey(name = "fk_toss_payment_orders_payment")
+            foreignKey = @ForeignKey(name = "fk_toss_payment_orders_payment"),
+            indexes = @Index(name = "idx_toss_payment_orders_order_id", columnList = "order_id")
     )
     @Column(name = "order_id")
     @Builder.Default
