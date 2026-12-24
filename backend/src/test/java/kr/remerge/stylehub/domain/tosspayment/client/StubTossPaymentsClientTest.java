@@ -39,4 +39,31 @@ class StubTossPaymentsClientTest {
 
         assertThat(outcome.type()).isEqualTo(ConfirmOutcome.Type.REJECTED);
     }
+
+    @Test
+    void 무응답_비율보다_작은_난수면_무응답이다() {
+        ConfirmOutcome outcome = new StubTossPaymentsClient(0, ConfirmOutcome.Type.APPROVED, 0.3, -1, 0, 0, () -> 0.29)
+                .confirm(request);
+
+        assertThat(outcome.type()).isEqualTo(ConfirmOutcome.Type.UNKNOWN);
+    }
+
+    @Test
+    void 무응답_비율과_같거나_큰_난수면_승인이다() {
+        ConfirmOutcome outcome = new StubTossPaymentsClient(0, ConfirmOutcome.Type.APPROVED, 0.3, -1, 0, 0, () -> 0.3)
+                .confirm(request);
+
+        assertThat(outcome.type()).isEqualTo(ConfirmOutcome.Type.APPROVED);
+    }
+
+    @Test
+    void 장애_구간_안에서만_무응답이고_지나면_다시_승인한다() throws InterruptedException {
+        StubTossPaymentsClient stub = new StubTossPaymentsClient(0, ConfirmOutcome.Type.APPROVED, 0, 100, 200, 0, () -> 1.0);
+
+        assertThat(stub.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.APPROVED);
+        Thread.sleep(150);
+        assertThat(stub.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.UNKNOWN);
+        Thread.sleep(200);
+        assertThat(stub.confirm(request).type()).isEqualTo(ConfirmOutcome.Type.APPROVED);
+    }
 }
