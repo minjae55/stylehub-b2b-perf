@@ -31,7 +31,8 @@ public class PdfDocumentGenerator {
             try (Document document =
                          new Document(
                                  pdfDocument,
-                                 PageSize.A4
+                                 PageSize.A4,
+                                 false
                          )) {
 
                 document.setFont(
