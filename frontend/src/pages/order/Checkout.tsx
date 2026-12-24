@@ -213,6 +213,8 @@ export function Checkout() {
   const [checkoutInvalidItems, setCheckoutInvalidItems] = useState<CheckoutInvalidItem[]>([]);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | null>(null);
+  // 결제창을 닫고 다시 결제할 때 이미 만든 주문을 다시 쓴다 (장바구니 상품은 첫 주문으로 넘어갔다)
+  const [createdOrderNos, setCreatedOrderNos] = useState<string[] | null>(null);
   const [isAddressLoading, setIsAddressLoading] = useState(true);
   const [addressError, setAddressError] = useState("");
   const [addressForm, setAddressForm] = useState<AddressCreateRequest>(EMPTY_ADDRESS_FORM);
@@ -588,6 +590,8 @@ export function Checkout() {
         orderNumbers = [contractOrderResponse.orderNo];
       } else if (isOrderCheckout) {
         orderNumbers = existingOrderNumbers;
+      } else if (createdOrderNos) {
+        orderNumbers = createdOrderNos;
       } else {
         const orderResponse = await api.post<OrderCreateResponse>("/buyer/orders", {
           cartItemIds: checkoutState!.cartItemIds,
@@ -596,6 +600,7 @@ export function Checkout() {
         });
 
         orderNumbers = orderResponse.orderNos;
+        setCreatedOrderNos(orderResponse.orderNos);
       }
 
       if (orderNumbers.length > 0) {
@@ -729,7 +734,9 @@ export function Checkout() {
                       <button
                         type="button"
                         onClick={() => setShowAddressModal(true)}
-                        className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
+                        disabled={createdOrderNos !== null}
+                        title={createdOrderNos ? "이미 이 배송지로 주문이 만들어졌어요" : undefined}
+                        className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         변경
                       </button>
