@@ -527,6 +527,9 @@ export function BuyerSourcingDetail() {
   const canCompare = quotedBids.length > 1;
   const lowestAmount = Math.min(...quotedBids.map((bid) => bid.totalAmount ?? Infinity));
   const shortestLeadTime = Math.min(...quotedBids.map((bid) => bid.leadTimeDays ?? Infinity));
+  const bidRank = (bid: (typeof allBids)[number]) =>
+      !canCompare ? 2 : bid.totalAmount === lowestAmount ? 0 : bid.leadTimeDays === shortestLeadTime ? 1 : 2;
+  const sortedBids = [...visibleBids].sort((a, b) => bidRank(a) - bidRank(b));
 
   const requestConditions = [
     ["요청 수량", totalQty > 0 ? `${totalQty.toLocaleString("ko-KR")}개` : "수량 미등록"],
@@ -613,7 +616,7 @@ export function BuyerSourcingDetail() {
 
               {visibleBids.length > 0 && (
                   <ul className="space-y-1 px-3 py-2 sm:px-4">
-                    {visibleBids.map((bid) => (
+                    {sortedBids.map((bid) => (
                         <QuoteRow
                             key={bid.sourcingSupplierId}
                             bid={bid}
