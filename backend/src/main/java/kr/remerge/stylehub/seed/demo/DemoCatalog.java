@@ -35,23 +35,23 @@ public final class DemoCatalog {
 
     // 첫 번째 브랜드의 대표 계정이 데모 판매자 계정이 된다
     public static final List<BrandDef> BRANDS = List.of(
-            new BrandDef("ATELIER ROWEN", "(주)로웬아뜰리에", "rowen", "김로웬"),
-            new BrandDef("MONO DAILY", "모노데일리", "monodaily", "박모노"),
-            new BrandDef("HARU KNIT", "하루니트", "haruknit", "이하루"),
-            new BrandDef("NORD LAB", "(주)노드랩", "nordlab", "정노드"),
-            new BrandDef("LUMEN", "루멘스튜디오", "lumen", "최루멘"),
-            new BrandDef("SEOUL FORM", "서울폼", "seoulform", "한서울"),
-            new BrandDef("PLAIN & CO", "플레인앤코", "plainco", "윤플레인"),
-            new BrandDef("OBJECT 9", "오브젝트나인", "object9", "강오브"),
-            new BrandDef("SOFT ARCHIVE", "소프트아카이브", "softarchive", "조소프트"),
-            new BrandDef("MARE STUDIO", "마레스튜디오", "mare", "임마레")
+            new BrandDef("ATELIER ROWEN", "(주)로웬아뜰리에", "rowen", "김서연"),
+            new BrandDef("MONO DAILY", "모노데일리", "monodaily", "박도윤"),
+            new BrandDef("HARU KNIT", "하루니트", "haruknit", "이하린"),
+            new BrandDef("NORD LAB", "(주)노드랩", "nordlab", "정우진"),
+            new BrandDef("LUMEN", "루멘스튜디오", "lumen", "최예린"),
+            new BrandDef("SEOUL FORM", "서울폼", "seoulform", "한지호"),
+            new BrandDef("PLAIN & CO", "플레인앤코", "plainco", "윤서준"),
+            new BrandDef("OBJECT 9", "오브젝트나인", "object9", "강민서"),
+            new BrandDef("SOFT ARCHIVE", "소프트아카이브", "softarchive", "조은우"),
+            new BrandDef("MARE STUDIO", "마레스튜디오", "mare", "임수아")
     );
 
     // 첫 번째 바이어가 데모 구매자 계정이 된다
     public static final List<BuyerDef> BUYERS = List.of(
-            new BuyerDef("데모바이어상사", DEMO_BUYER_EMAIL, "데모구매자"),
-            new BuyerDef("로컬셀렉트", "buyer-localselect@stylehub-demo.com", "서셀렉"),
-            new BuyerDef("온더룩", "buyer-onthelook@stylehub-demo.com", "문온더")
+            new BuyerDef("(주)한결리테일", DEMO_BUYER_EMAIL, "한지수"),
+            new BuyerDef("로컬셀렉트", "buyer-localselect@stylehub-demo.com", "서지원"),
+            new BuyerDef("온더룩", "buyer-onthelook@stylehub-demo.com", "문태희")
     );
 
     private static final List<String> APPAREL_SIZES = List.of("S", "M", "L");

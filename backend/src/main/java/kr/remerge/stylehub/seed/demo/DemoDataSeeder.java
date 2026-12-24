@@ -48,11 +48,13 @@ import kr.remerge.stylehub.domain.contract.entity.ContractItem;
 import kr.remerge.stylehub.domain.contract.repository.ContractItemRepository;
 import kr.remerge.stylehub.domain.contract.repository.ContractRepository;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest;
+import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequestItem;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingSupplier;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingStatus;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingSupplierStatus;
 import kr.remerge.stylehub.domain.sourcing.repository.SourcingRequestRepository;
 import kr.remerge.stylehub.domain.sourcing.repository.SourcingSupplierRepository;
+import kr.remerge.stylehub.domain.sourcing.repository.SourcingRequestItemRepository;
 import kr.remerge.stylehub.domain.user.entity.User;
 import kr.remerge.stylehub.domain.user.enumtype.BusinessRole;
 import kr.remerge.stylehub.domain.user.enumtype.UserRole;
@@ -74,11 +76,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 @Slf4j
@@ -110,6 +114,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final CartRepository cartRepository;
     private final SourcingRequestRepository sourcingRequestRepository;
     private final SourcingSupplierRepository sourcingSupplierRepository;
+    private final SourcingRequestItemRepository sourcingRequestItemRepository;
     private final QuoteRepository quoteRepository;
     private final QuoteItemRepository quoteItemRepository;
     private final NegotiationRepository negotiationRepository;
@@ -204,6 +209,43 @@ public class DemoDataSeeder implements CommandLineRunner {
         return result;
     }
 
+    record Office(String zipcode, String address, String detail) {
+    }
+
+    // 판매사 10곳, 바이어 3곳 순서
+    static final List<Office> OFFICES = List.of(
+            new Office("04781", "서울특별시 성동구 성수이로 113", "4층"),
+            new Office("02581", "서울특별시 동대문구 왕산로 64", "2층"),
+            new Office("04563", "서울특별시 중구 마장로 22", "7층 712호"),
+            new Office("06028", "서울특별시 강남구 압구정로10길 31", "3층"),
+            new Office("04044", "서울특별시 마포구 와우산로 94", "5층"),
+            new Office("04799", "서울특별시 성동구 연무장길 41", "2층"),
+            new Office("13494", "경기도 성남시 분당구 판교역로 166", "B동 9층"),
+            new Office("04558", "서울특별시 중구 을지로 281", "11층 1104호"),
+            new Office("03997", "서울특별시 마포구 동교로 186", "3층"),
+            new Office("48058", "부산광역시 해운대구 센텀중앙로 79", "15층"),
+            new Office("06164", "서울특별시 강남구 테헤란로 521", "18층"),
+            new Office("03147", "서울특별시 종로구 인사동길 12", "4층"),
+            new Office("07326", "서울특별시 영등포구 여의대로 108", "26층")
+    );
+
+    // 실제 서비스(BuyerOrderService, QuoteService, ContractService, SourcingRequestService)와 같은 번호 형식
+    static String tradeNo(String prefix) {
+        return prefix + "-" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + randomCode(8);
+    }
+
+    static String sourcingNo() {
+        return "SR" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + randomCode(6);
+    }
+
+    private static String randomCode(int length) {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, length).toUpperCase();
+    }
+
+    static String phone(int seq) {
+        return String.format("010-%04d-%04d", 2847 + seq * 613 % 7000, 1093 + seq * 4271 % 8900);
+    }
+
     private Company saveCompany(String name, String representative, int seq, boolean seller) {
         return companyRepository.save(Company.builder()
                 .name(name)
@@ -215,7 +257,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .baseShippingFee(BASE_SHIPPING_FEE)
                 .freeShippingThreshold(FREE_SHIPPING_THRESHOLD)
                 .avgLeadTimeDays(seller ? 1 + seq % 3 : null)
-                .address("서울특별시 성동구 데모로 " + (10 + seq))
+                .address(OFFICES.get(seq).address())
                 .createdAt(LocalDateTime.now())
                 .build());
     }
@@ -224,9 +266,9 @@ public class DemoDataSeeder implements CommandLineRunner {
         return addressRepository.save(Address.builder()
                 .company(company)
                 .addressName("본사")
-                .zipcode("04790")
-                .address("서울특별시 성동구 데모로 " + (10 + seq))
-                .addressDetail((seq + 1) + "층")
+                .zipcode(OFFICES.get(seq).zipcode())
+                .address(OFFICES.get(seq).address())
+                .addressDetail(OFFICES.get(seq).detail())
                 .build());
     }
 
@@ -237,7 +279,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .email(email)
                 .password(password)
                 .name(name)
-                .phone(String.format("010-0000-%04d", seq))
+                .phone(phone(seq))
                 .role(UserRole.PRESIDENT)
                 .businessRole(businessRole)
                 .status(UserStatus.APPROVED)
@@ -341,7 +383,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         return ProductOption.builder()
                 .product(product)
                 .optionLabel(color + " / " + size)
-                .sku("DEMO-" + product.getProductId() + "-" + (optionIndex + 1))
+                .sku(String.format("P%06d-%02d", product.getProductId(), optionIndex + 1))
                 .stockQuantity(300 + (seed * 71 + optionIndex * 97) % 500)
                 .additionalPrice(0L)
                 .samplePrice(product.getUnitPrice())
@@ -404,7 +446,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         long shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD ? 0L : BASE_SHIPPING_FEE;
         LocalDateTime now = LocalDateTime.now();
         Order order = orderRepository.save(Order.builder()
-                .orderNo(String.format("DEMO-%04d", orderSeq))
+                .orderNo(tradeNo("ORD"))
                 .buyer(buyer.user())
                 .sellerCompany(sellerCompany)
                 .sellerCompanyName(sellerCompany.getName())
@@ -545,12 +587,10 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private void createTrades(Buyer buyer, Map<String, Seller> sellers, Map<String, Category> categories) {
         Seller demoSeller = sellers.get(DEMO_SELLER_BRAND);
-        int sourcingSeq = 1;
-        int quoteSeq = 1;
         List<DemoQuote> quotes = new ArrayList<>();
         for (Need need : NEEDS) {
             SourcingRequest request = sourcingRequestRepository.save(SourcingRequest.builder()
-                    .sourcingNo(String.format("DEMO-SRC-%03d", sourcingSeq++))
+                    .sourcingNo(sourcingNo())
                     .buyer(buyer.user())
                     .buyerCompanyId(buyer.company().getCompanyId())
                     .type("READY")
@@ -564,6 +604,11 @@ public class DemoDataSeeder implements CommandLineRunner {
                     .totalBudget(need.unitPrice() * need.quantity())
                     .categoryId(categories.get(need.category()).getCategoryId())
                     .detail(need.productName() + " " + need.quantity() + "장 기준으로 단가와 납기 견적을 받고 싶습니다.")
+                    .build());
+            sourcingRequestItemRepository.save(SourcingRequestItem.builder()
+                    .sourcingRequest(request)
+                    .optionSummary(QUOTE_OPTION_SUMMARY)
+                    .quantity(need.quantity())
                     .build());
 
             if (need.brands().isEmpty()) {
@@ -582,7 +627,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 int leadTimeDays = 7 + b * 3;
                 LocalDateTime now = LocalDateTime.now();
                 Quote quote = quoteRepository.save(Quote.builder()
-                        .quoteNo(String.format("DEMO-QT-%03d", quoteSeq++))
+                        .quoteNo(tradeNo("QT"))
                         .sourcingRequest(request)
                         .buyer(buyer.user())
                         .seller(seller.user())
@@ -651,7 +696,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         long contractAmount = items.stream().mapToLong(QuoteItem::getTotalPrice).sum() + quote.getShippingFee();
         Contract contract = Contract.createDraftFromQuote(
                 quote,
-                String.format("DEMO-CT-%03d", seq),
+                tradeNo("CTR"),
                 quote.getProductName() + " 생산 계약",
                 contractAmount,
                 LocalDate.now().plusDays(quote.getLeadTimeDays() + 14L),
@@ -679,7 +724,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private void createContractOrder(Contract contract, List<ContractItem> contractItems, Buyer buyer, int seq) {
         Company sellerCompany = contract.getCompany();
         Order order = orderRepository.save(Order.builder()
-                .orderNo(String.format("DEMO-C%03d", seq))
+                .orderNo(tradeNo("ORD"))
                 .buyer(buyer.user())
                 .sellerCompany(sellerCompany)
                 .contract(contract)
