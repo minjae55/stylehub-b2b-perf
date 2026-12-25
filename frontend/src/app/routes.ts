@@ -12,6 +12,8 @@ import {NotFound} from "./NotFound";
 export const router = createBrowserRouter([{
     Component: RouteRecoveryLayout,
     ErrorBoundary: RouteErrorBoundary,
+    // 주소로 바로 들어온 페이지의 코드를 불러오는 짧은 동안은 빈 화면을 둔다(React Router 경고 방지)
+    HydrateFallback: () => null,
     children: [
     ...(import.meta.env.DEV
         ? [
