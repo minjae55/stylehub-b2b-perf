@@ -149,6 +149,8 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        // 저장된 서명 기록은 이 파일 경로를 가리키므로, 데이터가 이미 있어도 새 컨테이너마다 파일을 만들어 둔다.
+        DemoSignatureImage.path();
         if (companyRepository.count() > 0) {
             log.info("[DemoDataSeeder] 이미 데이터가 있어 건너뜁니다.");
             return;
