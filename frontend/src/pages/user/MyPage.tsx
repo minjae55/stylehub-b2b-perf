@@ -1,11 +1,10 @@
 import {type JSX, useState} from "react";
-import {Ban, Bell, Building2, ChevronRight, Clock, MapPin, ShieldCheck, User} from "lucide-react";
+import {Bell, Building2, ChevronRight, Clock, MapPin, ShieldCheck, User} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {ProfileTab} from "./ProfileTab";
 import {SecurityTab} from "./SecurityTab";
 import {LoginHistoryTab} from "./LoginHistoryTab";
 import {NotificationTab} from "./NotificationTab";
-import {BlockTab} from "./BlockTab";
 import {AddressesTab} from "@/pages/company/AddressesTab";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -16,8 +15,7 @@ export type TabId =
     | "company"
     | "security"
     | "login-history"
-    | "notifications"
-    | "blocks";
+    | "notifications";
 
 interface NavGroup {
     label: string;
@@ -26,12 +24,6 @@ interface NavGroup {
 
 // ── Nav config ────────────────────────────────────────────────────────────────
 const NAV_GROUPS: NavGroup[] = [
-    {
-        label: "내 활동",
-        items: [
-            {id: "blocks", label: "숨긴 브랜드", icon: <Ban size={15}/>}, // 브랜드/업체 숨김
-        ],
-    },
     {
         label: "계정",
         items: [
@@ -169,7 +161,6 @@ export function MyPage() {
                     {activeTab === "security" && <SecurityTab/>}
                     {activeTab === "login-history" && <LoginHistoryTab/>}
                     {activeTab === "notifications" && <NotificationTab/>}
-                    {activeTab === "blocks" && <BlockTab/>}
                 </div>
             </div>
           </div>
