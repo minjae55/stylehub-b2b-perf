@@ -153,11 +153,12 @@ public class AuthController {
     // ───────────────────────────────────────────
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(
-            @LoginUser AuthUser user) {
+            @LoginUser AuthUser user,
+            @CookieValue(value = "refreshToken", required = false) String refreshToken) {
 
-        // 필수 반영: Redis에 저장된 리프레시 토큰도 함께 삭제
+        // 이 브라우저의 리프레시 토큰만 지운다. 같은 계정의 다른 로그인은 유지된다.
         if (user != null) {
-            authService.logout(user.userId());
+            authService.logout(user.userId(), refreshToken);
         }
 
         ResponseCookie deleteAccessToken = createCookie("accessToken", "", 0);

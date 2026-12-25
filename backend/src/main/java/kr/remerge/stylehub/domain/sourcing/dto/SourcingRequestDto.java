@@ -7,6 +7,10 @@ import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequestFile;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequestItem;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingSupplier;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingStatus;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -23,13 +27,16 @@ public class SourcingRequestDto {
     @NoArgsConstructor
     public static class CreateRequest {
         private Integer buyerId;            // TODO: 인증 붙으면 SecurityContext에서 추출
-        private List<ItemRequest> items;
+        @NotEmpty
+        private List<@Valid ItemRequest> items;
     }
 
     @Getter
     @NoArgsConstructor
     public static class ItemRequest {
         private String type;                // "READY" | "CUSTOM"
+        @NotBlank
+        @Size(min = 2, max = 100, message = "상품명은 2자 이상 100자 이하로 입력해 주세요.")
         private String productName;
         private String brandName;
         private Integer categoryId;
