@@ -428,4 +428,43 @@ class BuyerOrderServiceTest {
         }
         return order;
     }
+
+    // ===== getOrderOverview =====
+
+    @Test
+    void getOrderOverview_샘플을요청했지만_샘플주문없이계약했으면_샘플주문없음으로알려준다() {
+        sourcingOrderWithSampleRequested();
+        given(orderRepository.existsByQuote_QuoteIdAndBuyer_UserIdAndIsSampleTrue(22, 1)).willReturn(false);
+
+        var response = buyerOrderService.getOrderOverview(1, 18);
+
+        assertThat(response.sampleRequested()).isTrue();
+        assertThat(response.sampleOrdered()).isFalse();
+    }
+
+    @Test
+    void getOrderOverview_샘플주문이있었으면_샘플주문있음으로알려준다() {
+        sourcingOrderWithSampleRequested();
+        given(orderRepository.existsByQuote_QuoteIdAndBuyer_UserIdAndIsSampleTrue(22, 1)).willReturn(true);
+
+        var response = buyerOrderService.getOrderOverview(1, 18);
+
+        assertThat(response.sampleOrdered()).isTrue();
+    }
+
+    private Order sourcingOrderWithSampleRequested() {
+        kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest request =
+                mock(kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest.class);
+        given(request.getNeedSample()).willReturn("Y");
+        Quote quote = mock(Quote.class);
+        given(quote.getQuoteId()).willReturn(22);
+        given(quote.getSourcingRequest()).willReturn(request);
+        Order order = mock(Order.class);
+        given(order.getOrderId()).willReturn(18);
+        given(order.getQuote()).willReturn(quote);
+        given(orderRepository.findByOrderIdAndBuyer_UserId(18, 1)).willReturn(Optional.of(order));
+        given(orderItemRepository.findByOrder_OrderId(18)).willReturn(List.of());
+        given(orderLogRepository.findByOrder_OrderIdOrderByCreatedAtAsc(18)).willReturn(List.of());
+        return order;
+    }
 }

@@ -395,7 +395,10 @@ public class BuyerOrderService {
                 order.getStatus(),
                 orderLogResponseList,
                 order.getQuote() != null ? order.getQuote().getQuoteId() : null,
-                order.getQuote() != null && "Y".equals(order.getQuote().getSourcingRequest().getNeedSample())
+                order.getQuote() != null && "Y".equals(order.getQuote().getSourcingRequest().getNeedSample()),
+                // 샘플을 요청했어도 샘플 주문 없이 바로 계약한 경우가 있어, 실제 샘플 주문이 있었는지 따로 알려 준다.
+                order.getQuote() != null && orderRepository.existsByQuote_QuoteIdAndBuyer_UserIdAndIsSampleTrue(
+                        order.getQuote().getQuoteId(), userId)
         );
     }
 
