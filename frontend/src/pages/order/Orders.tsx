@@ -1112,7 +1112,7 @@ const handleOpenDispute = async (order: Order) => {
   const handleRenegotiate = async () => {
     if (
       !renegotiateTarget
-      || !renegotiateText.trim()
+      || renegotiateText.trim().length < 2
       || isSubmittingRenegotiate
     ) {
       return;
@@ -1364,7 +1364,7 @@ const handleOpenDispute = async (order: Order) => {
             </div>
             <div className="mt-5 flex gap-2">
               <ModalButton variant="ghost" disabled={isSubmittingRenegotiate} onClick={closeRenegotiateModal}>취소</ModalButton>
-              <ModalButton disabled={!renegotiateText.trim() || isSubmittingRenegotiate} onClick={handleRenegotiate}>
+              <ModalButton disabled={renegotiateText.trim().length < 2 || isSubmittingRenegotiate} onClick={handleRenegotiate}>
                 {isSubmittingRenegotiate ? "요청 중..." : "요청하기"}
               </ModalButton>
             </div>

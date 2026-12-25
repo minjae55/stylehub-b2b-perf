@@ -301,8 +301,8 @@ function validateQuoteForm(
   if (!requestId || !Number.isInteger(Number(requestId))) {
     errors.push("소싱 요청 정보가 올바르지 않습니다.");
   }
-  if (!form.productName.trim()) {
-    errors.push("상품명을 입력해주세요.");
+  if (form.productName.trim().length < 2) {
+    errors.push("상품명을 2자 이상 입력해 주세요.");
   }
   if (toNumber(form.leadTimeDays) < 1) {
     errors.push("예상 출고 소요일은 1일 이상이어야 합니다.");

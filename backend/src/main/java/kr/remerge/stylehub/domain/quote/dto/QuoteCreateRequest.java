@@ -15,7 +15,7 @@ public record QuoteCreateRequest(
         String brandName,
 
         @NotBlank(message = "상품명을 입력해주세요.")
-        @Size(max = 150, message = "상품명은 150자 이하로 입력해주세요.")
+        @Size(min = 2, max = 150, message = "상품명은 2자 이상 150자 이하로 입력해 주세요.")
         String productName,
 
         @Size(max = 100, message = "카테고리명은 100자 이하로 입력해주세요.")

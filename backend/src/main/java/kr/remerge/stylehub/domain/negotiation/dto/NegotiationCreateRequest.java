@@ -14,7 +14,7 @@ public record NegotiationCreateRequest(
         Integer contractId,
 
         @NotBlank
-        @Size(max = 2000, message = "요청 내용은 2000자 이하여야 합니다.")
+        @Size(min = 2, max = 2000, message = "요청 내용은 2자 이상 2,000자 이하로 입력해 주세요.")
         String content,
 
         @PositiveOrZero(message = "희망 단가는 0원 이상이어야 합니다.")

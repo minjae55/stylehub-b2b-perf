@@ -486,7 +486,7 @@ export function Negotiations() {
   };
 
   const handleSubmit = async () => {
-    if (!requestModalTarget || !buyerRequest.trim() || isSubmitting) return;
+    if (!requestModalTarget || buyerRequest.trim().length < 2 || isSubmitting) return;
 
     const targetId =
       requestModalTarget.negotiationType === "QUOTE"
@@ -1167,7 +1167,7 @@ export function Negotiations() {
               </button>
               <button
                 type="button"
-                disabled={!buyerRequest.trim() || isSubmitting}
+                disabled={buyerRequest.trim().length < 2 || isSubmitting}
                 onClick={() => void handleSubmit()}
                 className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-black text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
