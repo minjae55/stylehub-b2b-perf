@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 // JWT 토큰의 생성, 검증, 파싱을 담당하는 핵심 클래스
 @Component
@@ -45,6 +46,7 @@ public class JwtProvider {
         // 2. signWith(Key, 알고리즘) -> signWith(Key) 하나로 변경 (jjwt가 키 길이를 보고 최적의 알고리즘을 자동 세팅함)
         return Jwts.builder()
                 .subject(String.valueOf(userId))  // 토큰 주인 (userId)
+                .id(UUID.randomUUID().toString()) // 같은 초에 발급돼도 토큰이 겹치지 않게
                 .issuedAt(new Date())             // 발급 시각
                 .expiration(new Date(System.currentTimeMillis() + jwtProperties.getRefreshTokenExpiration())) // 만료 시각
                 .signWith(getSigningKey())        // 서명 (알고리즘 명시 없이 Key만 전달하는 것이 최신 표준)

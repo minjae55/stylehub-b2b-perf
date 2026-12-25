@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -67,6 +68,20 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void 필수_파라미터가_없거나_형식이_틀리면_400으로_응답한다() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new ParamController())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(get("/param"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_INPUT.getCode()));
+        mockMvc.perform(get("/param").param("type", "XYZ"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_INPUT.getCode()));
+    }
+
+    @Test
     void 지원하지_않는_메서드는_405로_응답한다() throws Exception {
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new EchoController())
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -92,6 +107,16 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/disconnect")
         void disconnect() throws AsyncRequestNotUsableException {
             throw new AsyncRequestNotUsableException("ServletOutputStream failed to flush: Broken pipe");
+        }
+    }
+
+    enum ParamType { READY, CUSTOM }
+
+    @RestController
+    static class ParamController {
+        @GetMapping("/param")
+        String param(@RequestParam ParamType type) {
+            return type.name();
         }
     }
 }

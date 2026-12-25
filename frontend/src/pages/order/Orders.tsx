@@ -112,6 +112,7 @@ type BuyerOrderOverviewResponse = {
   logs: BuyerOrderLogResponse[];
   quoteId: number | null;
   sampleRequested: boolean;
+  sampleOrdered: boolean;
 };
 type StepKey =
   | "PENDING"
@@ -162,6 +163,7 @@ type Order = {
   issueMemo?: string;
   quoteId?: number | null;
   sampleRequested?: boolean;
+  sampleOrdered?: boolean;
 };
 
 const STEP_LABELS: Record<StepKey, string> = {
@@ -428,6 +430,7 @@ items: overview.items.map((item) => ({
     stepTimestamps: buildStepTimestamps(order.type, overview.logs ?? []),
     quoteId: overview.quoteId,
     sampleRequested: overview.sampleRequested,
+    sampleOrdered: overview.sampleOrdered,
   };
 }
 
@@ -553,9 +556,11 @@ function buildTimeline(order: Order) {
 
   // SOURCING 주문은 계약 체결 후에야 새로 생성되는 별도의 주문 건이라,
   // 이 주문이 존재한다는 것 자체가 샘플~계약 단계는 이미 끝났다는 뜻이다.
+  // 단, 샘플을 요청하고도 샘플 주문 없이 바로 계약했다면 샘플 단계는 완료가 아니라 건너뛴 것이다.
+  const sampleSkipped = order.type === "SOURCING" && !!order.sampleRequested && !order.sampleOrdered;
   const alwaysDone = new Set<StepKey>(
     order.type === "SOURCING"
-      ? [...SAMPLE_STEP_KEYS, "CONTRACT_CONFIRMED"]
+      ? [...(sampleSkipped ? [] : SAMPLE_STEP_KEYS), "CONTRACT_CONFIRMED"]
       : []
   );
 
@@ -564,12 +569,13 @@ function buildTimeline(order: Order) {
   const reachedIndex = effectiveKey ? sequence.indexOf(effectiveKey) : -1;
 
   return sequence.map((key, index) => {
-    const done = alwaysDone.has(key) || index <= reachedIndex;
+    const skipped = sampleSkipped && SAMPLE_STEP_KEYS.includes(key);
+    const done = !skipped && (alwaysDone.has(key) || index <= reachedIndex);
     return {
       key,
       label: STEP_LABELS[key],
       done,
-      time: order.stepTimestamps?.[key] ?? (done ? "완료" : "대기 중"),
+      time: skipped ? "건너뜀" : order.stepTimestamps?.[key] ?? (done ? "완료" : "대기 중"),
     };
   });
 }
@@ -1106,7 +1112,7 @@ const handleOpenDispute = async (order: Order) => {
   const handleRenegotiate = async () => {
     if (
       !renegotiateTarget
-      || !renegotiateText.trim()
+      || renegotiateText.trim().length < 2
       || isSubmittingRenegotiate
     ) {
       return;
@@ -1358,7 +1364,7 @@ const handleOpenDispute = async (order: Order) => {
             </div>
             <div className="mt-5 flex gap-2">
               <ModalButton variant="ghost" disabled={isSubmittingRenegotiate} onClick={closeRenegotiateModal}>취소</ModalButton>
-              <ModalButton disabled={!renegotiateText.trim() || isSubmittingRenegotiate} onClick={handleRenegotiate}>
+              <ModalButton disabled={renegotiateText.trim().length < 2 || isSubmittingRenegotiate} onClick={handleRenegotiate}>
                 {isSubmittingRenegotiate ? "요청 중..." : "요청하기"}
               </ModalButton>
             </div>

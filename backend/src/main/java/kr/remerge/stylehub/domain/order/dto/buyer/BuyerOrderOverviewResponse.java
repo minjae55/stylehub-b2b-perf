@@ -11,6 +11,7 @@ public record BuyerOrderOverviewResponse(
         OrderStatus orderStatus,
         List<BuyerOrderLogResponse> logs,
         Integer quoteId,
-        boolean sampleRequested
+        boolean sampleRequested,
+        boolean sampleOrdered
 ){
 }

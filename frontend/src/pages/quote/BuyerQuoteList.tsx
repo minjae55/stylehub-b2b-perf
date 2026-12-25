@@ -480,8 +480,8 @@ export default function BuyerQuoteList() {
       setIsUpdating(true);
       setActionError("");
 
-      if (status === "NEGOTIATING" && negotiationContent.trim().length === 0) {
-        setActionError("협의 요청 내용을 입력해 주세요.");
+      if (status === "NEGOTIATING" && negotiationContent.trim().length < 2) {
+        setActionError("협의 요청 내용을 2자 이상 입력해 주세요.");
         return;
       }
 

@@ -6,6 +6,7 @@ import {
     ChangeEmailOtpRequest,
     ChangePhoneOtpRequest,
     CompanyDefaultsResponse,
+    LoginHistoryResponse,
     UpdateDefaultAddressRequest,
     UpdateProfilePayload,
     UserDefaultsResponse,
@@ -98,3 +99,6 @@ export const deleteAddress = async (addressId: number): Promise<void> => {
 export const updateDefaultAddress = async (payload: UpdateDefaultAddressRequest): Promise<void> => {
     await api.patch<void>("/addresses/defaults", payload);
 };
+// 내 접속 기록 (최근 20건)
+export const getMyLoginHistory = (): Promise<LoginHistoryResponse> =>
+    api.get<LoginHistoryResponse>("/users/me/login-history");

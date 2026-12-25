@@ -1,25 +1,21 @@
 import {type JSX, useState} from "react";
-import {Ban, Bell, Building2, ChevronRight, Clock, Heart, MapPin, ShieldCheck, User} from "lucide-react";
+import {Bell, Building2, ChevronRight, Clock, MapPin, ShieldCheck, User} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {ProfileTab} from "./ProfileTab";
 import {SecurityTab} from "./SecurityTab";
 import {LoginHistoryTab} from "./LoginHistoryTab";
 import {NotificationTab} from "./NotificationTab";
-import {BlockTab} from "./BlockTab";
-import {ProductActivityTab} from "./ProductActivityTab";
 import {AddressesTab} from "@/pages/company/AddressesTab";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export type TabId =
-    | "product-activity"
     | "address"
     | "profile"
     | "company"
     | "security"
     | "login-history"
-    | "notifications"
-    | "blocks";
+    | "notifications";
 
 interface NavGroup {
     label: string;
@@ -28,13 +24,6 @@ interface NavGroup {
 
 // ── Nav config ────────────────────────────────────────────────────────────────
 const NAV_GROUPS: NavGroup[] = [
-    {
-        label: "내 활동",
-        items: [
-            {id: "product-activity", label: "관심 · 최근 본 상품", icon: <Heart size={15}/>},
-            {id: "blocks", label: "숨긴 브랜드", icon: <Ban size={15}/>}, // 브랜드/업체 숨김
-        ],
-    },
     {
         label: "계정",
         items: [
@@ -167,13 +156,11 @@ export function MyPage() {
 
                 {/* ── Content ── */}
                 <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:min-h-[640px] lg:p-8">
-                    {activeTab === "product-activity" && <ProductActivityTab/>}
                     {activeTab === "address" && <AddressesTab/>}
                     {activeTab === "profile" && <ProfileTab/>}
                     {activeTab === "security" && <SecurityTab/>}
                     {activeTab === "login-history" && <LoginHistoryTab/>}
                     {activeTab === "notifications" && <NotificationTab/>}
-                    {activeTab === "blocks" && <BlockTab/>}
                 </div>
             </div>
           </div>

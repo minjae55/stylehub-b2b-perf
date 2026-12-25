@@ -2,6 +2,7 @@ package kr.remerge.stylehub.domain.user;
 
 import jakarta.validation.Valid;
 import kr.remerge.stylehub.domain.user.dto.request.*;
+import kr.remerge.stylehub.domain.user.dto.response.LoginHistoryResponse;
 import kr.remerge.stylehub.domain.user.dto.response.ProfileUpdateResponse;
 import kr.remerge.stylehub.domain.user.dto.response.UserResponse;
 import kr.remerge.stylehub.global.auth.dto.login.AuthUser;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
+    private final LoginHistoryService loginHistoryService;
 
     // ───────────────────────────────────────────
     // 회원가입
@@ -75,6 +77,12 @@ public class UserController {
         UserResponse response = userService.getMe(user.userId());
 
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    // 내 접속 기록 (최근 20건)
+    @GetMapping("/me/login-history")
+    public ResponseEntity<ApiResponse<LoginHistoryResponse>> getMyLoginHistory(@LoginUser AuthUser user) {
+        return ResponseEntity.ok(ApiResponse.success(loginHistoryService.getMyHistory(user.userId())));
     }
 
     // ───────────────────────────────────────────

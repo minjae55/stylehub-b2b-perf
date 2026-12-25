@@ -5,6 +5,7 @@ import kr.remerge.stylehub.domain.sourcing.service.SourcingRequestService;
 import kr.remerge.stylehub.global.auth.dto.login.AuthUser;
 import kr.remerge.stylehub.global.auth.security.LoginUser;
 import kr.remerge.stylehub.global.response.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -41,7 +42,7 @@ public class SourcingController {
     @PostMapping("/requests")
     public ResponseEntity<ApiResponse<SourcingRequestDto.CreateResponse>> createRequests(
             @LoginUser AuthUser authUser,
-            @RequestBody SourcingRequestDto.CreateRequest dto
+            @Valid @RequestBody SourcingRequestDto.CreateRequest dto
     ) {
         SourcingRequestDto.CreateResponse response = sourcingRequestService.createRequests(authUser, dto);
         return ResponseEntity.ok(ApiResponse.success(response));

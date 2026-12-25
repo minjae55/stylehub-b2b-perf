@@ -42,3 +42,19 @@ export interface UpdateDefaultAddressRequest {
     addressId: number;
     defaultType: DefaultType;
 }
+// ── 접속 기록 ────────────────────────────────────────────────────────────────
+
+export interface LoginHistoryRecord {
+    id: number;
+    ip: string;                 // 앞 두 자리만 (예: 211.234.*.*)
+    device: "desktop" | "mobile" | "unknown";
+    client: string;             // 예: macOS · Chrome
+    loginAt: string;
+    success: boolean;
+}
+
+export interface LoginHistoryResponse {
+    lastLoginAt: string | null;
+    lastLoginIp: string | null;
+    records: LoginHistoryRecord[];
+}

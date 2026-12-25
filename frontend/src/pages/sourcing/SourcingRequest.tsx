@@ -168,13 +168,16 @@ async function uploadFiles(
 }
 
 // ── 유효성 검사 ───────────────────────────────────────────────────────
+const MIN_PRODUCT_NAME = 2;
+const hasProductName = (name: string) => name.trim().length >= MIN_PRODUCT_NAME;
+
 const isItemValid = (item: SourcingItem): boolean => {
     if (item.type === "READY") {
         const hasOptions = item.readyOptions.some(
             (r) => r.pairs.some((p) => p.optionValue.trim()) && Number(r.quantity) > 0
         );
         return !!(
-            item.productName &&
+            hasProductName(item.productName) &&
             item.categoryId &&
             item.unitPrice &&
             hasOptions &&
@@ -183,7 +186,7 @@ const isItemValid = (item: SourcingItem): boolean => {
     }
     if (item.type === "CUSTOM") {
         return !!(
-            item.productName &&
+            hasProductName(item.productName) &&
             item.categoryId &&
             item.totalBudget &&
             item.workFiles.length > 0 &&
@@ -234,7 +237,7 @@ export function SourcingRequest() {
             .finally(() => setCategoriesLoading(false));
     }, []);
 
-    const productRequiredComplete = Boolean(item.productName.trim() && item.categoryId && (item.type === "READY" ? item.unitPrice : item.totalBudget));
+    const productRequiredComplete = Boolean(hasProductName(item.productName) && item.categoryId && (item.type === "READY" ? item.unitPrice : item.totalBudget));
     const readyOptionsComplete = item.readyOptions.some((row) => row.pairs.some((pair) => pair.optionValue.trim()) && Number(row.quantity) > 0);
     const purchaseComplete = Boolean(item.needSample && (item.type === "READY" ? readyOptionsComplete : true));
     const referenceComplete = item.type === "CUSTOM" ? item.workFiles.length > 0 : Boolean(item.refImageFile);
@@ -591,7 +594,7 @@ export function SourcingRequest() {
                         </button>
                         {activeSection === "product" && <div className="grid gap-4 border-t border-slate-100 px-4 py-5 sm:grid-cols-2 sm:px-5">
                             <div className="sm:col-span-2"><label className="mb-2 block text-sm font-semibold">소싱 유형 <span className="text-primary">*</span></label><div className="grid grid-cols-2 gap-2">{(["READY", "CUSTOM"] as SourcingType[]).map((type) => <label key={type} className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold ${item.type === type ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600"}`}><input type="radio" name="type" value={type} checked={item.type === type} onChange={() => updateItem("type", type)} className="accent-blue-600" />{type === "READY" ? "기성품 찾기" : "주문 제작"}</label>)}</div></div>
-                            {field("상품명", true, <input value={item.productName} onChange={(e) => updateItem("productName", e.target.value)} placeholder="예: 여성 린넨 와이드 팬츠" className={inputCls} />)}
+                            {field("상품명", true, <input value={item.productName} onChange={(e) => updateItem("productName", e.target.value)} placeholder="예: 여성 린넨 와이드 팬츠" maxLength={100} className={inputCls} />, `${MIN_PRODUCT_NAME}자 이상`)}
                             {categoryField}
                             {item.type === "READY" ? <>
                                 {field("희망 단가", true, <div className="relative"><input value={item.unitPrice} onChange={(e) => updateItem("unitPrice", e.target.value)} aria-label="희망 단가" placeholder="예: 15,000" type="number" min="0" className={`${inputCls} pr-8`} /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">원</span></div>)}

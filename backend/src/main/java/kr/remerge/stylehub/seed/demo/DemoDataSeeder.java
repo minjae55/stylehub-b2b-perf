@@ -12,7 +12,9 @@ import kr.remerge.stylehub.domain.company.entity.Company;
 import kr.remerge.stylehub.domain.company.enumtype.CompanyStatus;
 import kr.remerge.stylehub.domain.company.enumtype.CompanyStoreType;
 import kr.remerge.stylehub.domain.company.enumtype.SellerStatus;
+import kr.remerge.stylehub.domain.company.entity.CompanyBankAccount;
 import kr.remerge.stylehub.domain.company.repository.BrandRepository;
+import kr.remerge.stylehub.domain.company.repository.CompanyBankAccountRepository;
 import kr.remerge.stylehub.domain.company.repository.CompanyRepository;
 import kr.remerge.stylehub.domain.negotiation.entity.Negotiation;
 import kr.remerge.stylehub.domain.negotiation.entity.NegotiationRequest;
@@ -105,6 +107,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final CompanyRepository companyRepository;
     private final BrandRepository brandRepository;
+    private final CompanyBankAccountRepository companyBankAccountRepository;
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
@@ -146,6 +149,8 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        // 저장된 서명 기록은 이 파일 경로를 가리키므로, 데이터가 이미 있어도 새 컨테이너마다 파일을 만들어 둔다.
+        DemoSignatureImage.path();
         if (companyRepository.count() > 0) {
             log.info("[DemoDataSeeder] 이미 데이터가 있어 건너뜁니다.");
             return;
@@ -198,6 +203,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         for (BrandDef def : DemoCatalog.BRANDS) {
             Company company = saveCompany(def.companyName(), def.representative(), seq, true);
             Address address = saveAddress(company, seq);
+            saveBankAccount(company, seq);
             Brand brand = brandRepository.save(Brand.builder().company(company).brandName(def.brandName()).build());
             String email = seq == 0 ? DemoCatalog.DEMO_SELLER_EMAIL : "seller-" + def.slug() + "@stylehub-demo.com";
             User user = saveUser(company, email, def.representative(), BusinessRole.SELLER, password, seq);
@@ -213,6 +219,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         for (BuyerDef def : DemoCatalog.BUYERS) {
             Company company = saveCompany(def.companyName(), def.userName(), seq, false);
             Address address = saveAddress(company, seq);
+            saveBankAccount(company, seq);
             User user = saveUser(company, def.email(), def.userName(), BusinessRole.BUYER, password, seq);
             result.add(new Buyer(company, user, address));
             seq++;
@@ -257,11 +264,16 @@ public class DemoDataSeeder implements CommandLineRunner {
         return String.format("010-%04d-%04d", 2847 + seq * 613 % 7000, 1093 + seq * 4271 % 8900);
     }
 
+    static String companyPhone(int seq) {
+        return String.format("02-%04d-%04d", 3100 + seq * 37 % 800, 1200 + seq * 733 % 8700);
+    }
+
     private Company saveCompany(String name, String representative, int seq, boolean seller) {
         return companyRepository.save(Company.builder()
                 .name(name)
                 .businessNumber(String.format("900-%02d-%05d", seq, seq))
                 .representativeName(representative)
+                .representativePhone(companyPhone(seq))
                 .status(CompanyStatus.APPROVED)
                 .sellerStatus(seller ? SellerStatus.APPROVED : SellerStatus.NONE)
                 .storeType(CompanyStoreType.ONLINE)
@@ -280,6 +292,20 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .zipcode(OFFICES.get(seq).zipcode())
                 .address(OFFICES.get(seq).address())
                 .addressDetail(OFFICES.get(seq).detail())
+                .build());
+    }
+
+    static final List<String> DEMO_BANKS = List.of("국민은행", "신한은행", "우리은행", "하나은행", "기업은행", "농협은행");
+
+    // 정산 계좌 탭이 비지 않도록 회사마다 인증된 기본 계좌 하나를 둔다. 계좌번호는 형식만 맞춘 예시 값이다
+    private void saveBankAccount(Company company, int seq) {
+        companyBankAccountRepository.save(CompanyBankAccount.builder()
+                .company(company)
+                .bankName(DEMO_BANKS.get(seq % DEMO_BANKS.size()))
+                .accountNumber(String.format("%03d-%06d-%02d-%03d", 100 + seq * 37 % 900, 204817 + seq * 7919, seq % 100, 100 + seq))
+                .accountHolder(company.getName())
+                .isDefault(true)
+                .isVerified(true)
                 .build());
     }
 

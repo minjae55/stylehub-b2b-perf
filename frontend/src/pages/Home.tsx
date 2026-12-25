@@ -1,17 +1,11 @@
 import { HomeHeroCarousel } from "./HomeHeroCarousel";
 import { productThumbnailUrl } from "@/utils/productImage";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router";
 import api from "../api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
 import {
   ArrowRight,
-  ShoppingCart,
-  Heart,
-  FolderOpen,
-  Check,
-  Plus,
-  X,
   MoreHorizontal,
   Loader2,
   RefreshCw,
@@ -43,20 +37,6 @@ interface ProductSummary {
   createdAt: string;
 }
 
-type Folder = { id: string; name: string; productIds: number[] };
-
-function loadFolderData(): Folder[] {
-  try {
-    const raw = localStorage.getItem("wishlistFolders");
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  return [{ id: "default", name: "전체 찜", productIds: [] }];
-}
-
-function saveFolderData(folders: Folder[]) {
-  localStorage.setItem("wishlistFolders", JSON.stringify(folders));
-}
-
 export function Home() {
   const user = useAuthStore((state) => state.user);
   const isSeller = user?.businessRole === "SELLER";
@@ -69,14 +49,6 @@ export function Home() {
   const [popularProductsLoadError, setPopularProductsLoadError] = useState(false);
   const [productsLoadAttempt, setProductsLoadAttempt] = useState(0);
 
-  const [folders, setFolders] = useState<Folder[]>(loadFolderData);
-  const [folderModalProductId, setFolderModalProductId] = useState<number | null>(null);
-  const [creatingFolder, setCreatingFolder] = useState(false);
-  const [newFolderName, setNewFolderName] = useState("");
-  const newFolderInputRef = useRef<HTMLInputElement>(null);
-
-  const favorites = [...new Set(folders.flatMap(f => f.productIds))];
-  const allKnownProducts = [...newProducts, ...popularProducts];
 
   useEffect(() => {
     let cancelled = false;
@@ -95,53 +67,6 @@ export function Home() {
     return () => { cancelled = true; };
   }, [productsLoadAttempt]);
 
-  useEffect(() => {
-    if (creatingFolder) {
-      newFolderInputRef.current?.focus();
-    }
-  }, [creatingFolder]);
-
-  const handleHeartClick = (productId: number) => {
-    if (favorites.includes(productId)) {
-      const next = folders.map(f => ({ ...f, productIds: f.productIds.filter(id => id !== productId) }));
-      setFolders(next);
-      saveFolderData(next);
-    } else {
-      setFolderModalProductId(productId);
-    }
-  };
-
-  const addToFolder = (folderId: string) => {
-    const productId = folderModalProductId;
-    if (productId === null) return;
-    const next = folders.map(f =>
-        f.id === folderId && !f.productIds.includes(productId)
-            ? { ...f, productIds: [...f.productIds, productId] }
-            : f
-    );
-    setFolders(next);
-    saveFolderData(next);
-    setFolderModalProductId(null);
-  };
-
-  const addFolder = () => {
-    const trimmed = newFolderName.trim();
-    if (!trimmed) {
-      setCreatingFolder(false);
-      return;
-    }
-    const newFolder: Folder = {
-      id: `folder_${Date.now()}`,
-      name: trimmed,
-      productIds: [],
-    };
-    const next = [...folders, newFolder];
-    setFolders(next);
-    saveFolderData(next);
-    setNewFolderName("");
-    setCreatingFolder(false);
-  };
-
   const formatPrice = (price: number) => `₩${price.toLocaleString()}`;
   const renderProductSectionState = (loading: boolean, hasError: boolean, emptyText: string) => {
     if (loading) return <div className="flex min-h-36 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white text-center text-sm text-slate-500"><Loader2 size={22} className="mb-2 animate-spin text-blue-600" />상품을 불러오고 있어요.</div>;
@@ -151,117 +76,6 @@ export function Home() {
 
   return (
       <div className="mx-auto w-full max-w-[1280px] px-4 py-5 sm:px-5">
-
-        {/* 폴더 선택 모달 */}
-        {folderModalProductId !== null && (
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center" onClick={() => { setFolderModalProductId(null); setCreatingFolder(false); setNewFolderName(""); }}>
-              <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                    <Heart size={20} className="text-primary" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-foreground">폴더에 저장</h2>
-                    <p className="text-xs text-muted-foreground">저장할 폴더를 선택하세요</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-3 max-h-72 overflow-y-auto mb-5">
-                  {folders.map(folder => {
-                    const isAdded = folder.productIds.includes(folderModalProductId);
-                    const allFavIds = [...new Set(folders.flatMap(f => f.productIds))];
-                    const ids = folder.id === "default" ? allFavIds : folder.productIds;
-                    const needed = ids.length === 0 ? 0 : ids.length === 1 ? 1 : ids.length < 4 ? 2 : 4;
-                    const thumbImgs = ids.slice(0, needed).map(id => allKnownProducts.find(p => p.productId === id)?.mainImageUrl ?? null);
-                    return (
-                        <button
-                            key={folder.id}
-                            onClick={() => !isAdded && addToFolder(folder.id)}
-                            className={`flex flex-col rounded-xl border-2 overflow-hidden transition-all text-left ${isAdded ? "border-primary" : "border-border hover:border-primary"} ${isAdded ? "cursor-default" : "cursor-pointer"}`}
-                        >
-                          {/* 썸네일 */}
-                          <div className="w-full aspect-square bg-muted relative overflow-hidden">
-                            {thumbImgs.length === 0 ? (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <Heart size={24} className="text-muted-foreground opacity-30" />
-                                </div>
-                            ) : thumbImgs.length === 1 ? (
-                                <img src={productThumbnailUrl(thumbImgs[0]!) ?? thumbImgs[0]!} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
-                            ) : thumbImgs.length < 4 ? (
-                                <div className="w-full h-full grid grid-cols-2 gap-0.5">
-                                  {thumbImgs.slice(0, 2).map((img, i) =>
-                                      img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
-                                          : <div key={i} className="w-full h-full bg-muted" />
-                                  )}
-                                </div>
-                            ) : (
-                                <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5">
-                                  {thumbImgs.slice(0, 4).map((img, i) =>
-                                      img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
-                                          : <div key={i} className="w-full h-full bg-muted" />
-                                  )}
-                                </div>
-                            )}
-                            {isAdded && (
-                                <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                                  <Check size={24} className="text-primary" />
-                                </div>
-                            )}
-                          </div>
-                          {/* 폴더명 */}
-                          <div className="px-2 py-1.5">
-                            <p className={`text-xs font-medium truncate ${isAdded ? "text-primary" : "text-foreground"}`}>{folder.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{ids.length}개</p>
-                          </div>
-                        </button>
-                    );
-                  })}
-
-                  {/* 새 폴더 만들기 타일 */}
-                  {creatingFolder ? (
-                      <div className="flex flex-col rounded-xl border-2 border-primary overflow-hidden">
-                        <div className="w-full aspect-square bg-primary/5 flex items-center justify-center">
-                          <FolderOpen size={24} className="text-primary opacity-50" />
-                        </div>
-                        <div className="px-2 py-1.5 flex items-center gap-1">
-                          <input
-                              ref={newFolderInputRef}
-                              type="text"
-                              value={newFolderName}
-                              onChange={(e) => setNewFolderName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") { e.preventDefault(); addFolder(); }
-                                if (e.key === "Escape") { setCreatingFolder(false); setNewFolderName(""); }
-                              }}
-                              placeholder="폴더명"
-                              maxLength={20}
-                              className="w-full min-w-0 text-xs outline-none border-b border-primary/40 focus:border-primary bg-transparent"
-                          />
-                          <button onClick={addFolder} className="text-primary flex-shrink-0" title="추가">
-                            <Check size={14} />
-                          </button>
-                          <button onClick={() => { setCreatingFolder(false); setNewFolderName(""); }} className="text-muted-foreground flex-shrink-0" title="취소">
-                            <X size={14} />
-                          </button>
-                        </div>
-                      </div>
-                  ) : (
-                      <button
-                          onClick={() => setCreatingFolder(true)}
-                          className="flex flex-col rounded-xl border-2 border-dashed border-border hover:border-primary transition-all text-left"
-                      >
-                        <div className="w-full aspect-square bg-muted/30 flex items-center justify-center">
-                          <Plus size={24} className="text-muted-foreground" />
-                        </div>
-                        <div className="px-2 py-1.5">
-                          <p className="text-xs font-medium text-muted-foreground">새 폴더</p>
-                        </div>
-                      </button>
-                  )}
-                </div>
-                <button onClick={() => { setFolderModalProductId(null); setCreatingFolder(false); setNewFolderName(""); }} className="w-full py-2.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors">닫기</button>
-              </div>
-            </div>
-        )}
 
         <HomeHeroCarousel />
 
@@ -300,7 +114,7 @@ export function Home() {
           {isLoadingPopularProducts || popularProductsLoadError ? renderProductSectionState(isLoadingPopularProducts, popularProductsLoadError, "인기 상품이 아직 없습니다.") : popularProducts.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
             {popularProducts.slice(0, 5).map((product, i) => <article key={product.productId} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg">
               <Link to={`/products/${product.productId}`} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-slate-100">{product.mainImageUrl ? <img src={productThumbnailUrl(product.mainImageUrl) ?? product.mainImageUrl} loading="lazy" width={400} height={500} alt={product.productName} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-xs text-slate-400">이미지 없음</div>}{i === 0 && <span className="absolute left-2.5 top-2.5 rounded-md bg-blue-600 px-2 py-1 text-[10px] font-bold tracking-wide text-white">인기</span>}<span className="absolute bottom-2.5 left-2.5 rounded-md bg-white/90 px-2 py-1 text-[10px] font-semibold text-slate-700 backdrop-blur">최소 {product.moq}개</span></div><div className="p-3 sm:p-3.5"><p className="truncate text-xs font-medium text-slate-500">{product.brandName}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900">{product.productName}</h3><p className="mt-2 text-xs text-slate-500">도매 단가</p><strong className="text-base font-extrabold text-slate-950">{formatPrice(product.unitPrice)}</strong></div></Link>
-              <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 불가"}</span><button onClick={() => handleHeartClick(product.productId)} aria-label={favorites.includes(product.productId) ? "찜 해제" : "관심 상품 찜하기"} className="rounded-full p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"><Heart size={17} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : ""} /></button></div>
+              <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 불가"}</span><span className="text-[11px] font-semibold text-slate-600">MOQ {product.moq}개</span></div>
             </article>)}
           </div> : renderProductSectionState(false, false, "인기 상품이 아직 없습니다.")}
         </section>
@@ -311,7 +125,7 @@ export function Home() {
           {isLoadingNewProducts || newProductsLoadError ? renderProductSectionState(isLoadingNewProducts, newProductsLoadError, "새로 등록된 상품이 없습니다.") : newProducts.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
             {newProducts.slice(0, 15).map((product, index) => <article key={product.productId} onMouseEnter={() => setHoveredProduct(product.productId)} onMouseLeave={() => setHoveredProduct(null)} className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg ${index >= 9 ? "hidden lg:block" : index >= 6 ? "hidden sm:block" : ""}`}>
               <Link to={`/products/${product.productId}`} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-slate-100">{product.mainImageUrl ? <img src={productThumbnailUrl(product.mainImageUrl) ?? product.mainImageUrl} loading="lazy" width={400} height={500} alt={product.productName} className={`h-full w-full object-cover transition duration-500 ${hoveredProduct === product.productId ? "scale-105" : ""}`} /> : <div className="grid h-full place-items-center text-xs text-slate-400">이미지 없음</div>}<span className="absolute left-2.5 top-2.5 rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white">신규</span><span className="absolute bottom-2.5 left-2.5 rounded-md bg-white/90 px-2 py-1 text-[10px] font-semibold text-slate-700 backdrop-blur">최소 {product.moq}개</span></div><div className="p-3 sm:p-3.5"><p className="truncate text-xs font-medium text-slate-500">{product.brandName}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900">{product.productName}</h3><p className="mt-2 text-xs text-slate-500">도매 단가</p><strong className="text-base font-extrabold text-slate-950">{formatPrice(product.unitPrice)}</strong></div></Link>
-              <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 불가"}</span><div className="flex items-center gap-1"><button onClick={() => handleHeartClick(product.productId)} aria-label={favorites.includes(product.productId) ? "찜 해제" : "관심 상품 찜하기"} className="rounded-full p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500"><Heart size={16} className={favorites.includes(product.productId) ? "fill-rose-500 text-rose-500" : ""} /></button><Link to="/cart" aria-label="장바구니 보기" className="rounded-full p-1.5 text-slate-500 transition hover:bg-blue-50 hover:text-blue-700"><ShoppingCart size={16} /></Link></div></div>
+              <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 불가"}</span><span className="text-[11px] font-semibold text-slate-600">MOQ {product.moq}개</span></div>
             </article>)}
           </div> : renderProductSectionState(false, false, "새로 등록된 상품이 없습니다.")}
         </section>
