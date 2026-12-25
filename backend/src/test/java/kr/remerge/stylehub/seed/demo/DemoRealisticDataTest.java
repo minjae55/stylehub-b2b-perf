@@ -23,6 +23,12 @@ class DemoRealisticDataTest {
     }
 
     @Test
+    void 회사마다_서로_다른_대표_연락처가_있다() {
+        List<String> phones = IntStream.range(0, COMPANY_COUNT).mapToObj(DemoDataSeeder::companyPhone).toList();
+        assertThat(phones).doesNotHaveDuplicates().allMatch(phone -> phone.matches("02-\\d{4}-\\d{4}"));
+    }
+
+    @Test
     void 번호는_실제_서비스와_같은_형식이다() {
         assertThat(DemoDataSeeder.tradeNo("ORD")).matches("ORD-\\d{8}-[0-9A-F]{8}");
         assertThat(DemoDataSeeder.tradeNo("QT")).matches("QT-\\d{8}-[0-9A-F]{8}");

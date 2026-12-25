@@ -193,6 +193,8 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     List<Order> findForPayment(@Param("orderNos") List<String> orderNos);
 
     @EntityGraph(attributePaths = "quote")
+    boolean existsByQuote_QuoteIdAndBuyer_UserIdAndIsSampleTrue(Integer quoteId, Integer buyerUserId);
+
     List<Order> findByQuote_QuoteIdInAndBuyer_UserIdAndIsSampleTrueOrderByCreatedAtDesc(
             List<Integer> quoteIds,
             Integer buyerId
