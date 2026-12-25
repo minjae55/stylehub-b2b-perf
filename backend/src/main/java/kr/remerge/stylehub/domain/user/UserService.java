@@ -304,7 +304,7 @@ public class UserService {
         user.updatePassword(encodedPassword);
 
         // 4. 기존 발급된 모든 인증 토큰 만료 처리 (리프레시 토큰 제거)
-        authService.logout(userId);
+        authService.logoutAll(userId);
     }
 
     @Transactional

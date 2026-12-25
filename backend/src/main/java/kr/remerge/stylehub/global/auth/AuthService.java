@@ -20,6 +20,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.security.SecureRandom;
 import java.time.Duration;
 
@@ -71,8 +75,8 @@ public class AuthService {
         String refreshToken = jwtProvider.generateRefreshToken(user.getUserId());
 
         redisRepository.save(
-                refreshTokenKey(user.getUserId()),
-                refreshToken,
+                refreshTokenKey(user.getUserId(), refreshToken),
+                "1",
                 Duration.ofMillis(jwtProperties.getRefreshTokenExpiration())
         );
         user.onLoginSuccess(clientIp);
@@ -101,8 +105,7 @@ public class AuthService {
 
             Integer userId = Integer.parseInt(claims.getSubject());
 
-            String savedRefreshToken = redisRepository.get(refreshTokenKey(userId));
-            if (savedRefreshToken == null || !savedRefreshToken.equals(refreshToken)) {
+            if (redisRepository.get(refreshTokenKey(userId, refreshToken)) == null || isRevoked(userId, claims.getIssuedAt())) {
                 throw new BusinessException(ErrorCode.REFRESH_TOKEN_EXPIRED);
             }
 
@@ -236,8 +239,24 @@ public class AuthService {
     // ───────────────────────────────────────────
     // 로그아웃 (Logout)
     // ───────────────────────────────────────────
-    public void logout(Integer userId) {
-        redisRepository.delete(refreshTokenKey(userId));
+    public void logout(Integer userId, String refreshToken) {
+        if (refreshToken != null) {
+            redisRepository.delete(refreshTokenKey(userId, refreshToken));
+        }
+    }
+
+    // 비밀번호 변경처럼 모든 기기의 로그인을 끊어야 할 때: 이 시각 이전에 발급된 리프레시 토큰을 모두 거절한다.
+    public void logoutAll(Integer userId) {
+        redisRepository.save(
+                refreshRevokedKey(userId),
+                String.valueOf(System.currentTimeMillis() / 1000),
+                Duration.ofMillis(jwtProperties.getRefreshTokenExpiration())
+        );
+    }
+
+    private boolean isRevoked(Integer userId, java.util.Date issuedAt) {
+        String revokedAt = redisRepository.get(refreshRevokedKey(userId));
+        return revokedAt != null && issuedAt != null && issuedAt.getTime() / 1000 <= Long.parseLong(revokedAt);
     }
 
     // ───────────────────────────────────────────
@@ -470,7 +489,17 @@ public class AuthService {
         return "VERIFIED:" + target;
     }
 
-    private String refreshTokenKey(Integer userId) {
-        return "REFRESH_TOKEN:" + userId;
+    private String refreshRevokedKey(Integer userId) {
+        return "REFRESH_TOKEN_REVOKED:" + userId;
+    }
+
+    // 같은 계정으로 여러 곳에서 로그인해도(공용 데모 계정 포함) 서로의 리프레시 토큰을 덮어쓰지 않도록 토큰마다 키를 둔다.
+    private String refreshTokenKey(Integer userId, String refreshToken) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(refreshToken.getBytes(StandardCharsets.UTF_8));
+            return "REFRESH_TOKEN:" + userId + ":" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }
