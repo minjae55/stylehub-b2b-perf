@@ -11,6 +11,8 @@ import kr.remerge.stylehub.domain.quote.entity.QuoteItem;
 import kr.remerge.stylehub.domain.quote.repository.QuoteItemRepository;
 import kr.remerge.stylehub.domain.quote.repository.QuoteRepository;
 import kr.remerge.stylehub.domain.quote.pdf.QuotePdfGenerator;
+import kr.remerge.stylehub.domain.quote.pdf.QuotePdfParty;
+import kr.remerge.stylehub.domain.company.repository.CompanyRepository;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingRequest;
 import kr.remerge.stylehub.domain.sourcing.entity.SourcingSupplier;
 import kr.remerge.stylehub.domain.sourcing.enumtype.SourcingStatus;
@@ -43,6 +45,7 @@ public class QuoteService {
     private final SourcingRequestRepository sourcingRequestRepository;
     private final SourcingSupplierRepository sourcingSupplierRepository;
     private final QuotePdfGenerator quotePdfGenerator;
+    private final CompanyRepository companyRepository;
 
     @Transactional
     public QuoteCreateResponse createQuote(
@@ -229,8 +232,18 @@ public class QuoteService {
 
     @Transactional
     public byte[] generateQuotePdf(Integer userId, Integer quoteId) {
-        QuoteDetailResponse quote = getQuoteDetail(userId, quoteId);
-        return quotePdfGenerator.generate(quote);
+        QuoteDetailResponse detail = getQuoteDetail(userId, quoteId);
+        Quote quote = quoteRepository.findById(quoteId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.QUOTE_NOT_FOUND));
+        Company buyerCompany = companyRepository
+                .findById(quote.getSourcingRequest().getBuyerCompanyId())
+                .orElse(null);
+
+        return quotePdfGenerator.generate(
+                detail,
+                QuotePdfParty.of(quote.getCompany(), detail.companyName(), detail.sellerName()),
+                QuotePdfParty.of(buyerCompany, null, detail.buyerName())
+        );
     }
 
     private void validateQuoteAccess(User user, Quote quote) {
