@@ -6,7 +6,6 @@ import api from "../api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
 import {
   ArrowRight,
-  ShoppingCart,
   MoreHorizontal,
   Loader2,
   RefreshCw,
@@ -126,7 +125,7 @@ export function Home() {
           {isLoadingNewProducts || newProductsLoadError ? renderProductSectionState(isLoadingNewProducts, newProductsLoadError, "새로 등록된 상품이 없습니다.") : newProducts.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
             {newProducts.slice(0, 15).map((product, index) => <article key={product.productId} onMouseEnter={() => setHoveredProduct(product.productId)} onMouseLeave={() => setHoveredProduct(null)} className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg ${index >= 9 ? "hidden lg:block" : index >= 6 ? "hidden sm:block" : ""}`}>
               <Link to={`/products/${product.productId}`} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-slate-100">{product.mainImageUrl ? <img src={productThumbnailUrl(product.mainImageUrl) ?? product.mainImageUrl} loading="lazy" width={400} height={500} alt={product.productName} className={`h-full w-full object-cover transition duration-500 ${hoveredProduct === product.productId ? "scale-105" : ""}`} /> : <div className="grid h-full place-items-center text-xs text-slate-400">이미지 없음</div>}<span className="absolute left-2.5 top-2.5 rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white">신규</span><span className="absolute bottom-2.5 left-2.5 rounded-md bg-white/90 px-2 py-1 text-[10px] font-semibold text-slate-700 backdrop-blur">최소 {product.moq}개</span></div><div className="p-3 sm:p-3.5"><p className="truncate text-xs font-medium text-slate-500">{product.brandName}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900">{product.productName}</h3><p className="mt-2 text-xs text-slate-500">도매 단가</p><strong className="text-base font-extrabold text-slate-950">{formatPrice(product.unitPrice)}</strong></div></Link>
-              <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 불가"}</span><div className="flex items-center gap-1"><Link to="/cart" aria-label="장바구니 보기" className="rounded-full p-1.5 text-slate-500 transition hover:bg-blue-50 hover:text-blue-700"><ShoppingCart size={16} /></Link></div></div>
+              <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2.5 sm:px-3.5"><span className={`text-[11px] font-semibold ${product.sampleAvailable ? "text-emerald-700" : "text-slate-400"}`}>{product.sampleAvailable ? "샘플 가능" : "샘플 불가"}</span></div>
             </article>)}
           </div> : renderProductSectionState(false, false, "새로 등록된 상품이 없습니다.")}
         </section>
