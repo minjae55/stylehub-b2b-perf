@@ -264,11 +264,16 @@ public class DemoDataSeeder implements CommandLineRunner {
         return String.format("010-%04d-%04d", 2847 + seq * 613 % 7000, 1093 + seq * 4271 % 8900);
     }
 
+    static String companyPhone(int seq) {
+        return String.format("02-%04d-%04d", 3100 + seq * 37 % 800, 1200 + seq * 733 % 8700);
+    }
+
     private Company saveCompany(String name, String representative, int seq, boolean seller) {
         return companyRepository.save(Company.builder()
                 .name(name)
                 .businessNumber(String.format("900-%02d-%05d", seq, seq))
                 .representativeName(representative)
+                .representativePhone(companyPhone(seq))
                 .status(CompanyStatus.APPROVED)
                 .sellerStatus(seller ? SellerStatus.APPROVED : SellerStatus.NONE)
                 .storeType(CompanyStoreType.ONLINE)
