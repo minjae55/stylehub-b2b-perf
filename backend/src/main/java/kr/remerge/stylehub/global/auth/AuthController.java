@@ -41,7 +41,7 @@ public class AuthController {
             HttpServletRequest httpRequest) {
 
         String clientIp = resolveClientIp(httpRequest);
-        TokenResponse tokenResponse = authService.login(request, clientIp);
+        TokenResponse tokenResponse = authService.login(request, clientIp, httpRequest.getHeader("User-Agent"));
 
         ResponseCookie accessTokenCookie;
         ResponseCookie refreshTokenCookie;

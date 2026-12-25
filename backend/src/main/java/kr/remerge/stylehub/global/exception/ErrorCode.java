@@ -57,6 +57,9 @@ public enum ErrorCode {
     COMPANY_PENDING(HttpStatus.CONFLICT, "COMPANY_009", "승인 대기 중인 회사입니다."),
     COMPANY_SUSPENDED(HttpStatus.CONFLICT, "COMPANY_010", "이용 정지된 회사입니다."),
     COMPANY_DELETED(HttpStatus.CONFLICT, "COMPANY_011", "삭제된 회사 정보입니다."),
+    BRAND_NOT_FOUND(HttpStatus.NOT_FOUND, "COMPANY_012", "브랜드를 찾을 수 없습니다."),
+    BRAND_IN_USE(HttpStatus.CONFLICT, "COMPANY_013", "상품이 등록된 브랜드는 삭제할 수 없습니다."),
+    BANK_ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "COMPANY_014", "계좌를 찾을 수 없습니다."),
 
     // ───────────────────────────────────────────
     // 상품 (PRODUCT)

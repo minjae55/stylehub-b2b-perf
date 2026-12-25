@@ -1,5 +1,6 @@
 package kr.remerge.stylehub.global.auth;
 
+import kr.remerge.stylehub.domain.user.LoginHistoryService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import kr.remerge.stylehub.domain.user.entity.User;
@@ -29,6 +30,7 @@ public class AuthService {
     private final RedisRepository redisRepository;
     private final JwtProvider jwtProvider;
     private final UserRepository userRepository;
+    private final LoginHistoryService loginHistoryService;
     private final PasswordEncoder passwordEncoder;
     private final JwtProperties jwtProperties;
     private final EmailService emailService;         // 이메일 보내기 서비스
@@ -41,7 +43,7 @@ public class AuthService {
     // 로그인
     // ───────────────────────────────────────────
     @Transactional
-    public TokenResponse login(LoginRequest request, String clientIp) {
+    public TokenResponse login(LoginRequest request, String clientIp, String userAgent) {
         // 1. 이메일로 사용자 조회 (없으면 바로 로그인 실패 에러)
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_LOGIN_CREDENTIALS));
@@ -49,6 +51,7 @@ public class AuthService {
 
         // 2. 계정 잠금 여부 먼저 체크 (비밀번호 검사 전 5회 실패 차단)
         if (user.getFailedLoginAttempts() >= 5) {
+            loginHistoryService.recordFailure(user.getUserId(), clientIp, userAgent);
             throw new BusinessException(ErrorCode.LOGIN_ATTEMPTS_EXCEEDED);
         }
 
@@ -57,6 +60,7 @@ public class AuthService {
 
         if (!passwordMatched) {
             user.onLoginFailed();
+            loginHistoryService.recordFailure(user.getUserId(), clientIp, userAgent);
             throw new BusinessException(ErrorCode.INVALID_LOGIN_CREDENTIALS);
         }
 
@@ -72,6 +76,7 @@ public class AuthService {
                 Duration.ofMillis(jwtProperties.getRefreshTokenExpiration())
         );
         user.onLoginSuccess(clientIp);
+        loginHistoryService.recordSuccess(user, clientIp, userAgent);
         return TokenResponse.of(accessToken, refreshToken);
     }
 

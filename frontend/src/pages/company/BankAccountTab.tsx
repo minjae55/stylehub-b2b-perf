@@ -1,5 +1,12 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {toast} from "sonner";
+import {
+    createBankAccount,
+    deleteBankAccount,
+    getMyBankAccounts,
+    setDefaultBankAccount,
+} from "@/api/company/company.service";
+import type {CompanyBankAccountRequest} from "@/api/company/company.types";
 import {
     CreditCard,
     Plus,
@@ -10,6 +17,8 @@ import {
     Star,
     ShieldCheck,
     Landmark,
+    Loader2,
+    RefreshCw,
 } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -22,27 +31,6 @@ interface BankAccount {
     isDefault: boolean;
     isVerified: boolean;
 }
-
-// ── Mock data (replace with API) ──────────────────────────────────────────────
-
-const INITIAL_ACCOUNTS: BankAccount[] = [
-    {
-        bankAccountId: 1,
-        bankName: "국민은행",
-        accountNumber: "123-456-789012",
-        accountHolder: "패션코 주식회사",
-        isDefault: true,
-        isVerified: true,
-    },
-    {
-        bankAccountId: 2,
-        bankName: "신한은행",
-        accountNumber: "110-123-456789",
-        accountHolder: "패션코 주식회사",
-        isDefault: false,
-        isVerified: false,
-    },
-];
 
 const BANK_OPTIONS = [
     "국민은행", "신한은행", "우리은행", "하나은행", "기업은행",
@@ -211,25 +199,25 @@ function AccountCard({
 
 // ── Add Account Form ──────────────────────────────────────────────────────────
 
-function AddAccountForm({ onAdd, onCancel }: { onAdd: (a: BankAccount) => void; onCancel: () => void }) {
+function AddAccountForm({ onAdd, onCancel }: { onAdd: (a: CompanyBankAccountRequest) => Promise<void>; onCancel: () => void }) {
     const [form, setForm] = useState({ bankName: "", accountNumber: "", accountHolder: "" });
     const [submitting, setSubmitting] = useState(false);
     const set = (p: Partial<typeof form>) => setForm((f) => ({ ...f, ...p }));
 
     const valid = form.bankName && form.accountNumber.trim() && form.accountHolder.trim();
 
-    const handleSubmit = () => {
-        if (!valid) return;
+    const handleSubmit = async () => {
+        if (!valid || submitting) return;
         setSubmitting(true);
-        setTimeout(() => {
-            onAdd({
-                bankAccountId: Date.now(),
-                ...form,
-                isDefault: false,
-                isVerified: false,
+        try {
+            await onAdd({
+                bankName: form.bankName,
+                accountNumber: form.accountNumber.trim(),
+                accountHolder: form.accountHolder.trim(),
             });
+        } finally {
             setSubmitting(false);
-        }, 600);
+        }
     };
 
     return (
@@ -310,25 +298,55 @@ function AddAccountForm({ onAdd, onCancel }: { onAdd: (a: BankAccount) => void; 
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export function BankAccountTab() {
-    const [accounts, setAccounts]           = useState<BankAccount[]>(INITIAL_ACCOUNTS);
+    const [accounts, setAccounts]           = useState<BankAccount[]>([]);
+    const [loading, setLoading]             = useState(true);
+    const [loadError, setLoadError]         = useState(false);
     const [showAddForm, setShowAddForm]     = useState(false);
 
-    const handleDelete = (id: number) =>
-        setAccounts((prev) => prev.filter((a) => a.bankAccountId !== id));
+    const load = useCallback(() => {
+        setLoading(true);
+        setLoadError(false);
+        return getMyBankAccounts()
+            .then(setAccounts)
+            .catch(() => setLoadError(true))
+            .finally(() => setLoading(false));
+    }, []);
 
-    const handleSetDefault = (id: number) =>
-        setAccounts((prev) =>
-            prev.map((a) => ({ ...a, isDefault: a.bankAccountId === id })),
-        );
+    useEffect(() => { load(); }, [load]);
 
-    const handleVerify = (id: number) => {
-        // TODO: POST /company/bank-accounts/:id/verify
+    const handleDelete = async (id: number) => {
+        try {
+            await deleteBankAccount(id);
+            toast.success("계좌를 삭제했습니다.");
+            await load();
+        } catch (e) {
+            toast.error(e instanceof Error ? e.message : "계좌를 삭제하지 못했습니다.");
+        }
+    };
+
+    const handleSetDefault = async (id: number) => {
+        try {
+            await setDefaultBankAccount(id);
+            setAccounts((prev) => prev.map((a) => ({ ...a, isDefault: a.bankAccountId === id })));
+            toast.success("기본 계좌를 변경했습니다.");
+        } catch (e) {
+            toast.error(e instanceof Error ? e.message : "기본 계좌를 변경하지 못했습니다.");
+        }
+    };
+
+    const handleVerify = (_id: number) => {
         toast.info("1원 계좌 인증은 준비 중입니다.");
     };
 
-    const handleAdd = (account: BankAccount) => {
-        setAccounts((prev) => [...prev, account]);
-        setShowAddForm(false);
+    const handleAdd = async (request: CompanyBankAccountRequest) => {
+        try {
+            const created = await createBankAccount(request);
+            setAccounts((prev) => [...prev, created]);
+            setShowAddForm(false);
+            toast.success("계좌를 추가했습니다.");
+        } catch (e) {
+            toast.error(e instanceof Error ? e.message : "계좌를 추가하지 못했습니다.");
+        }
     };
 
     const verifiedCount = accounts.filter((a) => a.isVerified).length;
@@ -376,7 +394,23 @@ export function BankAccountTab() {
             )}
 
             {/* ── Content ── */}
-            {accounts.length === 0 && !showAddForm ? (
+            {loading ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-border py-14 text-sm text-muted-foreground">
+                    <Loader2 size={22} className="mb-2 animate-spin text-primary" />
+                    계좌 정보를 불러오고 있어요.
+                </div>
+            ) : loadError ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-border py-14 text-center">
+                    <p className="text-sm font-semibold text-foreground">계좌 정보를 불러오지 못했어요.</p>
+                    <button
+                        type="button"
+                        onClick={() => load()}
+                        className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5"
+                    >
+                        <RefreshCw size={13} /> 다시 불러오기
+                    </button>
+                </div>
+            ) : accounts.length === 0 && !showAddForm ? (
                 <EmptyState onAdd={() => setShowAddForm(true)} />
             ) : (
                 <div className="space-y-3">

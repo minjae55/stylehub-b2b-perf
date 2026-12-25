@@ -73,3 +73,33 @@ export interface UpdateMemberRoleRequest {
     role?: MemberRole;
     businessRole?: BusinessRole;
 }
+
+// ── 소속 회사 브랜드 / 정산 계좌 ──────────────────────────────────────────────
+
+export interface CompanyBrandResponse {
+    brandId: number;
+    brandName: string;
+    brandLogoUrl: string | null;
+    createdAt: string;
+    updatedAt: string | null;
+}
+
+export interface CompanyBrandRequest {
+    brandName: string;
+    brandLogoUrl: string | null;
+}
+
+export interface CompanyBankAccountResponse {
+    bankAccountId: number;
+    bankName: string;
+    accountNumber: string;
+    accountHolder: string;
+    isDefault: boolean;
+    isVerified: boolean;
+}
+
+export interface CompanyBankAccountRequest {
+    bankName: string;
+    accountNumber: string;
+    accountHolder: string;
+}

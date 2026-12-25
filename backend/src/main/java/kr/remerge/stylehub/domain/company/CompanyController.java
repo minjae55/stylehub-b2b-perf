@@ -1,12 +1,13 @@
 package kr.remerge.stylehub.domain.company;
 
 import jakarta.validation.Valid;
+import kr.remerge.stylehub.domain.company.dto.request.BankAccountRequest;
+import kr.remerge.stylehub.domain.company.dto.request.BrandRequest;
 import kr.remerge.stylehub.domain.company.dto.request.CompanyVerifyRequest;
 import kr.remerge.stylehub.domain.company.dto.request.UpdateCompanyRequest;
 import kr.remerge.stylehub.domain.company.dto.request.UpdateMemberRoleRequest;
 import kr.remerge.stylehub.domain.company.dto.request.UpdateMemberStatusRequest;
 import kr.remerge.stylehub.domain.company.dto.response.*;
-import kr.remerge.stylehub.domain.company.repository.BrandRepository;
 import kr.remerge.stylehub.domain.user.UserService;
 import kr.remerge.stylehub.domain.user.enumtype.UserRole;
 import kr.remerge.stylehub.global.auth.dto.login.AuthUser;
@@ -30,19 +31,78 @@ import java.util.Objects;
 public class CompanyController {
 
     private final CompanyService companyService;
-    private final BrandRepository brandRepository;
+    private final CompanyBrandService companyBrandService;
+    private final CompanyBankAccountService companyBankAccountService;
     private final UserService userService;
 
+    // ── 소속 회사 브랜드 ─────────────────────────────────────────────
+
+    /**
+     * 소속 회사 브랜드 목록 (상품 등록 화면의 브랜드 선택과 회사 설정의 브랜드 탭에서 쓴다)
+     */
     @GetMapping("/brands")
-    public ResponseEntity<ApiResponse<List<BrandDto>>> getMyBrands() {
-        List<BrandDto> list = brandRepository.findAll()
-                .stream()
-                .map(b -> new BrandDto(b.getBrandId(), b.getBrandName()))
-                .toList();
-        return ResponseEntity.ok(ApiResponse.success(list));
+    public ResponseEntity<ApiResponse<List<BrandResponse>>> getMyBrands(@LoginUser AuthUser authUser) {
+        return ResponseEntity.ok(ApiResponse.success(companyBrandService.getMyBrands(authUser)));
     }
 
-    public record BrandDto(Integer brandId, String brandName) {}
+    @PostMapping("/brands")
+    public ResponseEntity<ApiResponse<BrandResponse>> createBrand(
+            @Valid @RequestBody BrandRequest request,
+            @LoginUser AuthUser authUser
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(companyBrandService.createBrand(request, authUser)));
+    }
+
+    @PutMapping("/brands/{brandId}")
+    public ResponseEntity<ApiResponse<BrandResponse>> updateBrand(
+            @PathVariable Integer brandId,
+            @Valid @RequestBody BrandRequest request,
+            @LoginUser AuthUser authUser
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(companyBrandService.updateBrand(brandId, request, authUser)));
+    }
+
+    @DeleteMapping("/brands/{brandId}")
+    public ResponseEntity<ApiResponse<Void>> deleteBrand(
+            @PathVariable Integer brandId,
+            @LoginUser AuthUser authUser
+    ) {
+        companyBrandService.deleteBrand(brandId, authUser);
+        return ResponseEntity.ok(ApiResponse.success());
+    }
+
+    // ── 소속 회사 정산 계좌 ──────────────────────────────────────────
+
+    @GetMapping("/bank-accounts")
+    public ResponseEntity<ApiResponse<List<BankAccountResponse>>> getMyBankAccounts(@LoginUser AuthUser authUser) {
+        return ResponseEntity.ok(ApiResponse.success(companyBankAccountService.getMyAccounts(authUser)));
+    }
+
+    @PostMapping("/bank-accounts")
+    public ResponseEntity<ApiResponse<BankAccountResponse>> createBankAccount(
+            @Valid @RequestBody BankAccountRequest request,
+            @LoginUser AuthUser authUser
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(companyBankAccountService.createAccount(request, authUser)));
+    }
+
+    @PatchMapping("/bank-accounts/{bankAccountId}/default")
+    public ResponseEntity<ApiResponse<Void>> setDefaultBankAccount(
+            @PathVariable Integer bankAccountId,
+            @LoginUser AuthUser authUser
+    ) {
+        companyBankAccountService.setDefault(bankAccountId, authUser);
+        return ResponseEntity.ok(ApiResponse.success());
+    }
+
+    @DeleteMapping("/bank-accounts/{bankAccountId}")
+    public ResponseEntity<ApiResponse<Void>> deleteBankAccount(
+            @PathVariable Integer bankAccountId,
+            @LoginUser AuthUser authUser
+    ) {
+        companyBankAccountService.deleteAccount(bankAccountId, authUser);
+        return ResponseEntity.ok(ApiResponse.success());
+    }
 
     /**
      * 흐름 1: 사업자등록증 이미지 업로드 → OCR 글자 파싱 후 결과 리턴
