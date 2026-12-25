@@ -381,7 +381,7 @@ export function BuyerContractSign() {
   };
 
   const handleRequestRenegotiation = async () => {
-    if (!contract || !renegotiateMessage.trim() || isRenegotiating) return;
+    if (!contract || renegotiateMessage.trim().length < 2 || isRenegotiating) return;
 
     try {
       setIsRenegotiating(true);
@@ -989,7 +989,7 @@ export function BuyerContractSign() {
               </button>
               <button
                 type="button"
-                disabled={!renegotiateMessage.trim() || isRenegotiating}
+                disabled={renegotiateMessage.trim().length < 2 || isRenegotiating}
                 onClick={handleRequestRenegotiation}
                 className="h-10 rounded-md bg-blue-600 px-5 text-sm font-black text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
               >
