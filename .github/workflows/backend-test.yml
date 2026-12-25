@@ -41,11 +41,14 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: 협의 도메인 테스트 실행
+      - name: 협의 도메인, 회사 브랜드·정산 계좌, 접속 기록 테스트 실행
         working-directory: backend
         run: |
           chmod +x gradlew
-          ./gradlew test --tests 'kr.remerge.stylehub.domain.negotiation.*' --no-daemon
+          ./gradlew test --no-daemon \
+            --tests 'kr.remerge.stylehub.domain.negotiation.*' \
+            --tests 'kr.remerge.stylehub.domain.company.*' \
+            --tests 'kr.remerge.stylehub.domain.user.LoginClientInfoTest'
 
       - name: 테스트 리포트 업로드
         if: failure()

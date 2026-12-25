@@ -12,6 +12,9 @@ import java.util.List;
 
 public interface ProductRepository extends JpaRepository<Product, Integer> {
 
+    // 브랜드 삭제 전 확인용 (brand_id FK 인덱스를 탄다)
+    boolean existsByBrand_BrandId(Integer brandId);
+
     // 셀러별 상품 목록
     List<Product> findBySeller_UserId(Integer sellerId);
 

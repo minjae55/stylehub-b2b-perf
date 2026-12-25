@@ -1,5 +1,9 @@
 import api from "@/api/axios";
 import {
+    CompanyBankAccountRequest,
+    CompanyBankAccountResponse,
+    CompanyBrandRequest,
+    CompanyBrandResponse,
     CompanyDetail,
     CompanyMemberResponse,
     InviteMemberRequest,
@@ -67,4 +71,34 @@ export const updateMemberRole = async (
     request: UpdateMemberRoleRequest
 ): Promise<void> => {
     await api.patch<void>(`/company/${userId}/role`, request);
+};
+// ── 소속 회사 브랜드 API ──────────────────────────────────────────────────────
+
+export const getMyBrands = (): Promise<CompanyBrandResponse[]> =>
+    api.get<CompanyBrandResponse[]>("/company/brands");
+
+export const createBrand = (request: CompanyBrandRequest): Promise<CompanyBrandResponse> =>
+    api.post<CompanyBrandResponse>("/company/brands", request);
+
+export const updateBrand = (brandId: number, request: CompanyBrandRequest): Promise<CompanyBrandResponse> =>
+    api.put<CompanyBrandResponse>(`/company/brands/${brandId}`, request);
+
+export const deleteBrand = async (brandId: number): Promise<void> => {
+    await api.delete<void>(`/company/brands/${brandId}`);
+};
+
+// ── 소속 회사 정산 계좌 API ───────────────────────────────────────────────────
+
+export const getMyBankAccounts = (): Promise<CompanyBankAccountResponse[]> =>
+    api.get<CompanyBankAccountResponse[]>("/company/bank-accounts");
+
+export const createBankAccount = (request: CompanyBankAccountRequest): Promise<CompanyBankAccountResponse> =>
+    api.post<CompanyBankAccountResponse>("/company/bank-accounts", request);
+
+export const setDefaultBankAccount = async (bankAccountId: number): Promise<void> => {
+    await api.patch<void>(`/company/bank-accounts/${bankAccountId}/default`);
+};
+
+export const deleteBankAccount = async (bankAccountId: number): Promise<void> => {
+    await api.delete<void>(`/company/bank-accounts/${bankAccountId}`);
 };

@@ -1,27 +1,34 @@
-import React, { useState, useRef } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import {
   Plus, Pencil, Trash2, X, Camera, Upload,
-  Layers, CheckCircle, AlertCircle, ImageOff,
+  Layers, CheckCircle, AlertCircle, ImageOff, Loader2, RefreshCw,
 } from "lucide-react";
+import { toast as sonner } from "sonner";
+import { createBrand, deleteBrand, getMyBrands, updateBrand } from "@/api/company/company.service";
+import type { CompanyBrandResponse } from "@/api/company/company.types";
+import { uploadFile } from "@/api/auth/auth.service";
 import type { Brand, BrandForm } from "./types";
 import { PanelCard, Toast, inputCls } from "./shared";
 
-// ── Mock data (DB: brands 테이블) ─────────────────────────────────────────────
+// API 응답(camelCase)을 화면에서 쓰던 Brand 모양으로 맞춘다
+function formatDate(value: string | null) {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+}
 
-const MOCK_BRANDS: Brand[] = [
-  {
-    brand_id: 1, company_id: 1,
-    brand_name: "ATELIER ROWEN",
-    brand_logo_url: null,
-    created_at: "2024.01.15", updated_at: "2024.01.15",
-  },
-  {
-    brand_id: 2, company_id: 1,
-    brand_name: "MONO DAILY",
-    brand_logo_url: null,
-    created_at: "2024.03.02", updated_at: "2024.06.10",
-  },
-];
+function toBrand(r: CompanyBrandResponse): Brand {
+  return {
+    brand_id: r.brandId,
+    company_id: 0,
+    brand_name: r.brandName,
+    brand_logo_url: r.brandLogoUrl,
+    created_at: formatDate(r.createdAt),
+    updated_at: formatDate(r.updatedAt ?? r.createdAt),
+  };
+}
 
 const EMPTY_FORM: BrandForm = { brand_name: "", brand_logo_url: null, logoFile: null };
 
@@ -293,7 +300,10 @@ function BrandCard({
 type FormMode = null | "new" | Brand;
 
 export function BrandsTab() {
-  const [brands, setBrands]     = useState<Brand[]>(MOCK_BRANDS);
+  const [brands, setBrands]     = useState<Brand[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saving, setSaving]     = useState(false);
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [toast, setToast]       = useState<string | null>(null);
 
@@ -302,46 +312,51 @@ export function BrandsTab() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  const handleSave = (form: BrandForm) => {
-    const now = new Date().toLocaleDateString("ko-KR", {
-      year: "numeric", month: "2-digit", day: "2-digit",
-    }).replace(/\. /g, ".").replace(/\.$/, "");
+  const load = useCallback(() => {
+    setLoading(true);
+    setLoadError(false);
+    getMyBrands()
+      .then((list) => setBrands(list.map(toBrand)))
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false));
+  }, []);
 
-    // 파일 업로드 시 실제로는 presigned URL → S3 업로드 후 URL 저장
-    // 여기서는 파일이 있으면 URL은 무시 (mock)
-    const resolvedLogoUrl = form.logoFile
-      ? URL.createObjectURL(form.logoFile)   // mock: 실제론 업로드 URL
-      : form.brand_logo_url;
+  useEffect(() => { load(); }, [load]);
 
-    if (formMode === "new") {
-      const next: Brand = {
-        brand_id:      Date.now(),
-        company_id:    1,
-        brand_name:    form.brand_name.trim(),
-        brand_logo_url: resolvedLogoUrl,
-        created_at:    now,
-        updated_at:    now,
-      };
-      setBrands((p) => [...p, next]);
-      showToast(`'${next.brand_name}' 브랜드를 추가했습니다.`);
-    } else if (formMode /*&& formMode !== "new"*/) {
-      setBrands((p) =>
-        p.map((b) =>
-          b.brand_id === (formMode as Brand).brand_id
-            ? { ...b, brand_name: form.brand_name.trim(), brand_logo_url: resolvedLogoUrl, updated_at: now }
-            : b,
-        ),
-      );
-      showToast(`'${form.brand_name.trim()}' 브랜드를 수정했습니다.`);
+  const handleSave = async (form: BrandForm) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      // 새 로고 파일이 있으면 먼저 파일 저장소에 올리고 받은 주소를 저장한다
+      const logoUrl = form.logoFile ? await uploadFile(form.logoFile) : form.brand_logo_url;
+      const request = { brandName: form.brand_name.trim(), brandLogoUrl: logoUrl };
+
+      if (formMode === "new") {
+        const created = toBrand(await createBrand(request));
+        setBrands((p) => [...p, created]);
+        showToast(`'${created.brand_name}' 브랜드를 추가했습니다.`);
+      } else if (formMode) {
+        const updated = toBrand(await updateBrand((formMode as Brand).brand_id, request));
+        setBrands((p) => p.map((b) => (b.brand_id === updated.brand_id ? updated : b)));
+        showToast(`'${updated.brand_name}' 브랜드를 수정했습니다.`);
+      }
+      setFormMode(null);
+    } catch (e) {
+      sonner.error(e instanceof Error ? e.message : "브랜드를 저장하지 못했습니다.");
+    } finally {
+      setSaving(false);
     }
-
-    setFormMode(null);
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = async (id: number) => {
     const target = brands.find((b) => b.brand_id === id);
-    setBrands((p) => p.filter((b) => b.brand_id !== id));
-    showToast(`'${target?.brand_name}' 브랜드를 삭제했습니다.`);
+    try {
+      await deleteBrand(id);
+      setBrands((p) => p.filter((b) => b.brand_id !== id));
+      showToast(`'${target?.brand_name}' 브랜드를 삭제했습니다.`);
+    } catch (e) {
+      sonner.error(e instanceof Error ? e.message : "브랜드를 삭제하지 못했습니다.");
+    }
   };
 
   const editInitial = formMode && formMode !== "new"
@@ -388,7 +403,23 @@ export function BrandsTab() {
       )}
 
       {/* Brand grid */}
-      {brands.length === 0 ? (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-16 border border-border rounded-xl text-sm text-muted-foreground">
+          <Loader2 size={22} className="mb-2 animate-spin text-primary" />
+          브랜드를 불러오고 있어요.
+        </div>
+      ) : loadError ? (
+        <div className="flex flex-col items-center justify-center py-16 border border-border rounded-xl text-center">
+          <p className="text-sm font-semibold text-foreground">브랜드를 불러오지 못했어요.</p>
+          <button
+            type="button"
+            onClick={load}
+            className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-bold text-primary hover:bg-primary/5"
+          >
+            <RefreshCw size={13} /> 다시 불러오기
+          </button>
+        </div>
+      ) : brands.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed border-border rounded-xl">
           <Layers size={28} className="text-muted-foreground/20 mb-3" />
           <p className="text-sm font-medium text-muted-foreground">등록된 브랜드가 없습니다.</p>
