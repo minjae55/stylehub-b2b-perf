@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import {
   ArrowLeft, ShoppingCart, Truck, Shield, CheckCircle,
   Award, MapPin, Phone, Mail, Plus, Minus, Leaf, RefreshCw,
-  Heart, Users, ShieldCheck, FolderOpen, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Heart, Users, ShieldCheck, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
 } from "lucide-react";
 
 const styleHubTheme = {
@@ -75,20 +75,6 @@ function CertBadge({ certKey }: { certKey: CertKey }) {
         {c.label}
       </div>
   );
-}
-
-type Folder = { id: string; name: string; productIds: number[] };
-
-function loadFolderData(): Folder[] {
-  try {
-    const raw = localStorage.getItem("wishlistFolders");
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  return [{ id: "default", name: "전체 찜", productIds: [] }];
-}
-
-function saveFolderData(folders: Folder[]) {
-  localStorage.setItem("wishlistFolders", JSON.stringify(folders));
 }
 
 // 옵션 name/value 쌍 타입
@@ -193,20 +179,7 @@ export function ProductDetail() {
   const [quantity, setQuantity] = useState(0);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
-  const [folders, setFolders] = useState<Folder[]>(loadFolderData);
-  const [folderModalOpen, setFolderModalOpen] = useState(false);
-  const [allProducts, setAllProducts] = useState<{productId: number; mainImageUrl: string | null}[]>([]);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
-
-  // 관심 폴더 썸네일에만 쓰므로 폴더 창을 열 때 한 번만 불러온다
-  useEffect(() => {
-    if (!folderModalOpen || allProducts.length > 0) return;
-    api.get("/products").then(res => setAllProducts(res)).catch(() => {});
-  }, [folderModalOpen, allProducts.length]);
-
-  const favorites = [...new Set(folders.flatMap(f => f.productIds))];
-  const productId = product?.productId ?? null;
-  const isFavorite = productId !== null && favorites.includes(productId);
 
   // 자동 캐러셀 useEffect는 early return보다 반드시 위에 있어야 함 (Hook 개수/순서 일관성 유지)
   const allImagesForEffect = product?.options.flatMap(opt => opt.images).sort((a, b) => a.sortOrder - b.sortOrder) ?? [];
@@ -251,29 +224,6 @@ export function ProductDetail() {
         .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [id, loadAttempt]);
-
-  const handleHeartClick = () => {
-    if (!productId) return;
-    if (isFavorite) {
-      const next = folders.map(f => ({ ...f, productIds: f.productIds.filter(pid => pid !== productId) }));
-      setFolders(next);
-      saveFolderData(next);
-    } else {
-      setFolderModalOpen(true);
-    }
-  };
-
-  const addToFolder = (folderId: string) => {
-    if (!productId) return;
-    const next = folders.map(f =>
-        f.id === folderId && !f.productIds.includes(productId)
-            ? { ...f, productIds: [...f.productIds, productId] }
-            : f
-    );
-    setFolders(next);
-    saveFolderData(next);
-    setFolderModalOpen(false);
-  };
 
   if (loading) {
     return (
@@ -423,73 +373,6 @@ export function ProductDetail() {
   return (
       <div className="mx-auto max-w-[1320px] px-4 py-6 font-sans text-slate-900 sm:px-6 sm:py-8 lg:px-8" style={styleHubTheme}>
 
-        {/* 폴더 선택 모달 */}
-        {folderModalOpen && (
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center" onClick={() => setFolderModalOpen(false)}>
-              <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                    <Heart size={20} className="text-primary" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-foreground">폴더에 저장</h2>
-                    <p className="text-xs text-muted-foreground">저장할 폴더를 선택하세요</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-3 max-h-72 overflow-y-auto mb-5">
-                  {folders.map(folder => {
-                    const isAdded = productId !== null && folder.productIds.includes(productId);
-                    const allFavIds = [...new Set(folders.flatMap(f => f.productIds))];
-                    const ids = folder.id === "default" ? allFavIds : folder.productIds;
-                    const needed = ids.length === 0 ? 0 : ids.length === 1 ? 1 : ids.length < 4 ? 2 : 4;
-                    const thumbImgs = ids.slice(0, needed).map(id => allProducts.find(p => p.productId === id)?.mainImageUrl ?? null);
-                    return (
-                        <button
-                            key={folder.id}
-                            onClick={() => !isAdded && addToFolder(folder.id)}
-                            className={`flex flex-col rounded-xl border-2 overflow-hidden transition-all text-left ${isAdded ? "border-primary" : "border-border hover:border-primary"} ${isAdded ? "cursor-default" : "cursor-pointer"}`}
-                        >
-                          <div className="w-full aspect-square bg-muted relative overflow-hidden">
-                            {thumbImgs.length === 0 ? (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <Heart size={24} className="text-muted-foreground opacity-30" />
-                                </div>
-                            ) : thumbImgs.length === 1 ? (
-                                thumbImgs[0] ? <img src={thumbImgs[0]} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-muted" />
-                            ) : thumbImgs.length < 4 ? (
-                                <div className="w-full h-full grid grid-cols-2 gap-0.5">
-                                  {thumbImgs.slice(0, 2).map((img, i) =>
-                                      img ? <img key={i} src={img} alt="" className="w-full h-full object-cover" />
-                                          : <div key={i} className="w-full h-full bg-muted" />
-                                  )}
-                                </div>
-                            ) : (
-                                <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5">
-                                  {thumbImgs.slice(0, 4).map((img, i) =>
-                                      img ? <img key={i} src={img} alt="" className="w-full h-full object-cover" />
-                                          : <div key={i} className="w-full h-full bg-muted" />
-                                  )}
-                                </div>
-                            )}
-                            {isAdded && (
-                                <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                                  <Check size={24} className="text-primary" />
-                                </div>
-                            )}
-                          </div>
-                          <div className="px-2 py-1.5">
-                            <p className={`text-xs font-medium truncate ${isAdded ? "text-primary" : "text-foreground"}`}>{folder.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{ids.length}개</p>
-                          </div>
-                        </button>
-                    );
-                  })}
-                </div>
-                <button onClick={() => setFolderModalOpen(false)} className="w-full py-2.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors">닫기</button>
-              </div>
-            </div>
-        )}
-
         <nav aria-label="현재 위치" className="mb-5 flex items-center gap-2 text-xs text-slate-500 sm:mb-7 sm:text-sm">
           <Link to="/products" className="transition hover:text-blue-700">상품 찾기</Link>
           <ChevronRight size={14} />
@@ -586,14 +469,6 @@ export function ProductDetail() {
                   <span className="font-semibold text-slate-800">{product.brandName}</span>
                 </div>
               </div>
-              {/* 하트 버튼 */}
-              <button
-                  onClick={handleHeartClick}
-                  aria-label={isFavorite ? "찜 해제" : "찜하기"}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <Heart size={20} className={isFavorite ? "fill-blue-600 text-blue-600" : "text-slate-500"} />
-              </button>
             </div>
 
             <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
