@@ -3,7 +3,6 @@ import {
     Bell,
     CheckCircle,
     ChevronDown,
-    Heart,
     MapPin,
     Package,
     Search,
@@ -571,11 +570,6 @@ export function Root() {
                             )}
                         </div>
 
-                        <Link to="/products/wishlist"
-                              aria-label="관심 상품" title="관심 상품"
-                              className="group grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-rose-500 sm:h-10 sm:w-10">
-                            <Heart size={18} strokeWidth={1.8}/>
-                        </Link>
 
                         <Link to="/cart"
                               aria-label="장바구니" title="장바구니"

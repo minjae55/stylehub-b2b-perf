@@ -2,7 +2,7 @@ import { productThumbnailUrl } from "@/utils/productImage";
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import api from "../../api/axios";
-import { Search, Heart, Grid3x3, List, ChevronDown, X, FolderOpen, Check, Plus, Loader2, PackageSearch, RefreshCw } from "lucide-react";
+import { Search, Grid3x3, List, ChevronDown, X, Loader2, PackageSearch, RefreshCw } from "lucide-react";
 
 const styleHubTheme = {
   "--primary": "#2868ff",
@@ -99,20 +99,6 @@ function getChosung(str: string): string {
   return ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"][Math.floor(code / (21 * 28))];
 }
 
-type Folder = { id: string; name: string; productIds: number[] };
-
-function loadFolderData(): Folder[] {
-  try {
-    const raw = localStorage.getItem("wishlistFolders");
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  return [{ id: "default", name: "전체 찜", productIds: [] }];
-}
-
-function saveFolderData(folders: Folder[]) {
-  localStorage.setItem("wishlistFolders", JSON.stringify(folders));
-}
-
 const PAGE_SIZE = 20;
 
 export function AllProducts() {
@@ -134,19 +120,11 @@ export function AllProducts() {
   const [resultDropOpen, setResultDropOpen] = useState(false);
   const tabDropRef = useRef<HTMLDivElement>(null);
   const resultDropRef = useRef<HTMLDivElement>(null);
-  const [folders, setFolders] = useState<Folder[]>(loadFolderData);
-  const [folderModalProductId, setFolderModalProductId] = useState<number | null>(null);
   const [apiProducts, setApiProducts] = useState<ProductSummary[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [productsLoadError, setProductsLoadError] = useState(false);
   const [productsLoadAttempt, setProductsLoadAttempt] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [creatingFolder, setCreatingFolder] = useState(false);
-  const [newFolderName, setNewFolderName] = useState("");
-  const newFolderInputRef = useRef<HTMLInputElement>(null);
-
-  const favorites = [...new Set(folders.flatMap(f => f.productIds))];
-
   const availableCategoryNames = new Set(apiProducts.map((product) => product.categoryName));
   const availableParentCategoryNames = new Set(apiProducts.map((product) => product.parentCategoryName).filter((name): name is string => Boolean(name)));
   const hasCategoryData = !productsLoadError && !isLoadingProducts;
@@ -214,12 +192,6 @@ export function AllProducts() {
     };
   }, []);
 
-  useEffect(() => {
-    if (creatingFolder) {
-      newFolderInputRef.current?.focus();
-    }
-  }, [creatingFolder]);
-
   const handleCategoryChange = (catId: string) => {
     if (catId === "all") {
       setExpandedCategory(null); setSelectedSubCategory(""); setSelectedCategory("all"); setSearchParams({});
@@ -249,47 +221,6 @@ export function AllProducts() {
     setResultDropOpen(false);
     setSearchParams({});
     setCurrentPage(1);
-  };
-
-  const handleHeartClick = (productId: number) => {
-    if (favorites.includes(productId)) {
-      const next = folders.map(f => ({ ...f, productIds: f.productIds.filter(id => id !== productId) }));
-      setFolders(next);
-      saveFolderData(next);
-    } else {
-      setFolderModalProductId(productId);
-    }
-  };
-
-  const addToFolder = (folderId: string) => {
-    const productId = folderModalProductId;
-    if (productId === null) return;
-    const next = folders.map(f =>
-        f.id === folderId && !f.productIds.includes(productId)
-            ? { ...f, productIds: [...f.productIds, productId] }
-            : f
-    );
-    setFolders(next);
-    saveFolderData(next);
-    setFolderModalProductId(null);
-  };
-
-  const addFolder = () => {
-    const trimmed = newFolderName.trim();
-    if (!trimmed) {
-      setCreatingFolder(false);
-      return;
-    }
-    const newFolder: Folder = {
-      id: `folder_${Date.now()}`,
-      name: trimmed,
-      productIds: [],
-    };
-    const next = [...folders, newFolder];
-    setFolders(next);
-    saveFolderData(next);
-    setNewFolderName("");
-    setCreatingFolder(false);
   };
 
   const filteredProducts = apiProducts
@@ -388,117 +319,6 @@ export function AllProducts() {
   return (
       <div className="min-h-screen bg-[#f7f8fc] px-4 py-8 font-sans text-slate-900 sm:px-6 lg:px-8" style={styleHubTheme}>
         <div className="mx-auto max-w-[1440px]">
-
-        {/* 폴더 선택 모달 */}
-        {folderModalProductId !== null && (
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center" onClick={() => { setFolderModalProductId(null); setCreatingFolder(false); setNewFolderName(""); }}>
-              <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                    <Heart size={20} className="text-primary" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-foreground">폴더에 저장</h2>
-                    <p className="text-xs text-muted-foreground">저장할 폴더를 선택하세요</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-3 max-h-72 overflow-y-auto mb-5">
-                  {folders.map(folder => {
-                    const isAdded = folder.productIds.includes(folderModalProductId);
-                    const allFavIds = [...new Set(folders.flatMap(f => f.productIds))];
-                    const ids = folder.id === "default" ? allFavIds : folder.productIds;
-                    const needed = ids.length === 0 ? 0 : ids.length === 1 ? 1 : ids.length < 4 ? 2 : 4;
-                    const thumbImgs = ids.slice(0, needed).map(id => apiProducts.find(p => p.productId === id)?.mainImageUrl ?? null);
-                    return (
-                        <button
-                            key={folder.id}
-                            onClick={() => !isAdded && addToFolder(folder.id)}
-                            className={`flex flex-col rounded-xl border-2 overflow-hidden transition-all text-left ${isAdded ? "border-primary" : "border-border hover:border-primary"} ${isAdded ? "cursor-default" : "cursor-pointer"}`}
-                        >
-                          {/* 썸네일 */}
-                          <div className="w-full aspect-square bg-muted relative overflow-hidden">
-                            {thumbImgs.length === 0 ? (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <Heart size={24} className="text-muted-foreground opacity-30" />
-                                </div>
-                            ) : thumbImgs.length === 1 ? (
-                                <img src={productThumbnailUrl(thumbImgs[0]!) ?? thumbImgs[0]!} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
-                            ) : thumbImgs.length < 4 ? (
-                                <div className="w-full h-full grid grid-cols-2 gap-0.5">
-                                  {thumbImgs.slice(0, 2).map((img, i) =>
-                                      img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
-                                          : <div key={i} className="w-full h-full bg-muted" />
-                                  )}
-                                </div>
-                            ) : (
-                                <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5">
-                                  {thumbImgs.slice(0, 4).map((img, i) =>
-                                      img ? <img key={i} src={productThumbnailUrl(img) ?? img} loading="lazy" width={400} height={500} alt="" className="w-full h-full object-cover" />
-                                          : <div key={i} className="w-full h-full bg-muted" />
-                                  )}
-                                </div>
-                            )}
-                            {isAdded && (
-                                <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                                  <Check size={24} className="text-primary" />
-                                </div>
-                            )}
-                          </div>
-                          {/* 폴더명 */}
-                          <div className="px-2 py-1.5">
-                            <p className={`text-xs font-medium truncate ${isAdded ? "text-primary" : "text-foreground"}`}>{folder.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{ids.length}개</p>
-                          </div>
-                        </button>
-                    );
-                  })}
-
-                  {/* 새 폴더 만들기 타일 */}
-                  {creatingFolder ? (
-                      <div className="flex flex-col rounded-xl border-2 border-primary overflow-hidden">
-                        <div className="w-full aspect-square bg-primary/5 flex items-center justify-center">
-                          <FolderOpen size={24} className="text-primary opacity-50" />
-                        </div>
-                        <div className="px-2 py-1.5 flex items-center gap-1">
-                          <input
-                              ref={newFolderInputRef}
-                              type="text"
-                              value={newFolderName}
-                              onChange={(e) => setNewFolderName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") { e.preventDefault(); addFolder(); }
-                                if (e.key === "Escape") { setCreatingFolder(false); setNewFolderName(""); }
-                              }}
-                              placeholder="폴더명"
-                              maxLength={20}
-                              className="w-full min-w-0 text-xs outline-none border-b border-primary/40 focus:border-primary bg-transparent"
-                          />
-                          <button onClick={addFolder} className="text-primary flex-shrink-0" title="추가">
-                            <Check size={14} />
-                          </button>
-                          <button onClick={() => { setCreatingFolder(false); setNewFolderName(""); }} className="text-muted-foreground flex-shrink-0" title="취소">
-                            <X size={14} />
-                          </button>
-                        </div>
-                      </div>
-                  ) : (
-                      <button
-                          onClick={() => setCreatingFolder(true)}
-                          className="flex flex-col rounded-xl border-2 border-dashed border-border hover:border-primary transition-all text-left"
-                      >
-                        <div className="w-full aspect-square bg-muted/30 flex items-center justify-center">
-                          <Plus size={24} className="text-muted-foreground" />
-                        </div>
-                        <div className="px-2 py-1.5">
-                          <p className="text-xs font-medium text-muted-foreground">새 폴더</p>
-                        </div>
-                      </button>
-                  )}
-                </div>
-                <button onClick={() => { setFolderModalProductId(null); setCreatingFolder(false); setNewFolderName(""); }} className="w-full py-2.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors">닫기</button>
-              </div>
-            </div>
-        )}
 
         <div className="mb-6 overflow-hidden rounded-[28px] border border-blue-100 bg-[radial-gradient(ellipse_at_top_right,_rgba(219,231,255,0.9),_transparent_48%),linear-gradient(110deg,#ffffff_0%,#f2f6ff_100%)] px-6 py-7 shadow-[0_14px_40px_rgba(24,45,84,0.045)] sm:px-9 sm:py-8">
           <p className="mb-2 text-[11px] font-extrabold tracking-[0.18em] text-blue-700">WHOLESALE CATALOG</p>
@@ -739,9 +559,6 @@ export function AllProducts() {
                           }
                         </div>
                       </Link>
-                      <button type="button" aria-label="관심 상품 저장" onClick={() => handleHeartClick(product.productId)} className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white sm:right-3 sm:top-3">
-                        <Heart size={17} className={favorites.includes(product.productId) ? "fill-blue-600 text-blue-600" : "text-slate-600"} />
-                      </button>
                       <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5">
                         {product.sampleAvailable && <span className="rounded-md bg-white/95 px-2 py-1 text-[10px] font-bold text-blue-700 shadow-sm backdrop-blur">샘플 가능</span>}
                         {product.oemAvailable && <span className="rounded-md bg-slate-900/85 px-2 py-1 text-[10px] font-bold text-white shadow-sm">OEM/ODM</span>}
@@ -788,9 +605,6 @@ export function AllProducts() {
                               <h3 className="mt-1 truncate text-base font-extrabold text-slate-950 transition-colors hover:text-blue-700 sm:text-lg">{product.productName}</h3>
                             </Link>
                           </div>
-                          <button type="button" aria-label="관심 상품 저장" onClick={() => handleHeartClick(product.productId)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100">
-                            <Heart size={18} className={favorites.includes(product.productId) ? "fill-blue-600 text-blue-600" : "text-slate-600"} />
-                          </button>
                         </div>
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <span className="text-lg font-black text-slate-950">₩{product.unitPrice.toLocaleString()}<span className="ml-1 text-xs font-medium text-slate-400">/개</span></span>
