@@ -1,8 +1,8 @@
 import {ArrowRight} from "lucide-react";
 
 const DEMO_ACCOUNTS = [
-    {label: "구매자 로그인", email: "buyer@demo.test", password: "demo1234"},
-    {label: "판매자 로그인", email: "seller@demo.test", password: "demo1234"},
+    {label: "구매자 로그인", email: "jisu.han@stylehub-b2b.duckdns.org", password: "demo1234"},
+    {label: "판매자 로그인", email: "seoyeon.kim@stylehub-b2b.duckdns.org", password: "demo1234"},
 ];
 
 const LOCAL_ACCOUNTS = [

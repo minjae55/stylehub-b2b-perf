@@ -37,6 +37,31 @@ class DemoRealisticDataTest {
     }
 
     @Test
+    void 회사마다_서로_다른_실제_형식의_사업자번호가_있다() {
+        List<String> names = Stream.concat(
+                DemoCatalog.BRANDS.stream().map(DemoCatalog.BrandDef::companyName),
+                DemoCatalog.BUYERS.stream().map(DemoCatalog.BuyerDef::companyName)).toList();
+        List<String> numbers = IntStream.range(0, COMPANY_COUNT)
+                .mapToObj(seq -> DemoDataSeeder.businessNumber(seq, names.get(seq))).toList();
+
+        assertThat(numbers).doesNotHaveDuplicates()
+                .allMatch(number -> number.matches("[1-8]\\d{2}-\\d{2}-\\d{5}"));
+        assertThat(DemoDataSeeder.businessNumber(0, "(주)로웬아뜰리에")).matches("\\d{3}-(81|86)-\\d{5}");
+    }
+
+    @Test
+    void 계정_이메일에_데모_표시가_없고_서로_다르다() {
+        List<String> emails = Stream.concat(
+                DemoCatalog.BRANDS.stream().map(DemoCatalog.BrandDef::email),
+                DemoCatalog.BUYERS.stream().map(DemoCatalog.BuyerDef::email)).toList();
+
+        assertThat(emails).doesNotHaveDuplicates()
+                .allMatch(email -> email.endsWith("@" + DemoCatalog.EMAIL_DOMAIN))
+                .noneMatch(email -> email.contains("demo") || email.contains("test"));
+        assertThat(DemoCatalog.BRANDS.get(0).email()).isEqualTo(DemoCatalog.DEMO_SELLER_EMAIL);
+    }
+
+    @Test
     void 회사와_사람_이름에_데모_표시가_없다() {
         Stream<String> names = Stream.concat(
                 DemoCatalog.BRANDS.stream().flatMap(b -> Stream.of(b.companyName(), b.representative())),

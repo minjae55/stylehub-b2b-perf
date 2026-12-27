@@ -36,7 +36,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Profile("demo")
 @Service
@@ -55,10 +54,7 @@ public class DemoQuoteService {
     );
     private static final int MIN_QUOTES = 2;
 
-    static final List<String> SELLER_EMAILS = Stream.concat(
-            Stream.of(DemoCatalog.DEMO_SELLER_EMAIL),
-            DemoCatalog.BRANDS.stream().skip(1).map(brand -> "seller-" + brand.slug() + "@stylehub-demo.com")
-    ).toList();
+    static final List<String> SELLER_EMAILS = DemoCatalog.BRANDS.stream().map(DemoCatalog.BrandDef::email).toList();
 
     private final SourcingRequestRepository requestRepository;
     private final SourcingRequestItemRepository itemRepository;
