@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import {
   AlertCircle,
   Building2,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   Clock3,
@@ -69,6 +68,7 @@ type QuoteData = {
   previousSubtotalAmount: number | null;
   previousLeadTimeDays: number | null;
   previousShippingFee: number | null;
+  canManage: boolean;
   items: QuoteItemData[];
 };
 
@@ -135,39 +135,29 @@ function formatPrice(value: number) {
   return `${value.toLocaleString("ko-KR")}원`;
 }
 
-// 협의로 새로 받은 견적(재견적)이 이전 조건 대비 얼마나 바뀌었는지 보여준다.
-function DeltaBadge({
-  before,
-  after,
-  unit,
-}: {
-  before: number;
-  after: number;
-  unit: string;
-}) {
+function Change({ before, after, unit }: { before: number | null; after: number; unit: string }) {
+  if (before == null) return <span className="text-slate-400">—</span>;
   const diff = after - before;
+  if (!diff) return <span className="text-slate-500">변동 없음</span>;
+  return <span className={diff < 0 ? "font-bold text-blue-600" : "font-bold text-red-600"}>
+    {diff < 0 ? "▼" : "▲"} {Math.abs(diff).toLocaleString("ko-KR")}{unit}
+  </span>;
+}
 
-  if (diff === 0) {
-    return (
-      <span className="ml-1.5 text-xs font-bold text-slate-400">
-        (변동 없음)
-      </span>
-    );
-  }
+function itemQuantity(items: QuoteItemData[]) {
+  return items.filter(item => !item.isSample).reduce((sum, item) => sum + item.quantity, 0);
+}
 
-  const decreased = diff < 0;
+function itemAverage(items: QuoteItemData[]) {
+  const quantity = itemQuantity(items);
+  return quantity ? Math.round(items.filter(item => !item.isSample).reduce((sum, item) => sum + item.totalPrice, 0) / quantity) : 0;
+}
 
-  return (
-    <span
-      className={`ml-1.5 text-xs font-black ${
-        decreased ? "text-blue-600" : "text-red-600"
-      }`}
-    >
-      ({decreased ? "▼" : "▲"}
-      {Math.abs(diff).toLocaleString("ko-KR")}
-      {unit})
-    </span>
-  );
+// 같은 옵션이 각 견적에서 한 번씩만 등장할 때만 이전 단가를 비교한다.
+function previousItemFor(item: QuoteItemData, current: QuoteItemData[], previous: QuoteItemData[]) {
+  const same = (candidate: QuoteItemData) => candidate.optionSummary === item.optionSummary && candidate.isSample === item.isSample;
+  const matches = previous.filter(same);
+  return current.filter(same).length === 1 && matches.length === 1 ? matches[0] : null;
 }
 
 async function fetchQuote(quoteId: string) {
@@ -180,8 +170,12 @@ export function QuoteDetail({
   role?: "buyer" | "seller";
 }) {
   const { quoteId } = useParams<{ quoteId: string }>();
+  const navigate = useNavigate();
   const [quote, setQuote] = useState<QuoteData | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
+  const [previousQuote, setPreviousQuote] = useState<QuoteData | null>(null);
+  const [previousLoading, setPreviousLoading] = useState(false);
+  const [previousError, setPreviousError] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [isPdfLoading, setIsPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState("");
@@ -192,25 +186,89 @@ export function QuoteDetail({
   >(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [statusActionError, setStatusActionError] = useState("");
+  const [samplePaymentEligibility, setSamplePaymentEligibility] = useState<number | null>(null);
+  const [isStartingSamplePayment, setIsStartingSamplePayment] = useState(false);
+  const [samplePaymentError, setSamplePaymentError] = useState("");
+
+  // 목록 응답은 재견적 체인에 이미 생성된 샘플 주문까지 조회한다.
+  // 상세 응답만으로는 기존 샘플 주문 여부를 알 수 없어 목록과 동일한 조건으로 확인한다.
+  useEffect(() => {
+    let cancelled = false;
+    setSamplePaymentEligibility(null);
+    setSamplePaymentError("");
+    if (role !== "buyer" || !quote?.canManage || !quote.sampleAvailable ||
+        !["SUBMITTED", "SAMPLE_REQUESTED"].includes(quote.status)) return;
+
+    api.get<Array<{
+      quoteId: number;
+      sourcingRequestId: number;
+      status: QuoteStatus;
+      sampleOrderStatus: string | null;
+    }>>("/buyer/quotes").then((rows) => {
+      const current = rows.find(item => item.quoteId === quote.quoteId);
+      const groupHasApproved = rows.some(item =>
+        item.sourcingRequestId === quote.sourcingRequestId && item.status === "APPROVED"
+      );
+      const canCreate = current && (
+        current.sampleOrderStatus === null ||
+        current.sampleOrderStatus === "CANCELED" ||
+        current.sampleOrderStatus === "REFUNDED"
+      );
+      if (!cancelled && canCreate && !groupHasApproved) setSamplePaymentEligibility(quote.quoteId);
+    }).catch(() => {
+      if (!cancelled) setSamplePaymentError("샘플 결제 가능 여부를 확인하지 못했습니다. 다시 시도해 주세요.");
+    });
+    return () => { cancelled = true; };
+  }, [role, quote?.quoteId, quote?.status, quote?.canManage, quote?.sampleAvailable, quote?.sourcingRequestId]);
+
+  const handleSamplePayment = async () => {
+    if (!quote || samplePaymentEligibility !== quote.quoteId || isStartingSamplePayment) return;
+    setIsStartingSamplePayment(true);
+    setSamplePaymentError("");
+    try {
+      if (quote.status !== "SAMPLE_REQUESTED") {
+        await api.patch(`/quotes/${quote.quoteId}/status`, { status: "SAMPLE_REQUESTED" });
+      }
+      navigate(`/checkout?type=sample&quoteId=${quote.quoteId}`);
+    } catch (error) {
+      setSamplePaymentError(error instanceof Error ? error.message : "샘플 결제를 시작하지 못했습니다.");
+    } finally {
+      setIsStartingSamplePayment(false);
+    }
+  };
 
   useEffect(() => {
+    let cancelled = false;
+    setQuote(null);
+    setPageLoading(true);
+    setLoadError("");
     if (!quoteId) {
       setLoadError("유효하지 않은 견적서입니다.");
       setPageLoading(false);
       return;
     }
-
     fetchQuote(quoteId)
-      .then(setQuote)
-      .catch((error) => {
-        setLoadError(
-          error instanceof Error
-            ? error.message
-            : "견적 조회에 실패했습니다.",
-        );
+      .then(data => { if (!cancelled) setQuote(data); })
+      .catch(error => {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "견적 조회에 실패했습니다.");
       })
-      .finally(() => setPageLoading(false));
+      .finally(() => { if (!cancelled) setPageLoading(false); });
+    return () => { cancelled = true; };
   }, [quoteId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setPreviousQuote(null);
+    setPreviousError(false);
+    setPreviousLoading(false);
+    if (quote?.parentQuoteId == null) return;
+    setPreviousLoading(true);
+    fetchQuote(String(quote.parentQuoteId))
+      .then(data => { if (!cancelled) setPreviousQuote(data); })
+      .catch(() => { if (!cancelled) setPreviousError(true); })
+      .finally(() => { if (!cancelled) setPreviousLoading(false); });
+    return () => { cancelled = true; };
+  }, [quote?.quoteId, quote?.parentQuoteId]);
 
   const handlePdf = async (download: boolean) => {
     if (!quote || isPdfLoading) return;
@@ -318,21 +376,26 @@ export function QuoteDetail({
 
   const regularItems = quote.items.filter((item) => !item.isSample);
   const sampleItems = quote.items.filter((item) => item.isSample);
-  const totalQuantity = regularItems.reduce(
-    (sum, item) => sum + item.quantity,
-    0,
-  );
-  const averageUnitPrice =
-    totalQuantity > 0
-      ? Math.round(
-        regularItems.reduce((sum, item) => sum + item.totalPrice, 0)
-          / totalQuantity,
-      )
-      : 0;
+  const totalQuantity = itemQuantity(regularItems);
+  const averageUnitPrice = itemAverage(regularItems);
   const status = statusConfig[quote.status] ?? statusConfig.SUBMITTED;
+  const revision = quote.parentQuoteId != null;
+  const previous = previousQuote?.quoteId === quote.parentQuoteId ? previousQuote : null;
+  const previousVersion = previous?.version ?? Math.max(1, quote.version - 1);
+  const previousTotal = previous?.totalAmount ?? quote.previousTotalAmount ?? null;
+  const previousLead = previous?.leadTimeDays ?? quote.previousLeadTimeDays ?? null;
+  const comparisonRows = [
+    { label: "총 견적 금액", before: previousTotal, after: quote.totalAmount, unit: "원" },
+    { label: "상품 금액", before: previous?.subtotalAmount ?? quote.previousSubtotalAmount ?? null, after: quote.subtotalAmount, unit: "원" },
+    { label: "배송비", before: previous?.shippingFee ?? quote.previousShippingFee ?? null, after: quote.shippingFee, unit: "원" },
+    { label: "평균 단가", before: previous ? itemAverage(previous.items) : null, after: averageUnitPrice, unit: "원" },
+    { label: "예상 납기", before: previousLead, after: quote.leadTimeDays, unit: "일" },
+    { label: "주문 수량", before: previous ? itemQuantity(previous.items) : null, after: totalQuantity, unit: "벌" },
+  ];
 
   const canRespond =
     role === "buyer"
+    && quote.canManage
     && (
       quote.status === "SUBMITTED"
       || quote.status === "SAMPLE_REQUESTED"
@@ -340,6 +403,7 @@ export function QuoteDetail({
     );
   const canOpenNegotiation =
     role === "buyer"
+    && quote.canManage
     && (quote.status === "SUBMITTED" || quote.status === "NEGOTIATING");
 
   // 바이어 견적 목록에서 소싱 요청별로 접혀있던 견적 그룹을 펼친 채 이 견적서로 들어왔을 텐데,
@@ -361,57 +425,35 @@ export function QuoteDetail({
           견적 목록
         </Link>
 
-        <header className="mb-7 flex flex-col gap-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_10px_28px_rgba(24,45,84,0.04)] sm:p-8 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="mb-1 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">QUOTE DETAILS</p>
-              <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
-                {quote.productName}
-              </h1>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${status.className}`}
-              >
-                {status.icon}
-                {status.label}
-              </span>
-              {quote.parentQuoteId !== null && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
-                  재견적 v{quote.version}
-                </span>
-              )}
+        <header className="mb-5 rounded-2xl p-5 text-white sm:p-7" style={{ background: "linear-gradient(115deg, #12305f, #1b468d)" }}>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-xs font-bold">{status.icon}{status.label}</span>
+                <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-bold">{quote.version}차 견적</span>
+              </div>
+              <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{quote.productName}</h1>
+              <p className="mt-2 text-xs text-blue-100 sm:text-sm">견적번호 {quote.quoteNo} · {role === "buyer" ? "익명 공급사" : "바이어 담당자"} · 제출일 {formatDate(quote.submittedAt)}</p>
             </div>
-            <p className="mt-2 text-sm text-slate-500">
-              제출일 {formatDate(quote.submittedAt)} · 견적번호{" "}
-              <span className="font-mono font-bold text-slate-700">
-                {quote.quoteNo}
-              </span>
-            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void handlePdf(false)} disabled={isPdfLoading} className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-50">
+                {isPdfLoading ? <LoaderCircle size={15} className="animate-spin" /> : <Eye size={15} />} PDF 미리보기
+              </button>
+              <button type="button" onClick={() => void handlePdf(true)} disabled={isPdfLoading} className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-50"><Download size={15} /> PDF 저장</button>
+            </div>
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void handlePdf(false)}
-              disabled={isPdfLoading}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              {isPdfLoading ? (
-                <LoaderCircle size={15} className="animate-spin" />
-              ) : (
-                <Eye size={15} />
-              )}
-              PDF 미리보기
-            </button>
-            <button
-              type="button"
-              onClick={() => void handlePdf(true)}
-              disabled={isPdfLoading}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              <Download size={15} />
-              PDF 저장
-            </button>
-          </div>
+          {revision && <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="min-w-0 rounded-lg border border-white/20 bg-white/10 p-4">
+              <p className="text-xs font-bold text-blue-100">{previousVersion}차 견적 총액</p>
+              <p className="mt-1 break-words text-2xl font-black tabular-nums sm:text-3xl">{previousTotal == null ? "—" : formatPrice(previousTotal)}</p>
+              <p className="mt-1 text-xs text-blue-100">납기 {previousLead == null ? "—" : `${previousLead}일`}</p>
+            </div>
+            <div className="min-w-0 rounded-lg bg-white p-4 text-[#173b78]">
+              <p className="text-xs font-bold text-slate-500">{quote.version}차 견적 총액</p>
+              <p className="mt-1 break-words text-2xl font-black tabular-nums sm:text-3xl">{formatPrice(quote.totalAmount)}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold"><Change before={previousTotal} after={quote.totalAmount} unit="원" /><span className="text-slate-500">· 납기 {quote.leadTimeDays}일</span><Change before={previousLead} after={quote.leadTimeDays} unit="일" /></div>
+            </div>
+          </div>}
         </header>
 
         {pdfError && (
@@ -423,65 +465,31 @@ export function QuoteDetail({
 
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
-            {quote.parentQuoteId !== null && (
-              <section className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-5 shadow-sm">
-                <SectionHeading
-                  icon={<MessageSquareText size={17} />}
-                  title="협의로 새로 받은 견적입니다"
-                />
-                <p className="mt-2 text-xs leading-5 text-slate-500">
-                  이전 견적 대비 조건이 아래와 같이 변경되었습니다.
-                </p>
-                <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-400">
-                      예상 출고
-                    </p>
-                    <p className="mt-1 text-sm font-black text-slate-900">
-                      {quote.leadTimeDays}일
-                      {quote.previousLeadTimeDays !== null && (
-                        <DeltaBadge
-                          before={quote.previousLeadTimeDays}
-                          after={quote.leadTimeDays}
-                          unit="일"
-                        />
-                      )}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-400">
-                      배송비
-                    </p>
-                    <p className="mt-1 text-sm font-black text-slate-900">
-                      {formatPrice(quote.shippingFee)}
-                      {quote.previousShippingFee !== null && (
-                        <DeltaBadge
-                          before={quote.previousShippingFee}
-                          after={quote.shippingFee}
-                          unit="원"
-                        />
-                      )}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-400">
-                      최종 견적 금액
-                    </p>
-                    <p className="mt-1 text-sm font-black text-slate-900">
-                      {formatPrice(quote.totalAmount)}
-                      {quote.previousTotalAmount !== null && (
-                        <DeltaBadge
-                          before={quote.previousTotalAmount}
-                          after={quote.totalAmount}
-                          unit="원"
-                        />
-                      )}
-                    </p>
-                  </div>
+            {revision && (
+              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
+                  <SectionHeading icon={<FileText size={17} />} title="견적 조건 비교" compact />
+                  <Link to={`${backPath}/${quote.parentQuoteId}`} className="text-xs font-bold text-blue-700 hover:underline">{previousVersion}차 견적 보기</Link>
+                </div>
+                {previousLoading && <p role="status" className="px-5 py-2 text-xs text-slate-500">이전 품목을 불러오는 중...</p>}
+                {previousError && <p role="alert" className="px-5 py-2 text-xs text-amber-700">이전 견적 상세를 불러오지 못했습니다. 확인 가능한 조건만 비교합니다.</p>}
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[500px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs font-bold text-slate-500"><tr><th className="px-5 py-3">비교 항목</th><th className="px-4 py-3">{previousVersion}차 견적</th><th className="bg-blue-50 px-4 py-3 text-blue-700">{quote.version}차 견적</th><th className="px-4 py-3">변경</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {comparisonRows.map(row => <tr key={row.label}>
+                        <th scope="row" className="px-5 py-3 font-semibold text-slate-600">{row.label}</th>
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">{row.before == null ? "—" : `${row.before.toLocaleString("ko-KR")}${row.unit}`}</td>
+                        <td className="whitespace-nowrap bg-blue-50/50 px-4 py-3 font-bold text-blue-700">{row.after.toLocaleString("ko-KR")}{row.unit}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs"><Change before={row.before} after={row.after} unit={row.unit} /></td>
+                      </tr>)}
+                      <tr><th scope="row" className="px-5 py-3 font-semibold text-slate-600">샘플</th><td className="px-4 py-3 text-slate-600">{previous ? (previous.sampleAvailable ? "제공 가능" : "제공 불가") : "—"}</td><td className="bg-blue-50/50 px-4 py-3 font-bold text-blue-700">{quote.sampleAvailable ? "제공 가능" : "제공 불가"}</td><td className="px-4 py-3 text-xs text-slate-500">{previous ? (previous.sampleAvailable === quote.sampleAvailable ? "변동 없음" : "변경됨") : "—"}</td></tr>
+                    </tbody>
+                  </table>
                 </div>
               </section>
             )}
-
+            {!revision && (
             <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
               <SectionHeading icon={<FileText size={17} />} title="견적 개요" />
               <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
@@ -501,6 +509,7 @@ export function QuoteDetail({
               </div>
             </section>
 
+            )}
             <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
                 <SectionHeading
@@ -518,13 +527,15 @@ export function QuoteDetail({
                     <tr>
                       <th className="px-5 py-3">옵션</th>
                       <th className="px-4 py-3 text-right">수량</th>
-                      <th className="px-4 py-3 text-right">단가</th>
+                      {revision && <th className="px-4 py-3 text-right">{previousVersion}차 단가</th>}
+                      <th className="px-4 py-3 text-right">{revision ? `${quote.version}차 단가` : "단가"}</th>
                       <th className="px-5 py-3 text-right">금액</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {regularItems.map((item) => (
-                      <tr key={item.quoteItemId} className="hover:bg-blue-50/60">
+                    {regularItems.map((item) => {
+                      const prior = previous ? previousItemFor(item, regularItems, previous.items) : null;
+                      return <tr key={item.quoteItemId} className="hover:bg-blue-50/60">
                         <td className="px-5 py-4">
                           <p className="text-sm font-black text-slate-900">
                             {item.optionSummary || "옵션 지정 없음"}
@@ -536,14 +547,17 @@ export function QuoteDetail({
                         <td className="px-4 py-4 text-right text-sm font-bold">
                           {item.quantity.toLocaleString()}벌
                         </td>
-                        <td className="px-4 py-4 text-right text-sm">
-                          {formatPrice(item.unitPrice)}
+                        {revision && <td className="whitespace-nowrap px-4 py-4 text-right text-sm text-slate-500">{prior ? formatPrice(prior.unitPrice) : "—"}</td>}
+                        <td className="whitespace-nowrap px-4 py-4 text-right text-sm">
+                          <span className={revision ? "font-bold text-blue-700" : ""}>{formatPrice(item.unitPrice)}</span>
+                          {revision && prior && <div className="mt-1 text-xs"><Change before={prior.unitPrice} after={item.unitPrice} unit="원" /></div>}
                         </td>
                         <td className="px-5 py-4 text-right text-sm font-black text-blue-700">
                           {formatPrice(item.totalPrice)}
                         </td>
-                      </tr>
-                    ))}
+                      </tr>;
+                    })}
+                    <tr className="bg-slate-50 font-bold text-slate-800"><td className="px-5 py-4 text-sm">상품 금액 합계</td><td className="px-4 py-4 text-right text-sm">{totalQuantity.toLocaleString()}벌</td><td colSpan={revision ? 2 : 1} className="px-4 py-4 text-right text-slate-400">—</td><td className="whitespace-nowrap px-5 py-4 text-right text-sm text-blue-700">{formatPrice(quote.subtotalAmount)}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -620,11 +634,32 @@ export function QuoteDetail({
               </section>
             </div>
 
+            {revision && (
+            <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+              <SectionHeading icon={<FileText size={17} />} title="견적 개요" />
+              <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                <Info label="상품명" value={quote.productName} />
+                <Info label="브랜드" value={quote.brandName} />
+                <Info label="카테고리" value={quote.categoryName} />
+                <Info label="소재" value={quote.material} />
+                <Info
+                  label="예상 출고"
+                  value={`${quote.leadTimeDays}일`}
+                />
+                <Info
+                  label="견적 유효일"
+                  value={formatDate(quote.validUntil)}
+                  emphasized
+                />
+              </div>
+            </section>
+
+            )}
             {quote.sellerMemo && (
               <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 <SectionHeading
                   icon={<MessageSquareText size={17} />}
-                  title="셀러 메모"
+                  title="공급업체 메모"
                 />
                 <p className="mt-4 whitespace-pre-wrap border-l-4 border-blue-600 bg-blue-50 px-4 py-3 text-sm leading-6 text-slate-700">
                   {quote.sellerMemo}
@@ -634,16 +669,14 @@ export function QuoteDetail({
           </div>
 
           <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-4">
-            <section className="overflow-hidden rounded-lg border border-blue-200 bg-blue-50 p-6 text-slate-900 shadow-sm">
-              <p className="text-xs font-black text-blue-700">
-                FINANCIAL SUMMARY
-              </p>
-              <p className="mt-3 text-sm text-slate-500">최종 견적 금액</p>
+            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
+              <p className="text-sm font-bold text-slate-500">총 견적 금액</p>
               <p className="mt-1 text-3xl font-black text-slate-950">
                 {formatPrice(quote.totalAmount)}
               </p>
 
-              <div className="mt-6 grid grid-cols-2 gap-4 border-t border-blue-200 pt-5">
+              {revision && <p className="mt-2 text-xs"><span className="mr-1 text-slate-500">{previousVersion}차 대비</span><Change before={previousTotal} after={quote.totalAmount} unit="원" /></p>}
+              <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
                 <Metric
                   label="총 수량"
                   value={`${totalQuantity.toLocaleString()}벌`}
@@ -654,7 +687,7 @@ export function QuoteDetail({
                 />
               </div>
 
-              <dl className="mt-5 space-y-3 border-t border-blue-200 pt-5 text-sm">
+              <dl className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-sm">
                 <DarkRow
                   label="상품 금액"
                   value={formatPrice(quote.subtotalAmount)}
@@ -663,9 +696,59 @@ export function QuoteDetail({
                   label="배송비"
                   value={formatPrice(quote.shippingFee)}
                 />
+                <DarkRow label="예상 납기" value={`${quote.leadTimeDays}일`} />
               </dl>
-
-
+              {(canRespond || (role === "seller" && quote.status === "APPROVED")) && <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+                {role === "seller" && quote.status === "APPROVED" && (
+                  <Link to={`/seller/contracts/new/${quote.quoteId}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 text-sm font-bold text-white hover:bg-blue-800"><FileSignature size={16} /> 계약서 작성</Link>
+                )}
+            {canRespond && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingAction("APPROVED")}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 text-sm font-black text-white hover:bg-blue-800"
+                >
+                  <CheckCircle2 size={16} />이 견적 채택하기
+                </button>
+                {samplePaymentEligibility === quote.quoteId && (
+                  <button
+                    type="button"
+                    disabled={isStartingSamplePayment}
+                    onClick={() => void handleSamplePayment()}
+                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-white text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                  >
+                    <FlaskConical size={14} /> {isStartingSamplePayment ? "처리 중..." : "샘플 결제"}
+                  </button>
+                )}
+                {samplePaymentError && <p role="alert" className="text-xs text-red-600">{samplePaymentError}</p>}
+                <div className="flex gap-2">
+                  {canOpenNegotiation && (
+                    <Link
+                      to="/negotiations"
+                      state={{ quoteId: quote.quoteId }}
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      <MessageSquareText size={14} />
+                      협의 요청
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPendingAction("REJECTED")}
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <XCircle size={14} />
+                    거절
+                  </button>
+                </div>
+                <p className="text-center text-[11px] leading-5 text-slate-400">
+                  채택하면 같은 소싱 요청의 다른 견적은 자동으로 미채택
+                  처리됩니다.
+                </p>
+              </div>
+            )}
+              </div>}
             </section>
 
             <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
@@ -705,51 +788,6 @@ export function QuoteDetail({
               </div>
             </div>
 
-            {role === "seller" && quote.status === "APPROVED" && (
-              <Link
-                to={`/seller/contracts/new/${quote.quoteId}`}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 text-sm font-black text-white hover:bg-slate-800"
-              >
-                <FileSignature size={16} />
-                계약서 작성
-              </Link>
-            )}
-
-            {canRespond && (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setPendingAction("APPROVED")}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 text-sm font-black text-white hover:bg-slate-800"
-                >
-                  <CheckCircle2 size={16} />이 견적 채택하기
-                </button>
-                <div className="flex gap-2">
-                  {canOpenNegotiation && (
-                    <Link
-                      to="/negotiations"
-                      state={{ quoteId: quote.quoteId }}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
-                    >
-                      <MessageSquareText size={14} />
-                      협의 요청
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setPendingAction("REJECTED")}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <XCircle size={14} />
-                    거절
-                  </button>
-                </div>
-                <p className="text-center text-[11px] leading-5 text-slate-400">
-                  채택하면 같은 소싱 요청의 다른 견적은 자동으로 미채택
-                  처리됩니다.
-                </p>
-              </div>
-            )}
           </aside>
         </div>
       </main>
