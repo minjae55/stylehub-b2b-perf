@@ -122,6 +122,7 @@ export function Support() {
     const [openFaq, setOpenFaq] = useState<string | null>(null);
     const [faqCat, setFaqCat] = useState<FaqCategory>("전체");
     const [query, setQuery] = useState("");
+    const [openGroup, setOpenGroup] = useState<FaqCategory | null>(null);
 
     const keyword = query.trim();
     const terms = keyword.split(/\s+/).filter(Boolean);
@@ -129,6 +130,32 @@ export function Support() {
         (faqCat === "전체" || f.category === faqCat)
         && terms.every((term) => f.q.includes(term) || f.a.includes(term)),
     );
+
+    // 전체 + 검색어 없음일 때는 분류만 접어서 보여 준다.
+    const grouped = faqCat === "전체" && !keyword;
+
+    const renderFaq = (faq: Faq, showCategory: boolean, flat = false) => {
+        const open = openFaq === faq.q;
+        return (
+            <article key={faq.q} className={flat ? "bg-white" : `overflow-hidden rounded-xl border bg-white transition ${open ? "border-blue-200 shadow-[0_10px_30px_rgba(37,82,160,0.06)]" : "border-slate-200"}`}>
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenFaq(open ? null : faq.q)}
+                    className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition hover:bg-slate-50/80 sm:px-5"
+                >
+                    <span className="flex min-w-0 items-center gap-3">
+                        {showCategory && <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{faq.category}</span>}
+                        <span className="text-sm font-semibold leading-6 text-slate-800">{faq.q}</span>
+                    </span>
+                    {open ? <ChevronUp size={18} className="shrink-0 text-blue-700"/> : <ChevronDown size={18} className="shrink-0 text-slate-400"/>}
+                </button>
+                {open && (
+                    <div className="border-t border-slate-100 px-4 pb-5 pt-4 text-sm leading-7 text-slate-600 sm:px-5">{faq.a}</div>
+                )}
+            </article>
+        );
+    };
 
     // 검색은 항상 전체 분류에서 찾는다. 분류가 남아 있으면 다른 분류의 답이 0건으로 보인다.
     const search = (value: string) => {
@@ -172,17 +199,19 @@ export function Support() {
                         <button type="submit" className="shrink-0 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800">검색</button>
                     </form>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500">
-                        <span className="mr-1">많이 찾는 검색어</span>
-                        {POPULAR_KEYWORDS.map((word) => (
-                            <button
-                                key={word}
-                                type="button"
-                                onClick={() => search(word)}
-                                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700"
-                            >
-                                {word}
-                            </button>
+                    <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-[13px]">
+                        <span className="mr-2 font-semibold text-slate-400">많이 찾는 검색어</span>
+                        {POPULAR_KEYWORDS.map((word, i) => (
+                            <span key={word} className="flex items-center">
+                                {i > 0 && <span className="mx-1 h-3 w-px bg-slate-200"/>}
+                                <button
+                                    type="button"
+                                    onClick={() => search(word)}
+                                    className={`rounded-md px-2 py-1 transition hover:bg-blue-50 hover:text-blue-700 ${keyword === word ? "font-bold text-blue-700" : "text-slate-600"}`}
+                                >
+                                    {word}
+                                </button>
+                            </span>
                         ))}
                     </div>
                 </div>
@@ -210,28 +239,29 @@ export function Support() {
                     })}
                 </div>
 
-                <div id="faq" className="grid scroll-mt-6 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
-                    <section>
-                        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                            <h2 className="text-xl font-bold tracking-tight text-slate-950">자주 묻는 질문</h2>
-                            <span className="text-xs text-slate-500">
-                                {keyword ? <>“{keyword}” 검색 결과 </> : null}총 {filteredFaqs.length}개
-                            </span>
-                        </div>
+                <div id="faq" className="scroll-mt-6">
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                        <h2 className="text-xl font-bold tracking-tight text-slate-950">자주 묻는 질문</h2>
+                        <span className="text-xs text-slate-500">
+                            {keyword ? <>“{keyword}” 검색 결과 </> : null}총 {filteredFaqs.length}개
+                        </span>
+                    </div>
 
-                        <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
-                            {CATEGORIES_FAQ.map((cat) => (
-                                <button
-                                    key={cat}
-                                    type="button"
-                                    onClick={() => selectCategory(cat)}
-                                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${faqCat === cat ? "bg-blue-700 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"}`}
-                                >
-                                    {cat}
-                                </button>
-                            ))}
-                        </div>
+                    <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
+                        {CATEGORIES_FAQ.map((cat) => (
+                            <button
+                                key={cat}
+                                type="button"
+                                onClick={() => selectCategory(cat)}
+                                className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${faqCat === cat ? "bg-blue-700 text-white shadow-sm" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"}`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
 
+                <div className="grid items-start gap-8 lg:grid-cols-4 lg:gap-3">
+                    <section className="lg:col-span-3">
                         {filteredFaqs.length === 0 ? (
                             <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
                                 <p className="text-sm font-bold text-slate-900">맞는 안내를 찾지 못했어요</p>
@@ -241,30 +271,41 @@ export function Support() {
                                 </Link>
                             </div>
                         ) : (
-                            <div className="space-y-2.5">
-                                {filteredFaqs.map((faq) => {
-                                    const open = openFaq === faq.q;
-                                    return (
-                                        <article key={faq.q} className={`overflow-hidden rounded-xl border bg-white transition ${open ? "border-blue-200 shadow-[0_10px_30px_rgba(37,82,160,0.06)]" : "border-slate-200"}`}>
-                                            <button
-                                                type="button"
-                                                aria-expanded={open}
-                                                onClick={() => setOpenFaq(open ? null : faq.q)}
-                                                className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition hover:bg-slate-50/80 sm:px-5"
-                                            >
-                                                <span className="flex min-w-0 items-center gap-3">
-                                                    <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{faq.category}</span>
-                                                    <span className="text-sm font-semibold leading-6 text-slate-800">{faq.q}</span>
-                                                </span>
-                                                {open ? <ChevronUp size={18} className="shrink-0 text-blue-700"/> : <ChevronDown size={18} className="shrink-0 text-slate-400"/>}
-                                            </button>
-                                            {open && (
-                                                <div className="border-t border-slate-100 px-4 pb-5 pt-4 text-sm leading-7 text-slate-600 sm:px-5">{faq.a}</div>
-                                            )}
-                                        </article>
-                                    );
-                                })}
-                            </div>
+                            grouped ? (
+                                <div className="space-y-2.5">
+                                    {TOPICS.map(({category, icon, detail}) => {
+                                        const items = faqs.filter((f) => f.category === category);
+                                        const expanded = openGroup === category;
+                                        return (
+                                            <div key={category} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                                                <button
+                                                    type="button"
+                                                    aria-expanded={expanded}
+                                                    onClick={() => { setOpenGroup(expanded ? null : category); setOpenFaq(null); }}
+                                                    className="flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-slate-50/80"
+                                                >
+                                                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">{icon}</span>
+                                                    <span className="min-w-0">
+                                                        <span className="block text-[15px] font-bold text-slate-900">{category}</span>
+                                                        <span className="block text-xs text-slate-500">{detail}</span>
+                                                    </span>
+                                                    <span className="ml-auto text-xs font-semibold text-slate-500">{items.length}개</span>
+                                                    {expanded ? <ChevronUp size={18} className="shrink-0 text-blue-700"/> : <ChevronDown size={18} className="shrink-0 text-slate-400"/>}
+                                                </button>
+                                                {expanded && (
+                                                    <div className="divide-y divide-slate-100 border-t border-slate-100 bg-slate-50/40">
+                                                        {items.map((faq) => renderFaq(faq, false, true))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    {filteredFaqs.map((faq) => renderFaq(faq, true))}
+                                </div>
+                            )
                         )}
                     </section>
 
@@ -281,6 +322,7 @@ export function Support() {
                             상담 시간 평일 10:00 ~ 18:00<br/>주말·공휴일 휴무
                         </div>
                     </aside>
+                </div>
                 </div>
             </div>
         </div>
