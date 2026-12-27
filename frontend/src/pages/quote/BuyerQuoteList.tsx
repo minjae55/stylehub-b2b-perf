@@ -4,9 +4,13 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ClipboardList,
   Clock3,
   CreditCard,
   FileText,
+  FileSearch,
+  Inbox,
+  MoreHorizontal,
   FlaskConical,
   LoaderCircle,
   MessageSquareText,
@@ -17,6 +21,12 @@ import {
 import toast from "react-hot-toast";
 import api from "@/api/axios";
 import { quoteThemeStyle } from "./quoteTheme";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/app/components/ui/dropdown-menu";
 
 const isDemoMode = import.meta.env.VITE_DEMO_MODE === "true";
 
@@ -601,12 +611,7 @@ export default function BuyerQuoteList() {
       <main className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10">
         <header className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-1 text-[11px] font-extrabold tracking-[0.16em] text-blue-700">BUYER QUOTES</p>
             <h1 className="text-2xl font-black tracking-tight text-slate-950">받은 견적</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              진행 중인 소싱 요청에 도착한 견적의 금액과 납기 조건을
-              비교합니다.
-            </p>
           </div>
           <div className="flex gap-2">
             <button
@@ -627,54 +632,46 @@ export default function BuyerQuoteList() {
           </div>
         </header>
 
-        <section className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+        <section className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           {[
             {
               label: "소싱 요청",
               value: counts.sourcing,
-              icon: <FileText size={17} />,
+              icon: <ClipboardList size={22} strokeWidth={1.7} />,
               tone: "bg-slate-100 text-slate-700",
             },
             {
               label: "접수 견적",
               value: counts.all,
-              icon: <FileText size={17} />,
+              icon: <Inbox size={22} strokeWidth={1.7} />,
               tone: "bg-blue-50 text-blue-700",
             },
             {
               label: "검토 중",
               value: counts.review,
-              icon: <Clock3 size={17} />,
+              icon: <FileSearch size={22} strokeWidth={1.7} />,
               tone: "bg-amber-50 text-amber-700",
             },
             {
               label: "채택 완료",
               value: counts.approved,
-              icon: <CheckCircle2 size={17} />,
+              icon: <CheckCircle2 size={22} strokeWidth={1.7} />,
               tone: "bg-emerald-50 text-emerald-700",
             },
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300"
+              className="flex min-h-24 items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 sm:gap-4"
             >
-              <div className="flex items-center justify-between">
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${item.tone}`}
-                >
-                  {item.icon}
-                </span>
-                <span className="text-xs font-bold text-slate-400">현재</span>
+              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>
+                {item.icon}
+              </span>
+              <div>
+                <p className="text-sm font-bold text-slate-500">{item.label}</p>
+                <p className="mt-1 text-2xl font-black leading-tight text-slate-950">
+                  {item.value}<span className="ml-1 text-sm font-bold text-slate-400">건</span>
+                </p>
               </div>
-              <p className="mt-4 text-sm font-bold text-slate-500">
-                {item.label}
-              </p>
-              <p className="mt-1 text-2xl font-black text-slate-950">
-                {item.value}
-                <span className="ml-1 text-sm font-bold text-slate-400">
-                  건
-                </span>
-              </p>
             </div>
           ))}
         </section>
@@ -792,6 +789,9 @@ export default function BuyerQuoteList() {
                   quote.status === "APPROVED"
               );
 
+              const groupHasReviewQuote = quotes.some(
+                (quote) => quote.sourcingRequestId === sourcingRequestId && matchesFilter(quote.status, "REVIEW"),
+              );
               const isExpanded = expandedGroupIds.has(sourcingRequestId);
 
               return (
@@ -799,482 +799,187 @@ export default function BuyerQuoteList() {
                   key={sourcingRequestId}
                   className="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm"
                 >
-                  <header
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => toggleGroup(sourcingRequestId)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        toggleGroup(sourcingRequestId);
-                      }
-                    }}
-                    className="flex cursor-pointer flex-col gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4 transition hover:bg-slate-100 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ChevronDown
-                        size={16}
-                        className={`shrink-0 text-slate-400 transition-transform ${
-                          isExpanded ? "rotate-180" : ""
-                        }`}
-                      />
-                      <span
-                        className={`shrink-0 rounded px-2 py-1 text-[11px] font-black ${
-                          groupHasApprovedQuote
-                            ? "bg-slate-600 text-white"
-                            : "bg-slate-950 text-white"
-                        }`}
-                      >
-                        {groupHasApprovedQuote ? "선정 완료" : "진행 중"}
-                      </span>
-                      <div className="min-w-0">
-                        <h2 className="truncate text-sm font-black text-slate-950">
-                          소싱 요청 #{sourcingRequestId} ·{" "}
-                          {representativeProduct}
-                        </h2>
-                        <p className="mt-1 text-xs font-semibold text-slate-500">
-                          수신 견적 {groupQuotes.length}건
-                        </p>
-                      </div>
-                    </div>
+                  <header className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${isExpanded ? "border-b border-slate-200 bg-slate-50" : "bg-white"}`}>
                     <button
                       type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        navigate(`/buyer/sourcing-detail/${sourcingRequestId}`);
-                      }}
-                      className="shrink-0 text-left text-xs font-bold text-blue-700 transition hover:text-blue-900 sm:text-right"
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleGroup(sourcingRequestId)}
+                      className="flex min-w-0 flex-1 flex-wrap items-center gap-3 text-left"
                     >
-                      요청 상세 보기
+                      <ChevronDown size={16} className={`shrink-0 text-slate-400 transition-transform ${isExpanded ? "rotate-180" : "-rotate-90"}`} />
+                      <div className="min-w-0 flex-1">
+                        <h2 className="truncate text-base font-black tracking-tight text-slate-950">{representativeProduct}</h2>
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span className="font-bold text-slate-700">받은 견적 {groupQuotes.length}건</span>
+                          <span className="text-slate-300">·</span>
+                          <span>요청번호 {sourcingRequestId}</span>
+                        </p>
+                      </div>
+                      <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-bold ${groupHasApprovedQuote ? "bg-emerald-50 text-emerald-700" : groupHasReviewQuote ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-600"}`}>
+                        <span className="size-1.5 rounded-full bg-current" />
+                        {groupHasApprovedQuote ? "공급업체 선정 완료" : groupHasReviewQuote ? "견적 검토 중" : "검토 종료"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/buyer/sourcing-detail/${sourcingRequestId}`)}
+                      className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-blue-700 hover:border-blue-200 hover:bg-blue-50"
+                    >
+                      요청 내용 보기
                     </button>
                   </header>
 
                   {isExpanded && (
-                  <div className="px-3 py-3 sm:px-4 sm:py-4">
-                    <table className="block w-full text-left">
-                      <thead className="sr-only">
-                        <tr>
-                          <th className="w-[14%] px-4 py-4">견적번호</th>
-                          <th className="w-[14%] px-4 py-4">공급업체</th>
-                          <th className="w-[9%] px-4 py-4">열람 상태</th>
-                          <th className="w-[12%] px-4 py-4 text-right">총 견적 금액</th>
-                          <th className="w-[7%] px-4 py-4">납기</th>
-                          <th className="w-[7%] px-4 py-4">샘플</th>
-                          <th className="w-[9%] px-4 py-4">유효기간</th>
-                          <th className="w-[28%] px-4 py-4 text-right">관리</th>
-                        </tr>
-                      </thead>
-                      <tbody className="grid gap-3">
-                        {groupQuotes.map((quote) => {
-                          const remainingDays =
-                            getRemainingDays(quote.validUntil);
-                          const isLowest = quote.totalAmount === lowestAmount;
-                          const isFastest =
-                            quote.leadTimeDays === shortestLeadTime;
-                          const sampleOrderDisplay =
-                            getSampleOrderDisplay(quote.sampleOrderStatus);
-                          const quoteResultDisplay =
-                            getQuoteResultDisplay(
-                              quote.status,
-                              quote.contractStatus,
-                            );
-                          const canReviewContract =
-                            quote.contractId !== null
-                            && quote.contractStatus === "SELLER_SIGNED";
-                          const isContractCompleted =
-                            quote.contractId !== null
-                            && quote.contractStatus === "COMPLETED";
-                          // quote.orderId !== null만 쓰면, 백엔드가 아직 재배포되지 않아
-                          // 응답에 orderId 키 자체가 없는 경우(undefined) "undefined !== null"이
-                          // true가 되어 버튼이 잘못 "결제 완료"로 뜨고 /buyer/orders/undefined로
-                          // 연결되는 버그가 생긴다. != null로 null/undefined를 모두 걸러낸다.
-                          const hasActiveOrder =
-                            quote.orderId != null
-                            && quote.orderStatus !== "CANCELED"
-                            && quote.orderStatus !== "REFUNDED";
-                          const canCreateSampleOrder =
-                            quote.sampleOrderStatus === null ||
-                            quote.sampleOrderStatus === "CANCELED" ||
-                            quote.sampleOrderStatus === "REFUNDED";
-                          const canRespond =
-                            (
-                              quote.status === "SUBMITTED" ||
-                              quote.status === "SAMPLE_REQUESTED"
-                            ) &&
-                            !groupHasApprovedQuote;
-                          const canStartSamplePayment =
-                            quote.sampleAvailable &&
-                            quote.status === "SUBMITTED" &&
-                            canCreateSampleOrder &&
-                            !groupHasApprovedQuote;
-                          const canContinueSamplePayment =
-                            quote.status === "SAMPLE_REQUESTED" &&
-                            canCreateSampleOrder &&
-                            !groupHasApprovedQuote;
-                          const canOpenNegotiation =
-                            (
-                              quote.status === "SUBMITTED" ||
-                              quote.status === "NEGOTIATING" ||
-                              quote.status === "SAMPLE_REQUESTED"
-                            ) &&
-                            !groupHasApprovedQuote;
+                    <div className="grid gap-3 p-3 sm:p-4">
+                      {groupQuotes.map((quote) => {
+                        const remainingDays = getRemainingDays(quote.validUntil);
+                        const isLowest = quote.totalAmount === lowestAmount;
+                        const isFastest = quote.leadTimeDays === shortestLeadTime;
+                        const sampleOrderDisplay = getSampleOrderDisplay(quote.sampleOrderStatus);
+                        const quoteResultDisplay = getQuoteResultDisplay(quote.status, quote.contractStatus);
+                        const canReviewContract = quote.contractId !== null && quote.contractStatus === "SELLER_SIGNED";
+                        const isContractCompleted = quote.contractId !== null && quote.contractStatus === "COMPLETED";
+                        const hasActiveOrder = quote.orderId != null && quote.orderStatus !== "CANCELED" && quote.orderStatus !== "REFUNDED";
+                        const canCreateSampleOrder = quote.sampleOrderStatus === null || quote.sampleOrderStatus === "CANCELED" || quote.sampleOrderStatus === "REFUNDED";
+                        const canRespond = (quote.status === "SUBMITTED" || quote.status === "SAMPLE_REQUESTED") && !groupHasApprovedQuote;
+                        const canSamplePay = canCreateSampleOrder && !groupHasApprovedQuote && (
+                          (quote.sampleAvailable && quote.status === "SUBMITTED") || quote.status === "SAMPLE_REQUESTED"
+                        );
+                        const canOpenNegotiation = (
+                          quote.status === "SUBMITTED" || quote.status === "NEGOTIATING" || quote.status === "SAMPLE_REQUESTED"
+                        ) && !groupHasApprovedQuote;
+                        const selectedQuote = quote.status === "APPROVED";
+                        const canManage = canRespond || canOpenNegotiation;
+                        const goToDetail = () => navigate(`/buyer/quotes/${quote.quoteId}`);
+                        const statusDisplay = selectedQuote
+                          ? { label: "채택된 견적", className: "bg-emerald-50 text-emerald-700" }
+                          : quote.status === "NEGOTIATING"
+                            ? { label: "협의 중", className: "bg-indigo-50 text-indigo-700" }
+                            : quote.status === "SAMPLE_REQUESTED"
+                              ? { label: "샘플 진행", className: "bg-amber-50 text-amber-700" }
+                              : quoteResultDisplay ?? { label: "검토 중", className: "bg-blue-50 text-blue-700" };
+                        const alias = supplierAliases.get(quote.quoteId);
 
-                          return (
-                            <tr
-                              key={quote.quoteId}
-                              role="link"
-                              tabIndex={0}
-                              aria-label={`${quote.quoteNo} 견적 상세 보기`}
-                              onClick={() =>
-                                navigate(`/buyer/quotes/${quote.quoteId}`)
-                              }
-                              onKeyDown={(event) => {
-                                if (
-                                  event.target === event.currentTarget &&
-                                  event.key === "Enter"
-                                ) {
-                                  navigate(
-                                    `/buyer/quotes/${quote.quoteId}`
-                                  );
-                                }
-                              }}
-                              className={`grid cursor-pointer grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border p-4 outline-none transition-all hover:shadow-md focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:p-5 xl:grid-cols-8 ${
-                                quote.status === "APPROVED"
-                                  ? "border-emerald-200 bg-emerald-50/40 hover:border-emerald-300"
-                                  : "border-slate-200 bg-white hover:border-blue-200"
-                              }`}
-                            >
-                              <td className="col-span-2 block min-w-0 xl:col-span-2">
-                                {quote.status === "APPROVED" && (
-                                  <span className="mb-1.5 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-0.5 text-[11px] font-black text-white">
-                                    <CheckCircle2 size={11} />
-                                    채택된 견적
-                                  </span>
-                                )}
-                                <p className="truncate font-mono text-sm font-black text-slate-950">
-                                  {quote.quoteNo}
-                                </p>
-                                {quote.parentQuoteId !== null && (
-                                  <span className="mt-1 inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
-                                    {quote.version}차 견적
-                                  </span>
-                                )}
-                                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                                  <Check size={11} />
-                                  수신 완료
-                                  <span className="font-normal text-slate-400">
-                                    · {formatDate(quote.submittedAt)}
-                                  </span>
-                                </p>
-                              </td>
-                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
-                                <p className="text-[10px] font-bold text-slate-400">공급업체</p>
-                                <p className="mt-1 truncate text-sm font-bold text-slate-900">
-                                  공급업체 {supplierAliases.get(quote.quoteId)}
-                                </p>
-                                <p className="mt-1 text-[10px] leading-4 text-slate-400">계약 전까지 정보 보호</p>
-                              </td>
-                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
-                                <div>
-                                  <p className="mb-1 text-[10px] font-bold text-slate-400">열람 상태</p>
-                                  <span
-                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${
-                                      quote.viewedAt
-                                        ? "border-slate-200 bg-slate-100 text-slate-600"
-                                        : "border-blue-200 bg-blue-50 text-blue-700"
-                                    }`}
-                                  >
-                                    {quote.viewedAt ? (
-                                      <Check size={12} />
-                                    ) : (
-                                      <Clock3 size={12} />
-                                    )}
-                                    {quote.viewedAt ? "열람" : "미열람"}
-                                  </span>
-                                  {quote.viewedAt && (
-                                    <p className="mt-1 whitespace-nowrap text-[11px] text-slate-400">
-                                      {formatDate(quote.viewedAt)}
-                                    </p>
-                                  )}
+                        return (
+                          <article
+                            key={quote.quoteId}
+                            className={`rounded-xl border bg-white transition-colors ${selectedQuote ? "border-emerald-200" : "border-slate-200 hover:border-blue-200"}`}
+                          >
+                            <div className={`flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-slate-100 px-4 py-3 ${selectedQuote ? "bg-emerald-50/40" : ""}`}>
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-sm font-black text-blue-700">{alias}</span>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-black text-slate-900">공급업체 {alias}</p>
+                                  <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">{quote.quoteNo} · {quote.version ?? 1}차 견적</p>
                                 </div>
-                              </td>
-                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
-                                <p className="mb-1 text-[10px] font-bold text-slate-400">총 견적 금액</p>
-                                <p className="text-base font-black text-slate-950">
-                                  {formatPrice(quote.totalAmount)}
-                                </p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold ${quote.viewedAt ? "bg-slate-100 text-slate-600" : "bg-blue-50 text-blue-700"}`}>
+                                  {quote.viewedAt ? <Check size={12} /> : <Clock3 size={12} />}
+                                  {quote.viewedAt ? "열람" : "미열람"}
+                                </span>
+                                <span className={`inline-flex rounded-md px-2 py-1 text-[11px] font-bold ${statusDisplay.className}`}>{statusDisplay.label}</span>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4 px-4 py-4 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:divide-x md:divide-slate-100">
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-bold text-slate-500">총 견적 금액</p>
+                                <p className="mt-1 break-words text-xl font-black tracking-tight text-slate-950">{formatPrice(quote.totalAmount)}</p>
                                 {quote.previousTotalAmount !== null && (
-                                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1">
-                                    <span className="text-[10px] font-medium text-slate-400">
-                                      {quote.version - 1}차 대비
-                                    </span>
-                                    <PriceDelta
-                                      before={quote.previousTotalAmount}
-                                      after={quote.totalAmount}
-                                    />
-                                  </p>
+                                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                                    <span className="text-[10px] text-slate-500">{quote.version - 1}차 대비</span>
+                                    <PriceDelta before={quote.previousTotalAmount} after={quote.totalAmount} />
+                                    <button type="button" disabled={revisionLoadingId !== null} onClick={() => void openRevisionComparison(quote)} className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline disabled:opacity-50">
+                                      {revisionLoadingId === quote.quoteId && <LoaderCircle size={12} className="animate-spin" />}변경 비교
+                                    </button>
+                                  </div>
                                 )}
-                                {isLowest && groupQuotes.length > 1 && (
-                                  <span className="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                                    최저 견적
-                                  </span>
-                                )}
-                              </td>
-                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
-                                <p className="mb-1 text-[10px] font-bold text-slate-400">납기</p>
-                                <p className="text-sm font-bold text-slate-700">
-                                  {quote.leadTimeDays}일
-                                </p>
-                                {quote.previousLeadTimeDays !== null && (
-                                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1">
-                                    <span className="text-[10px] font-medium text-slate-400">
-                                      {quote.version - 1}차 대비
-                                    </span>
-                                    <PriceDelta
-                                      before={quote.previousLeadTimeDays}
-                                      after={quote.leadTimeDays}
-                                      unit="일"
-                                    />
-                                  </p>
-                                )}
-                                {isFastest && groupQuotes.length > 1 && (
-                                  <p className="mt-1 text-[11px] font-bold text-blue-700">
-                                    최단 납기
-                                  </p>
-                                )}
-                              </td>
-                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
-                                <p className="mb-1 text-[10px] font-bold text-slate-400">샘플</p>
-                                <span
-                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${
-                                    quote.sampleAvailable
-                                      ? "border-blue-100 bg-blue-50 text-blue-700"
-                                      : "border-slate-200 bg-slate-50 text-slate-500"
-                                  }`}
-                                >
-                                  {quote.sampleAvailable ? (
-                                    <Check size={14} />
-                                  ) : (
-                                    <X size={14} />
-                                  )}
+                                {isLowest && groupQuotes.length > 1 && <span className="mt-1 inline-flex rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700">최저 견적</span>}
+                              </div>
+                              <div className="min-w-0 md:pl-4">
+                                <p className="text-[11px] font-bold text-slate-500">예상 납기</p>
+                                <p className="mt-1 text-base font-black text-slate-900">{quote.leadTimeDays}일</p>
+                                {quote.previousLeadTimeDays !== null && <p className="mt-1 text-[10px] text-slate-500">{quote.version - 1}차 대비 <PriceDelta before={quote.previousLeadTimeDays} after={quote.leadTimeDays} unit="일" /></p>}
+                                {isFastest && groupQuotes.length > 1 && <p className="mt-1 text-[11px] font-bold text-blue-700">최단 납기</p>}
+                              </div>
+                              <div className="min-w-0 md:pl-4">
+                                <p className="text-[11px] font-bold text-slate-500">샘플</p>
+                                <span className={`mt-1.5 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${quote.sampleAvailable ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-500"}`}>
+                                  {quote.sampleAvailable ? <Check size={12} /> : <X size={12} />}
                                   {quote.sampleAvailable ? "제공 가능" : "제공 불가"}
                                 </span>
-                              </td>
-                              <td className="block min-w-0 border-t border-slate-100 pt-3 xl:border-0 xl:pt-0">
-                                <p className="mb-1 text-[10px] font-bold text-slate-400">유효기간</p>
-                                <p
-                                  className={`whitespace-nowrap text-sm font-bold ${
-                                    remainingDays < 0
-                                      ? "text-red-600"
-                                      : remainingDays <= 3
-                                        ? "text-amber-700"
-                                        : "text-slate-700"
-                                  }`}
-                                >
-                                  {formatDate(quote.validUntil)}
-                                </p>
-                                <p className="mt-1 whitespace-nowrap text-xs font-semibold text-slate-400">
-                                  {remainingDays < 0
-                                    ? "기간 만료"
-                                    : remainingDays === 0
-                                      ? "오늘 만료"
-                                      : `D-${remainingDays}`}
-                                </p>
-                              </td>
-                              <td className="col-span-2 block rounded-xl bg-slate-50/80 p-3 xl:col-span-8">
-                                <div className="flex min-h-9 flex-wrap items-center justify-end gap-2">
-                                  {sampleOrderDisplay && (
-                                    <span
-                                      className={`inline-flex h-9 shrink-0 items-center rounded-lg border px-3 text-xs font-bold ${sampleOrderDisplay.className}`}
-                                    >
-                                      {sampleOrderDisplay.label}
-                                    </span>
-                                  )}
-                                  {quote.parentQuoteId !== null && (
-                                    <button
-                                      type="button"
-                                      disabled={revisionLoadingId !== null}
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        void openRevisionComparison(quote);
-                                      }}
-                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 disabled:opacity-50"
-                                    >
-                                      {revisionLoadingId === quote.quoteId ? (
-                                        <LoaderCircle size={14} className="animate-spin" />
-                                      ) : (
-                                        <Clock3 size={14} className="text-blue-600" />
-                                      )}
-                                      변경 비교
-                                    </button>
-                                  )}
-                                  {canOpenNegotiation && (
-                                    <button
-                                      type="button"
-                                      onClick={(event) => {
-                                        event.stopPropagation();
+                              </div>
+                              <div className="min-w-0 md:pl-4">
+                                <p className="text-[11px] font-bold text-slate-500">유효기간</p>
+                                <p className={`mt-1 text-sm font-bold ${remainingDays < 0 ? "text-red-600" : remainingDays <= 3 ? "text-amber-700" : "text-slate-900"}`}>{formatDate(quote.validUntil)}</p>
+                                <p className="mt-1 text-xs text-slate-500">{remainingDays < 0 ? "기간 만료" : remainingDays === 0 ? "오늘 만료" : `D-${remainingDays}`}</p>
+                              </div>
+                            </div>
 
-                                          setPendingAction({
-                                            quote,
-                                            status: "NEGOTIATING",
-                                          });
-                                      }}
-                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800"
-                                    >
-                                      <MessageSquareText size={14} className="text-blue-600" />
-                                      {quote.status === "NEGOTIATING"
-                                        ? "협의 계속"
-                                        : "협의"}
-                                    </button>
-                                  )}
-                                  {canRespond && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={(event) => {
-                                          event.stopPropagation();
-                                          setPendingAction({
-                                            quote,
-                                            status: "REJECTED",
-                                          });
-                                        }}
-                                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-transparent px-3 text-xs font-semibold text-slate-500 transition-colors hover:border-red-100 hover:bg-red-50 hover:text-red-700"
-                                      >
-                                        <X size={14} />
-                                        거절
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-100 bg-slate-50/80 px-4 py-2.5">
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                                <span>수신일 {formatDate(quote.submittedAt)}</span>
+                                {quote.viewedAt && <span>· 열람일 {formatDate(quote.viewedAt)}</span>}
+                                {sampleOrderDisplay && <span className={`rounded-md border px-2 py-1 font-bold ${sampleOrderDisplay.className}`}>{sampleOrderDisplay.label}</span>}
+                                {selectedQuote && !canReviewContract && !isContractCompleted && quoteResultDisplay && <span className={`rounded-md border px-2 py-1 font-bold ${quoteResultDisplay.className}`}>{quoteResultDisplay.label}</span>}
+                              </div>
+                              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                                {isDemoMode && quote.status === "APPROVED" && quote.contractId === null && (
+                                  <button type="button" disabled={exampleContractQuoteId !== null} onClick={() => void receiveExampleContract(quote.quoteId)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-60">
+                                    {exampleContractQuoteId === quote.quoteId ? <LoaderCircle size={14} className="animate-spin" /> : <FileText size={14} />}
+                                    {exampleContractQuoteId === quote.quoteId ? "계약서 받는 중…" : "예시 계약서 받기"}
+                                  </button>
+                                )}
+                                {canReviewContract ? (
+                                  <button type="button" onClick={() => navigate(`/buyer/contracts/${quote.contractId}/sign`)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-xs font-bold text-white hover:bg-blue-800">계약서 확인 및 서명</button>
+                                ) : isContractCompleted ? (
+                                  <button type="button" onClick={() => navigate(hasActiveOrder ? `/buyer/orders/${quote.orderId}` : `/checkout?contractId=${quote.contractId}`)} className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${hasActiveOrder ? "border border-emerald-200 bg-emerald-50 text-emerald-700" : "bg-blue-700 text-white hover:bg-blue-800"}`}>
+                                    {hasActiveOrder ? <CheckCircle2 size={14} /> : <CreditCard size={14} />}
+                                    {hasActiveOrder ? "결제 완료 · 주문 보기" : "결제하러 가기"}
+                                  </button>
+                                ) : (
+                                  <button type="button" onClick={goToDetail} className={`h-9 min-w-24 rounded-lg px-4 text-xs font-bold transition-colors ${canManage ? "bg-blue-700 text-white hover:bg-blue-800" : "border border-slate-200 bg-white text-slate-700 hover:border-blue-200"}`}>견적 확인</button>
+                                )}
+
+                                {(canManage || canReviewContract || isContractCompleted) && (
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <button type="button" aria-label={`공급업체 ${alias} 추가 작업`} className="grid size-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700">
+                                        <MoreHorizontal size={17} />
                                       </button>
-                                      {(canStartSamplePayment ||
-                                        canContinueSamplePayment) && (
-                                        <button
-                                          type="button"
-                                          disabled={isUpdating}
-                                          onClick={(event) => {
-                                            event.stopPropagation();
-                                            void handleSamplePayment(quote);
-                                          }}
-                                          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-100 bg-white px-3 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-200 hover:bg-blue-50 disabled:opacity-50"
-                                        >
-                                          <FlaskConical size={14} />
-                                          샘플 결제
-                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="min-w-36 border-slate-200 bg-white text-slate-700 shadow-lg">
+                                      {canOpenNegotiation && (
+                                        <DropdownMenuItem onSelect={() => { setNegotiationContent(""); setPendingAction({ quote, status: "NEGOTIATING" }); }} className="cursor-pointer text-xs font-semibold">
+                                          <MessageSquareText size={14} />{quote.status === "NEGOTIATING" ? "협의 계속" : "협의 요청"}
+                                        </DropdownMenuItem>
                                       )}
-                                      <button
-                                        type="button"
-                                        onClick={(event) => {
-                                          event.stopPropagation();
-                                          setPendingAction({
-                                            quote,
-                                            status: "APPROVED",
-                                          });
-                                        }}
-                                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-700 bg-blue-700 px-4 text-xs font-bold text-white transition-colors hover:border-blue-800 hover:bg-blue-800"
-                                      >
-                                        <CheckCircle2 size={14} />
-                                        최종 확정
-                                      </button>
-                                    </>
-                                  )}
-                                  {!canRespond &&
-                                    !canOpenNegotiation &&
-                                    isContractCompleted && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={(event) => {
-                                          event.stopPropagation();
-                                          navigate(
-                                            `/buyer/contracts/${quote.contractId}/sign`,
-                                          );
-                                        }}
-                                        className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                                      >
-                                        <FileText size={14} />
-                                        계약서 보기
-                                      </button>
-                                      {hasActiveOrder ? (
-                                        <button
-                                          type="button"
-                                          onClick={(event) => {
-                                            event.stopPropagation();
-                                            navigate(
-                                              `/buyer/orders/${quote.orderId}`,
-                                            );
-                                          }}
-                                          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
-                                        >
-                                          <CheckCircle2 size={14} />
-                                          결제 완료 · 주문 보기
-                                        </button>
-                                      ) : (
-                                        <button
-                                          type="button"
-                                          onClick={(event) => {
-                                            event.stopPropagation();
-                                            navigate(
-                                              `/checkout?contractId=${quote.contractId}`,
-                                            );
-                                          }}
-                                          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700"
-                                        >
-                                          <CreditCard size={14} />
-                                          결제하러 가기
-                                        </button>
+                                      {canSamplePay && (
+                                        <DropdownMenuItem disabled={isUpdating} onSelect={() => void handleSamplePayment(quote)} className="cursor-pointer text-xs font-semibold">
+                                          <FlaskConical size={14} />샘플 결제
+                                        </DropdownMenuItem>
                                       )}
-                                    </>
-                                  )}
-                                  {!canRespond &&
-                                    !canOpenNegotiation &&
-                                    canReviewContract && (
-                                    <button
-                                      type="button"
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        navigate(
-                                          `/buyer/contracts/${quote.contractId}/sign`,
-                                        );
-                                      }}
-                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-600 bg-blue-600 px-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0"
-                                    >
-                                      <FileText size={14} />
-                                      계약서 확인 및 서명
-                                    </button>
-                                  )}
-                                  {isDemoMode &&
-                                    quote.status === "APPROVED" &&
-                                    quote.contractId === null && (
-                                    <button
-                                      type="button"
-                                      disabled={exampleContractQuoteId !== null}
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        void receiveExampleContract(quote.quoteId);
-                                      }}
-                                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-600 bg-blue-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
-                                    >
-                                      {exampleContractQuoteId === quote.quoteId ? <LoaderCircle size={14} className="animate-spin" /> : <FileText size={14} />}
-                                      {exampleContractQuoteId === quote.quoteId ? "계약서 받는 중…" : "예시 계약서 받기"}
-                                    </button>
-                                  )}
-                                  {!canRespond &&
-                                    !canOpenNegotiation &&
-                                    !canReviewContract &&
-                                    !isContractCompleted &&
-                                    quoteResultDisplay && (
-                                    <span
-                                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-bold ${quoteResultDisplay.className}`}
-                                    >
-                                      {quoteResultDisplay.icon}
-                                      {quoteResultDisplay.label}
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                      {canRespond && (
+                                        <DropdownMenuItem variant="destructive" onSelect={() => setPendingAction({ quote, status: "REJECTED" })} className="cursor-pointer text-xs font-semibold">
+                                          <X size={14} />거절
+                                        </DropdownMenuItem>
+                                      )}
+                                      {(canReviewContract || isContractCompleted) && (
+                                        <DropdownMenuItem onSelect={goToDetail} className="cursor-pointer text-xs font-semibold"><FileText size={14} />견적 확인</DropdownMenuItem>
+                                      )}
+                                      {isContractCompleted && (
+                                        <DropdownMenuItem onSelect={() => navigate(`/buyer/contracts/${quote.contractId}/sign`)} className="cursor-pointer text-xs font-semibold"><FileText size={14} />계약서 보기</DropdownMenuItem>
+                                      )}
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                )}
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
                   )}
                 </section>
               );

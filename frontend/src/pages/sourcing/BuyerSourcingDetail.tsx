@@ -625,7 +625,7 @@ export function BuyerSourcingDetail() {
                             isLowest={canCompare && bid.totalAmount === lowestAmount}
                             isFastest={canCompare && bid.leadTimeDays === shortestLeadTime}
                             actionLoading={actionQuoteId === bid.quoteId}
-                            onNegotiate={() => navigate("/negotiations", {
+                            onNegotiate={() => bid.quoteId != null && navigate("/negotiations", {
                               state: { quoteId: bid.quoteId, requestId: request.sourcingRequestId },
                             })}
                             onRequestAction={requestQuoteAction}
