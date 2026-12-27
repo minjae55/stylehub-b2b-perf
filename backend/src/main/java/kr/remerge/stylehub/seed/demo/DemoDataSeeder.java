@@ -205,8 +205,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             Address address = saveAddress(company, seq);
             saveBankAccount(company, seq);
             Brand brand = brandRepository.save(Brand.builder().company(company).brandName(def.brandName()).build());
-            String email = seq == 0 ? DemoCatalog.DEMO_SELLER_EMAIL : "seller-" + def.slug() + "@stylehub-demo.com";
-            User user = saveUser(company, email, def.representative(), BusinessRole.SELLER, password, seq);
+            User user = saveUser(company, def.email(), def.representative(), BusinessRole.SELLER, password, seq);
             result.put(def.brandName(), new Seller(company, brand, user, address));
             seq++;
         }
@@ -268,10 +267,17 @@ public class DemoDataSeeder implements CommandLineRunner {
         return String.format("02-%04d-%04d", 3100 + seq * 37 % 800, 1200 + seq * 733 % 8700);
     }
 
+    // 법인은 가운데 자리 81·86, 개인은 01~79. 실제 번호와 겹치지 않도록 검증 숫자(끝자리)는 맞추지 않는다
+    static String businessNumber(int seq, String companyName) {
+        int n = seq + 5;
+        int middle = companyName.startsWith("(주)") ? (seq % 2 == 0 ? 81 : 86) : 10 + n * 7 % 60;
+        return String.format("%03d-%02d-%05d", 101 + n * 67 % 798, middle, 10000 + n * 3571 % 89999);
+    }
+
     private Company saveCompany(String name, String representative, int seq, boolean seller) {
         return companyRepository.save(Company.builder()
                 .name(name)
-                .businessNumber(String.format("900-%02d-%05d", seq, seq))
+                .businessNumber(businessNumber(seq, name))
                 .representativeName(representative)
                 .representativePhone(companyPhone(seq))
                 .status(CompanyStatus.APPROVED)

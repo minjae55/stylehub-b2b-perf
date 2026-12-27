@@ -59,7 +59,7 @@ class DemoQuoteServiceTest {
         when(itemRepository.findBySourcingRequest_SourcingRequestId(REQUEST_ID)).thenReturn(List.of(
                 SourcingRequestItem.builder().quantity(30).optionSummary("색상: 블랙").build()));
         when(userRepository.findByEmail(DemoCatalog.DEMO_SELLER_EMAIL)).thenReturn(Optional.of(seller(2, 21)));
-        when(userRepository.findByEmail("seller-monodaily@stylehub-demo.com")).thenReturn(Optional.of(seller(3, 22)));
+        when(userRepository.findByEmail(DemoCatalog.BRANDS.get(1).email())).thenReturn(Optional.of(seller(3, 22)));
         when(quoteRepository.existsBySourcingRequest_SourcingRequestId(REQUEST_ID)).thenReturn(false, true);
 
         service.createExamples(BUYER, REQUEST_ID);
@@ -86,7 +86,7 @@ class DemoQuoteServiceTest {
         when(quoteRepository.existsBySourcingRequest_SourcingRequestId(REQUEST_ID)).thenReturn(false);
         when(userRepository.findByEmail(DemoCatalog.DEMO_SELLER_EMAIL)).thenReturn(Optional.of(seller(2, 21)));
         List<String> others = DemoCatalog.BRANDS.stream().skip(1)
-                .map(brand -> "seller-" + brand.slug() + "@stylehub-demo.com").toList();
+                .map(DemoCatalog.BrandDef::email).toList();
         when(userRepository.findByEmail(others.get(0))).thenReturn(Optional.of(seller(3, 21)));
         for (int i = 1; i < others.size(); i++) {
             lenient().when(userRepository.findByEmail(others.get(i))).thenReturn(Optional.of(seller(3 + i, 22 + i)));
