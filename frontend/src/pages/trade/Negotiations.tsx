@@ -14,6 +14,7 @@ import {
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
 import { quoteThemeStyle } from "@/pages/quote/quoteTheme";
+import { findNegotiationSelection, resolveRootQuoteId, type NegotiationTarget } from "./negotiationSelection";
 
 type NegotiationStatus = "OPEN" | "AGREED" | "CLOSED";
 type SampleOrderStatus =
@@ -265,7 +266,7 @@ export function Negotiations() {
   const [reviewRequest, setReviewRequest] =
     useState<NegotiationRequestDetail | null>(null);
 
-  const loadNegotiations = async () => {
+  const loadNegotiations = async (target?: NegotiationTarget) => {
     try {
       setIsLoading(true);
       setLoadError("");
@@ -274,6 +275,18 @@ export function Negotiations() {
       const deduped = dedupeLinkedNegotiations(response);
 
       setNegotiations(deduped);
+      if (target) {
+        const targetId = findNegotiationSelection(response, deduped, target);
+        if (targetId !== activeRequestId.current) {
+          ++requestSequence.current;
+          setRequests([]);
+          setLoadedRequestNegotiationId(null);
+          setIsLoadingRequests(false);
+        }
+        setSelectedId(targetId);
+        if (targetId === null) setLoadError("등록한 협의를 목록에서 찾지 못했습니다. 다시 조회해 주세요.");
+        return targetId;
+      }
       setSelectedId((current) => {
         if (
           current !== null
@@ -286,6 +299,13 @@ export function Negotiations() {
       });
     } catch (error) {
       console.error("협의 목록 조회 실패", error);
+      if (target) {
+        ++requestSequence.current;
+        setRequests([]);
+        setLoadedRequestNegotiationId(null);
+        setIsLoadingRequests(false);
+        setSelectedId(null);
+      }
       setLoadError(
         error instanceof Error
           ? error.message
@@ -402,7 +422,7 @@ export function Negotiations() {
 
   const selected =
     visibleNegotiations.find((item) => item.negotiationId === selectedId)
-    ?? visibleNegotiations[0] ?? null;
+    ?? (selectedId !== null ? visibleNegotiations[0] : null) ?? null;
 
   useEffect(() => {
     if (selected && selected.negotiationId !== selectedId) {
@@ -500,6 +520,13 @@ export function Negotiations() {
       setSubmitError("");
 
       const isQuoteRequest = requestModalTarget.negotiationType === "QUOTE";
+      const rootId = isQuoteRequest
+        ? await resolveRootQuoteId(targetId, async (id) => {
+            const quote = await api.get<{ parentQuoteId: number | null }>(`/quotes/${id}`);
+            return quote.parentQuoteId;
+          })
+        : targetId;
+      const target: NegotiationTarget = { type: isQuoteRequest ? "QUOTE" : "CONTRACT", id: rootId };
 
       await api.post(`/negotiations`, {
         quoteId: isQuoteRequest ? targetId : undefined,
@@ -523,8 +550,12 @@ export function Negotiations() {
       setDesiredLeadTimeDays("");
       setSubmitError("");
       setSuccessMessage("협의 요청을 등록했습니다.");
-      await loadNegotiations();
-      await loadRequests(activeRequestId.current);
+      setActiveFilter("ALL");
+      setSearchQuery("");
+      const previousId = activeRequestId.current;
+      const nextId = await loadNegotiations(target);
+      if (nextId != null && nextId === previousId) await loadRequests(nextId);
+      if (nextId != null) scrollToDetailIfStacked();
     } catch (error) {
       console.error("협의 요청 등록 실패", error);
       setSubmitError(
