@@ -31,7 +31,7 @@ function linkByType(item: NotificationResponse): NotificationLink | undefined {
   switch (item.type) {
     case "QUOTE_RECEIVED": {
       const id = ref("QUOTE");
-      return link("견적", id ? `/buyer/quotes/${id}` : "/buyer/quotes");
+      return link("견적", id ? `/buyer/quotes/${id}` : "/buyer/quotes?status=REVIEW");
     }
     case "CONTRACT_CREATED": {
       const id = ref("CONTRACT");
@@ -40,7 +40,8 @@ function linkByType(item: NotificationResponse): NotificationLink | undefined {
     case "ORDER_SHIPPED":
     case "ORDER_DELIVERED": {
       const id = ref("ORDER");
-      return link("주문", id ? `/buyer/orders/${id}` : "/buyer/orders");
+      const tab = item.type === "ORDER_SHIPPED" ? "SHIPPING" : "DELIVERED";
+      return link("주문", id ? `/buyer/orders/${id}` : `/buyer/orders?tab=${tab}`);
     }
     case "QUOTE_NEGOTIATING":
       return link("협의", "/negotiations");
@@ -51,11 +52,15 @@ function linkByType(item: NotificationResponse): NotificationLink | undefined {
     case "QUOTE_APPROVED":
     case "QUOTE_REJECTED": {
       const id = ref("QUOTE");
-      return link("견적", id ? `/seller/quotes/${id}` : "/seller/quotes");
+      const status = item.type === "QUOTE_APPROVED" ? "APPROVED" : "CLOSED";
+      return link("견적", id ? `/seller/quotes/${id}` : `/seller/quotes?status=${status}`);
     }
     case "CONTRACT_SIGNED":
-      return link("계약", "/seller/quotes");
-    case "ORDER_CONFIRMED":
+      return link("계약", "/seller/quotes?status=APPROVED");
+    case "ORDER_CONFIRMED": {
+      const id = ref("ORDER");
+      return link("주문", id ? `/seller/orders/${id}` : "/seller/orders?status=CONFIRMED");
+    }
     case "SAMPLE_REQUESTED": {
       const id = ref("ORDER");
       return link("주문", id ? `/seller/orders/${id}` : "/seller/orders");

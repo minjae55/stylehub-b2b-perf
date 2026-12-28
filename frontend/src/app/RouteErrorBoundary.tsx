@@ -1,5 +1,5 @@
 import {useEffect} from "react";
-import {Outlet, useLocation, useRouteError} from "react-router";
+import {Outlet, useLocation, useNavigationType, useRouteError} from "react-router";
 import {RefreshCw} from "lucide-react";
 
 const recoveryKey = "stylehub:chunk-recovery";
@@ -13,6 +13,12 @@ function isModuleLoadError(error: unknown): boolean {
 
 export function RouteRecoveryLayout() {
     const location = useLocation();
+    const navigationType = useNavigationType();
+
+    // 다른 페이지로 가면 맨 위에서 시작한다. 탭처럼 검색값만 바뀌거나 뒤로 가기(POP)면 위치를 그대로 둔다.
+    useEffect(() => {
+        if (navigationType !== "POP") window.scrollTo(0, 0);
+    }, [location.pathname]);
 
     useEffect(() => {
         // 정상 화면이 렌더링되면 다음 배포 오류에 다시 복구할 수 있게 합니다.
