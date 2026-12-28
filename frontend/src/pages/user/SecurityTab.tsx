@@ -100,7 +100,7 @@ const PasswordField = ({
     </div>
 );
 
-function PasswordSection() {
+export function PasswordSection({ compact = false }: { compact?: boolean }) {
     const [current, setCurrent]   = useState("");
     const [next, setNext]         = useState("");
     const [confirm, setConfirm]   = useState("");
@@ -177,11 +177,11 @@ function PasswordSection() {
 
     return (
         <section>
-            <SectionHeader
+            {!compact && <SectionHeader
                 icon={<ShieldCheck size={16} />}
                 title="비밀번호 변경"
                 desc="주기적인 비밀번호 변경으로 계정을 안전하게 보호하세요."
-            />
+            />}
 
             <div className="space-y-4 max-w-sm">
                 <PasswordField

@@ -304,7 +304,8 @@ function usePhoneChangeOtp(phone: string, isChanged: boolean) {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function ProfileTab() {
+export function ProfileTab({ section = "all" }: { section?: "all" | "email" | "phone" | "photo" }) {
+    const compact = section !== "all";
     const { user, setUser, clearUser } = useAuthStore();
 
     const [isTabUnlocked, setIsTabUnlocked] = useState(false);
@@ -444,8 +445,8 @@ export function ProfileTab() {
 
     if (!isTabUnlocked) {
         return (
-            <div className="max-w-md mx-auto py-24 text-left">
-                <div className="bg-white border border-border rounded-2xl p-8 shadow-sm space-y-6">
+            <div className={compact ? "text-left" : "max-w-md mx-auto py-24 text-left"}>
+                <div className={compact ? "space-y-4" : "bg-white border border-border rounded-2xl p-8 shadow-sm space-y-6"}>
                     <div className="space-y-2">
                         <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
                             <Lock size={20} className="text-primary" /> 비밀번호 재확인
@@ -492,12 +493,12 @@ export function ProfileTab() {
     return (
         <div className="mx-auto max-w-4xl space-y-8 py-2 text-left sm:space-y-12 sm:py-4">
             <section>
-                <SectionHeader icon={<User size={18} />} title="내 정보 수정" />
+                {!compact && <SectionHeader icon={<User size={18} />} title="내 정보 수정" />}
 
-                <div className="mt-6 grid grid-cols-1 items-start gap-6 md:mt-8 md:grid-cols-3 md:gap-10">
+                <div className={compact ? "space-y-4" : "mt-6 grid grid-cols-1 items-start gap-6 md:mt-8 md:grid-cols-3 md:gap-10"}>
 
                     {/* 프로필 이미지 */}
-                    <div className="flex flex-col items-center space-y-4 rounded-2xl border border-border/60 bg-slate-50 p-5 text-center sm:p-8">
+                    <div className={(compact && section !== "photo" ? "hidden" : "flex") + " flex-col items-center space-y-4 rounded-2xl border border-border/60 bg-slate-50 p-5 text-center sm:p-8"}>
                         <div className="relative group">
                             <div
                                 onClick={() => imgRef.current?.click()}
@@ -527,7 +528,7 @@ export function ProfileTab() {
                     <div className="md:col-span-2 space-y-5">
 
                         {/* 읽기 전용 */}
-                        <div className="space-y-5">
+                        <div hidden={compact} className="space-y-5">
                             {[
                                 { icon: <Building2 size={13} />, label: "소속 회사",       value: user.companyName || "미지정 소속" },
                                 { icon: <IdCard size={13} />,    label: "이름",             value: user.name },
@@ -548,10 +549,10 @@ export function ProfileTab() {
                         </div>
 
                         {/* 수정 가능 */}
-                        <div className="pt-6 border-t border-dashed border-border space-y-5">
+                        <div hidden={section === "photo"} className={compact ? "space-y-4" : "pt-6 border-t border-dashed border-border space-y-5"}>
 
                             {/* ── 이메일 ── */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2 sm:gap-4">
+                            <div className={section === "email" ? "space-y-2" : compact ? "hidden" : "grid grid-cols-1 sm:grid-cols-3 items-start gap-2 sm:gap-4"}>
                                 <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5 tracking-wide pt-3">
                                     이메일 주소
                                 </label>
@@ -633,7 +634,7 @@ export function ProfileTab() {
                             </div>
 
                             {/* ── 연락처 ── */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 items-start gap-2 sm:gap-4">
+                            <div className={section === "phone" ? "space-y-2" : compact ? "hidden" : "grid grid-cols-1 sm:grid-cols-3 items-start gap-2 sm:gap-4"}>
                                 <label className="text-xs font-bold text-muted-foreground tracking-wide pt-3">
                                     연락처
                                 </label>
@@ -717,7 +718,7 @@ export function ProfileTab() {
 
                         {/* 저장 버튼 */}
                         <div className="pt-4 space-y-4">
-                            <p className="text-[11px] text-muted-foreground/70 leading-relaxed">
+                            <p hidden={compact} className="text-[11px] text-muted-foreground/70 leading-relaxed">
                                 ℹ️ 담당자명, 소속 회사, 사내 직위 등 핵심 회원 정보 변경이 필요하신 경우, 고객센터 혹은 사내 최고 관리자에게 문의해 주세요.
                             </p>
                             <button
@@ -740,7 +741,7 @@ export function ProfileTab() {
             </section>
 
             {/* ── 계정 탈퇴 ── */}
-            <section className="pt-8 border-t border-border/80">
+            <section hidden={compact} className="pt-8 border-t border-border/80">
                 <SectionHeader icon={<AlertTriangle size={18} />} title="계정 탈퇴" />
                 <p className="text-sm text-muted-foreground leading-relaxed mb-5">
                     탈퇴 시 해당 기업 소속 계정의 모든 권한 및 활동 내역이 정지되며 복구할 수 없습니다.
