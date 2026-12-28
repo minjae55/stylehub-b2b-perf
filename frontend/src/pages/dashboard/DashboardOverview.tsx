@@ -37,9 +37,33 @@ type DashboardTrade = {
   amount?: string;
   date?: string;
   urgent?: boolean;
+  mine?: boolean;
+  dueAt?: string | null;
   action: string;
   href: string;
 };
+
+const dayMs = 24 * 60 * 60 * 1000;
+
+function dueBadge(dueAt: string | null | undefined) {
+  if (!dueAt) return undefined;
+  const due = new Date(dueAt);
+  if (Number.isNaN(due.getTime())) return undefined;
+  const today = new Date();
+  const days = Math.round((new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime()
+    - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / dayMs);
+  if (days < 0) return {label: "기한 지남", tone: "bg-red-50 text-red-700"};
+  return {label: days === 0 ? "D-day" : `D-${days}`, tone: days <= 2 ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"};
+}
+
+// 내 차례인 거래를 먼저, 같은 묶음 안에서는 기한이 가까운 순서로 둔다(기한 없는 거래는 뒤)
+function byTurnThenDue(a: DashboardTrade, b: DashboardTrade) {
+  const turn = Number(b.mine !== false) - Number(a.mine !== false);
+  if (turn) return turn;
+  const aDue = a.dueAt ? new Date(a.dueAt).getTime() : Infinity;
+  const bDue = b.dueAt ? new Date(b.dueAt).getTime() : Infinity;
+  return aDue === bDue ? 0 : aDue < bDue ? -1 : 1;
+}
 
 type DashboardMetric = {
   label: string;
@@ -77,7 +101,10 @@ export function DashboardOverview({title, itemName, groups, trades, metrics, new
     return () => { active = false; };
   }, []);
 
-  const visible = filter === "전체" ? trades : trades.filter(t => t.group === filter);
+  const splitByTurn = trades.some(t => t.mine === false);
+  const filtered = filter === "전체" ? trades : trades.filter(t => t.group === filter);
+  const visible = splitByTurn ? [...filtered].sort(byTurnThenDue) : filtered;
+  const mineCount = visible.filter(t => t.mine !== false).length;
 
   const shownTrades = expanded ? visible : visible.slice(0, initialTradeCount);
   const hiddenCount = Math.max(0, visible.length - initialTradeCount);
@@ -96,22 +123,39 @@ export function DashboardOverview({title, itemName, groups, trades, metrics, new
           </button>)}
         </div>
         <ul id={listId} className="mt-2 divide-y divide-slate-100">
-          {shownTrades.map(t => <li key={t.key}><Link to={t.href} className="group grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-4 hover:bg-slate-50 sm:grid-cols-[70px_minmax(0,1fr)_auto]">
+          {shownTrades.map((t, index) => {
+            const mine = t.mine !== false;
+            const due = dueBadge(t.dueAt);
+            const sectionStart = splitByTurn && (index === 0 || (shownTrades[index - 1].mine !== false) !== mine);
+            return [
+            sectionStart && <li key={`${t.key}-section`} className="flex items-baseline gap-2 pb-1 pt-4 text-xs font-bold text-slate-500">
+              {mine ? "내 차례" : "진행 상황"}
+              <span className="tabular-nums">{mine ? mineCount : visible.length - mineCount}</span>
+              {!mine && <span className="font-medium">상대방 처리를 기다리는 중</span>}
+            </li>,
+            <li key={t.key}><Link to={t.href} className="group grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-4 hover:bg-slate-50 sm:grid-cols-[70px_minmax(0,1fr)_auto]">
             <span className={`w-fit rounded-md px-2 py-1 text-[11px] font-semibold ${t.groupTone}`}>{t.group}</span>
             <div className="min-w-0">
-              <h3 className="truncate text-sm font-bold text-slate-900">{t.title}</h3>
+              <h3 className={`truncate text-sm font-bold ${mine ? "text-slate-900" : "text-slate-600"}`}>{t.title}</h3>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-slate-500">
                 {t.detail && <span className="break-all">{t.detail}</span>}
                 {t.amount && <span className="whitespace-nowrap font-semibold tabular-nums text-slate-800">{t.amount}</span>}
               </p>
             </div>
             <span className="col-start-2 flex flex-col items-end gap-1 sm:col-start-auto">
-              <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-700 group-hover:text-blue-700">
+              <span className={`flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${splitByTurn && mine
+                ? "rounded-lg bg-blue-600 px-2.5 py-1.5 text-white group-hover:bg-blue-700"
+                : "text-slate-700 group-hover:text-blue-700"}`}>
                 {t.action}<ArrowRight size={14} aria-hidden="true"/>
               </span>
-              {t.date && <span className={`whitespace-nowrap text-[11px] tabular-nums ${t.urgent ? "font-semibold text-amber-800" : "text-slate-500"}`}>{t.date}</span>}
+              <span className="flex items-center gap-1.5">
+                {due && <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${due.tone}`}>{due.label}</span>}
+                {t.date && <span className={`whitespace-nowrap text-[11px] tabular-nums ${t.urgent ? "font-semibold text-amber-800" : "text-slate-500"}`}>{t.date}</span>}
+              </span>
             </span>
-          </Link></li>)}
+          </Link></li>,
+            ];
+          })}
         </ul>
         {hiddenCount > 0 && <button
           type="button"
