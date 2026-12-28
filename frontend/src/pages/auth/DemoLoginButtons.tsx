@@ -1,4 +1,4 @@
-import {ArrowRight} from "lucide-react";
+import {ArrowRight, ShoppingBag, Store} from "lucide-react";
 
 const DEMO_ACCOUNTS = [
     {label: "구매자 로그인", email: "jisu.han@stylehub-b2b.duckdns.org", password: "demo1234"},
@@ -16,8 +16,8 @@ const accounts = isDemoMode ? DEMO_ACCOUNTS : import.meta.env.DEV ? LOCAL_ACCOUN
 export const hasQuickLogin = accounts.length > 0;
 
 const roleEntries = [
-    {label: "구매자로 둘러보기", description: "상품 소싱 · 견적 비교 · 주문 확인"},
-    {label: "판매자로 둘러보기", description: "견적 제출 · 상품 관리 · 출고 관리"},
+    {label: "구매자로 둘러보기", description: "상품 소싱 · 견적 비교 · 주문 확인", icon: ShoppingBag},
+    {label: "판매자로 둘러보기", description: "견적 제출 · 상품 관리 · 출고 관리", icon: Store},
 ];
 
 export const devLoginAccount = (as: "buyer" | "seller") =>
@@ -43,7 +43,9 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
                     </p>
                 )}
                 <div className="grid gap-2.5">
-                    {accounts.map((account, index) => (
+                    {accounts.map((account, index) => {
+                        const RoleIcon = roleEntries[index].icon;
+                        return (
                         <button
                             key={account.email}
                             type="button"
@@ -51,13 +53,19 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
                             onClick={() => onLogin(account.email, account.password)}
                             className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#f5f8fd] px-4 py-3 text-left text-sm font-bold text-slate-800 transition hover:border-blue-200 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            <span>
-                                <span className="block">{isDemoMode ? roleEntries[index].label : account.label}</span>
-                                <span className="mt-0.5 block text-xs font-normal text-slate-600">{roleEntries[index].description}</span>
+                            <span className="flex items-center gap-3">
+                                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-blue-600 ring-1 ring-blue-100">
+                                    <RoleIcon size={21} strokeWidth={1.8}/>
+                                </span>
+                                <span>
+                                    <span className="block">{isDemoMode ? roleEntries[index].label : account.label}</span>
+                                    <span className="mt-0.5 block text-xs font-normal text-slate-600">{roleEntries[index].description}</span>
+                                </span>
                             </span>
                             <ArrowRight aria-hidden="true" size={16} className="shrink-0 text-slate-600"/>
                         </button>
-                    ))}
+                        );
+                    })}
                 </div>
                 {isDemoMode && (
                     <div className="mt-3 text-xs leading-5 text-slate-500">

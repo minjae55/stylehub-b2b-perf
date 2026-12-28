@@ -146,6 +146,8 @@ export function Root() {
     const loadedSearchUser = useRef<number | null>(null);
     const navigate = useNavigate();
 
+    const [scrolled, setScrolled] = useState(false);
+
     const user = useAuthStore((state) => state.user);
     const clearUser = useAuthStore((state) => state.clearUser);
 
@@ -210,6 +212,13 @@ export function Root() {
             })
             .catch((e) => console.error("알림 목록 조회 실패:", e));
     }, [user]);
+
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener("scroll", onScroll, {passive: true});
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
     let dashboardPath = "/";
 
@@ -339,17 +348,23 @@ export function Root() {
 
     return (
         <div className="min-h-screen flex flex-col bg-[#f2f5fa] font-sans text-slate-900">
-            <header className="sticky top-0 z-50 flex-shrink-0 border-b border-slate-200 bg-white/95 py-3 backdrop-blur-xl lg:py-3.5">
-                <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 sm:px-6 lg:grid-cols-[minmax(200px,1fr)_minmax(0,510px)_minmax(200px,1fr)] lg:gap-x-5">
-                    <Link to="/" className="group col-start-1 row-start-1 flex shrink-0 items-center" aria-label="StyleHub 홈">
-                        <span className="text-[22px] font-extrabold leading-none tracking-[-0.065em] text-slate-950 sm:text-[26px]">Style<span className="text-[#416fc6]">Hub</span></span>
+            <header className={`sticky top-0 z-50 flex-shrink-0 border-b bg-white/90 backdrop-blur-xl transition-[box-shadow,border-color] duration-300 ${scrolled ? "border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.05)]" : "border-transparent"}`}>
+                <div className={`mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-7 gap-y-3 px-4 transition-[padding] duration-300 sm:flex-nowrap sm:px-7 ${scrolled ? "py-2.5" : "py-3.5"}`}>
+                    <Link to="/" className="flex shrink-0 items-center" aria-label="StyleHub 홈">
+                        <span className="text-[22px] font-extrabold leading-none tracking-[-0.03em] text-slate-950">Style<span className="text-[#416fc6]">Hub</span></span>
                     </Link>
-                    <div className="relative col-span-2 col-start-1 row-start-2 w-full min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
-                        <div className="flex min-w-0 items-center rounded-xl border border-slate-200 bg-[#f5f7fb] p-1.5 pl-3 transition focus-within:border-[#416fc6]/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#416fc6]/10">
+                    <nav aria-label="주요 메뉴" className="hidden shrink-0 items-center gap-6 text-[15px] font-medium text-slate-800 lg:flex">
+                        <Link to="/products" className="transition hover:text-slate-500">전체 상품</Link>
+                        <Link to="/suppliers" className="transition hover:text-slate-500">공급업체</Link>
+                        <Link to={user?.businessRole === "SELLER" ? "/seller/sourcing-requests" : "/buyer/sourcing-request"} className="transition hover:text-slate-500">소싱 요청</Link>
+                    </nav>
+                    <div className="relative order-last w-full min-w-0 sm:order-none sm:ml-auto sm:max-w-[420px]">
+                        <div className="flex h-[42px] min-w-0 items-center rounded-full border-[1.5px] border-transparent bg-[#f1f2f4] pl-1.5 pr-1 transition focus-within:border-slate-900 focus-within:bg-white">
                             <div className="relative" ref={tabDropRef}>
                                 <button
                                     onClick={() => setTabDropOpen((v) => !v)}
-                                    className="flex h-9 w-[92px] items-center justify-between gap-1 rounded-full px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/70"
+                                    aria-label="검색 기준"
+                                    className="flex h-8 items-center gap-0.5 rounded-full px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/70"
                                 >
                                     {searchTab === "product" ? "상품명" : searchTab === "category" ? "카테고리" : "브랜드"}
                                     <ChevronDown size={14}/>
@@ -374,8 +389,6 @@ export function Root() {
                                     </div>
                                 )}
                             </div>
-                            <span className="mx-1 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true"/>
-                            <Search size={17} className="ml-2 shrink-0 text-slate-400" aria-hidden="true"/>
                             <input
                                 type="text"
                                 value={searchQuery}
@@ -392,12 +405,13 @@ export function Root() {
                                     searchTab === "product" ? "상품명으로 검색" :
                                         searchTab === "category" ? "카테고리명으로 검색" : "브랜드명으로 검색"
                                 }
-                                className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                                className="min-w-0 flex-1 bg-transparent px-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
                             />
                             <button
                                 onClick={() => submitSearch(searchQuery)}
-                                className="flex h-9 items-center gap-2 rounded-full bg-[#416fc6] px-4 text-sm font-semibold text-white transition hover:bg-[#355ba5] sm:px-5">
-                                검색
+                                aria-label="검색"
+                                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900">
+                                <Search size={17}/>
                             </button>
                         </div>
 
@@ -472,14 +486,14 @@ export function Root() {
 
                     </div>
 
-                    <div className="col-start-2 row-start-1 ml-auto flex flex-shrink-0 items-center gap-1.5 text-sm lg:col-start-3 lg:ml-0 lg:justify-self-end sm:gap-2">
+                    <div className="ml-auto flex flex-shrink-0 items-center gap-1 text-sm sm:ml-0">
                         <div className="relative" ref={notifRef}>
                             <button
                                 onClick={handleBellClick}
                                 aria-label="알림" title="알림"
-                                className="group relative grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:w-10"
+                                className="group relative grid h-[42px] w-[42px] place-items-center rounded-full text-slate-700 transition hover:bg-[#f1f2f4] hover:text-slate-900"
                             >
-                                <Bell size={18} strokeWidth={1.8}/>
+                                <Bell size={21} strokeWidth={1.8}/>
                                 {unreadCount > 0 && (
                                     <span
                                         className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500"
@@ -579,24 +593,19 @@ export function Root() {
 
                         <Link to="/cart"
                               aria-label="장바구니" title="장바구니"
-                              className="group relative grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:w-10">
-                            <ShoppingCart size={18} strokeWidth={1.8}/>
+                              className="group relative grid h-[42px] w-[42px] place-items-center rounded-full text-slate-700 transition hover:bg-[#f1f2f4] hover:text-slate-900">
+                            <ShoppingCart size={21} strokeWidth={1.8}/>
                         </Link>
 
-                        <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true"/>
                         <div className="relative" ref={accountRef}>
                             <button
                                 onClick={() => setAccountOpen((open) => !open)}
                                 aria-label="내 정보 메뉴"
                                 aria-expanded={accountOpen}
                                 title={user?.name ?? "내 정보"}
-                                className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:h-10 sm:pl-1.5 sm:pr-3"
+                                className="grid h-[42px] w-[42px] place-items-center rounded-full text-slate-700 transition hover:bg-[#f1f2f4] hover:text-slate-900"
                             >
-                                <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-100 text-slate-600">
-                                    <UserRound size={16} strokeWidth={1.8}/>
-                                </span>
-                                <span className="hidden text-xs font-semibold sm:block">내 정보</span>
-                                <ChevronDown size={13} className="hidden text-slate-400 sm:block"/>
+                                <UserRound size={21} strokeWidth={1.8}/>
                             </button>
                             {accountOpen && (
                                 <div className="absolute right-0 top-full z-[100] mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl shadow-slate-900/10">

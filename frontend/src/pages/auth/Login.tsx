@@ -1,6 +1,6 @@
 import React, {useRef, useState} from "react";
 import {Link} from "react-router";
-import {AlertCircle, ArrowRight, Eye, EyeOff} from "lucide-react";
+import {AlertCircle, ArrowRight, Check, Eye, EyeOff} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {getMe} from "@/api/user/user.service";
 import {login} from "@/api/auth/auth.service";
@@ -86,11 +86,15 @@ export function Login() {
 
     return (
         <div className="flex min-h-svh flex-col bg-[#f4f6f9] text-slate-900">
-            <header className="border-b border-slate-200 bg-white">
-                <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
-                    <Link to="/" aria-label="StyleHub 홈" className="text-2xl font-extrabold tracking-tighter">
+            <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+                <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+                    <Link to="/" aria-label="StyleHub 홈" className="text-[22px] font-extrabold tracking-[-0.03em]">
                         Style<span className="text-blue-600">Hub</span>
                     </Link>
+                    <nav aria-label="로그인 도움" className="flex items-center gap-5 text-sm font-medium text-slate-600">
+                        <Link to="/support" className="transition hover:text-slate-900">고객센터</Link>
+                        <Link to="/auth/register" className="font-semibold text-slate-900 transition hover:text-blue-700">회원가입</Link>
+                    </nav>
                 </div>
             </header>
 
@@ -118,11 +122,12 @@ export function Login() {
                     <div className={hasQuickLogin ? "grid lg:grid-cols-2" : "grid"}>
                         <section aria-labelledby="login-heading" className="flex items-center px-5 py-7 sm:px-10 lg:px-16">
                             <form onSubmit={handleLogin} className={hasQuickLogin ? "w-full" : "mx-auto w-full max-w-[460px]"}>
-                                <h2 id="login-heading" className="mb-5 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[28px]">로그인</h2>
+                                <h2 id="login-heading" className="mb-1.5 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[28px]">로그인</h2>
+                                <p className="mb-[22px] text-sm text-slate-500">StyleHub 계정으로 거래를 이어가세요.</p>
 
                                 <div className="space-y-4">
                                     <div>
-                                        <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold text-slate-700">이메일</label>
+                                        <label htmlFor="login-email" className="mb-[7px] block text-[13px] font-semibold text-slate-700">이메일</label>
                                         <input
                                             id="login-email"
                                             ref={emailInputRef}
@@ -132,11 +137,11 @@ export function Login() {
                                             value={form.email}
                                             onChange={handleChange}
                                             placeholder="이메일을 입력하세요"
-                                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                                            className="h-[52px] w-full rounded-[14px] border-[1.5px] border-transparent bg-[#f1f4f9] px-4 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 hover:bg-[#eaeef5] focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-600/12"
                                         />
                                     </div>
                                     <div>
-                                        <label htmlFor="login-password" className="mb-1.5 block text-xs font-semibold text-slate-700">비밀번호</label>
+                                        <label htmlFor="login-password" className="mb-[7px] block text-[13px] font-semibold text-slate-700">비밀번호</label>
                                         <div className="relative">
                                             <input
                                                 id="login-password"
@@ -147,7 +152,7 @@ export function Login() {
                                                 value={form.password}
                                                 onChange={handleChange}
                                                 placeholder="비밀번호를 입력하세요"
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-11 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                                                className="h-[52px] w-full rounded-[14px] border-[1.5px] border-transparent bg-[#f1f4f9] px-4 pr-11 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-400 hover:bg-[#eaeef5] focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-600/12"
                                             />
                                             <button
                                                 type="button"
@@ -168,13 +173,16 @@ export function Login() {
                                 </div>
 
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                                    <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+                                    <label className="flex cursor-pointer select-none items-center gap-2 text-[13px] text-slate-600">
                                         <input
                                             type="checkbox"
                                             checked={form.remember}
                                             onChange={(e) => setForm({...form, remember: e.target.checked})}
-                                            className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                                            className="peer sr-only"
                                         />
+                                        <span aria-hidden="true" className="grid h-[18px] w-[18px] place-items-center rounded-md border-[1.5px] border-slate-300 bg-white text-white transition peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600/30">
+                                            <Check size={12} strokeWidth={3}/>
+                                        </span>
                                         로그인 상태 유지
                                     </label>
                                 </div>
@@ -182,10 +190,10 @@ export function Login() {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${isFormEmpty ? "bg-blue-300 hover:bg-blue-400" : "bg-blue-600 hover:bg-blue-700"}`}
+                                    className={`group mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] text-[15px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${isFormEmpty ? "bg-slate-200 text-slate-400" : "bg-blue-600 text-white shadow-[0_10px_24px_rgba(37,99,235,0.28)] hover:-translate-y-px hover:bg-blue-700"}`}
                                 >
                                     {loading ? "로그인 중..." : "로그인"}
-                                    {!loading && <ArrowRight size={16}/>}
+                                    {!loading && <ArrowRight size={16} className={isFormEmpty ? "" : "transition-transform group-hover:translate-x-1"}/>}
                                 </button>
 
                                 <nav aria-label="계정 도움" className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm font-medium text-slate-600">
