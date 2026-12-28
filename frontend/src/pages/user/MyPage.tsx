@@ -1,169 +1,149 @@
-import {type JSX, useState} from "react";
-import {Bell, Building2, ChevronRight, Clock, MapPin, ShieldCheck, User} from "lucide-react";
+import {type ReactNode, useEffect, useState} from "react";
+import {Building2, Camera, ChevronRight, ClipboardList, FileText, LockKeyhole, Mail, MapPin, MessageCircle, Package, Smartphone, UserRound} from "lucide-react";
+import {Link} from "react-router";
+import {buyerService} from "@/api/buyer/buyer.service";
+import {getAddressDefaults} from "@/api/user/user.service";
+import {Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger} from "@/app/components/ui/dialog";
+import {AddressesTab} from "@/pages/company/AddressesTab";
 import {useAuthStore} from "@/store/useAuthStore";
 import {ProfileTab} from "./ProfileTab";
-import {SecurityTab} from "./SecurityTab";
-import {LoginHistoryTab} from "./LoginHistoryTab";
-import {NotificationTab} from "./NotificationTab";
-import {AddressesTab} from "@/pages/company/AddressesTab";
+import {PasswordSection} from "./SecurityTab";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+const rowClass = "flex w-full min-w-0 items-center gap-3 px-4 py-4 text-left text-sm hover:bg-slate-50 focus-visible:bg-blue-50";
 
-export type TabId =
-    | "address"
-    | "profile"
-    | "company"
-    | "security"
-    | "login-history"
-    | "notifications";
-
-interface NavGroup {
-    label: string;
-    items: { id: TabId; label: string; icon: JSX.Element }[];
+function SettingRow({icon, label, value}: {icon: ReactNode; label: string; value?: string}) {
+    return <>
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">{icon}</span>
+        <span className="shrink-0 font-semibold text-slate-900">{label}</span>
+        {value && <span className="ml-auto min-w-0 truncate text-xs text-slate-500 sm:text-sm">{value}</span>}
+        <ChevronRight size={16} className={value ? "shrink-0 text-slate-400" : "ml-auto shrink-0 text-slate-400"}/>
+    </>;
 }
 
-// ── Nav config ────────────────────────────────────────────────────────────────
-const NAV_GROUPS: NavGroup[] = [
-    {
-        label: "계정",
-        items: [
-            {id: "profile", label: "내 프로필", icon: <User size={15}/>},
-            {id: "security", label: "보안 설정", icon: <ShieldCheck size={15}/>},
-            {id: "address", label: "기본 주소 관리", icon: <MapPin size={15}/>},
-            {id: "login-history", label: "접속 기록", icon: <Clock size={15}/>}, // 보안용 모니터링
-            {id: "notifications", label: "알림 설정", icon: <Bell size={15}/>},
-        ],
-    },
-];
-
-// ── Profile Card ──────────────────────────────────────────────────────────────
-
-function ProfileCard() {
-    const user = useAuthStore((state) => state.user);
-
-    const name = user?.name ?? "사용자";
-    const email = user?.email ?? "";
-    const initials = name.slice(0, 2);
-
-    const roleLabel =
-        user?.businessRole === "BUYER" ? "고객사" :
-            user?.businessRole === "SELLER" ? "공급사" :
-                user?.businessRole === "BOTH" ? "통합" : null;
-
+function SettingsDialog({title, trigger, children, wide = false, onClose}: {
+    title: string; trigger: ReactNode; children: ReactNode; wide?: boolean; onClose?: () => void;
+}) {
     return (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:mb-5 lg:flex-col lg:items-center lg:p-6">
-            <div
-                className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-blue-100 bg-blue-50 text-base font-extrabold text-blue-700 shadow-sm sm:size-14 lg:mb-4 lg:size-20 lg:rounded-3xl lg:text-2xl">
-                {user?.profileImageUrl ? (
-                    <img src={user.profileImageUrl} alt={name} className="w-full h-full object-cover"/>
-                ) : (
-                    initials
-                )}
-            </div>
-
-            <div className="flex min-w-0 flex-1 flex-col items-start lg:items-center">
-                <div className="flex w-full items-center gap-1.5 px-1 lg:justify-center">
-                    <p className="truncate text-base font-bold text-slate-900 lg:text-lg">{name}</p>
-                    {roleLabel && (
-                        <span
-                            className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                  {roleLabel}
-                </span>
-                    )}
-                </div>
-
-                <p className="mt-1 flex w-full items-center gap-1 truncate px-1 text-xs font-medium text-slate-500 lg:justify-center">
-                    <Building2 size={12} className="shrink-0 text-slate-400"/>
-                    <span className="truncate">{(user as any).companyName ?? "소속 회사"}</span>
-                </p>
-            </div>
-        </div>
+        <Dialog onOpenChange={(open) => { if (!open) onClose?.(); }}>
+            <DialogTrigger asChild>{trigger}</DialogTrigger>
+            <DialogContent className={`max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white text-slate-900 ${wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}>
+                <DialogTitle className="pr-8">{title}</DialogTitle>
+                <DialogDescription className="sr-only">{title} 설정</DialogDescription>
+                {children}
+            </DialogContent>
+        </Dialog>
     );
 }
 
-// ── Component ─────────────────────────────────────────────────────────────────
+function SettingGroup({title, children}: {title: string; children: ReactNode}) {
+    return <section className="space-y-2">
+        <h2 className="px-1 text-sm font-semibold text-slate-600">{title}</h2>
+        <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">{children}</div>
+    </section>;
+}
 
 export function MyPage() {
-    const [activeTab, setActiveTab] = useState<TabId>("profile");
+    const user = useAuthStore((state) => state.user);
+    const seller = user?.businessRole === "SELLER";
+    const buyer = user?.businessRole === "BUYER" || user?.businessRole === "BOTH";
+    const [failedImage, setFailedImage] = useState<string | null>(null);
+    const [counts, setCounts] = useState<(number | undefined)[]>([]);
+    const [addressConfigured, setAddressConfigured] = useState<boolean | undefined>();
+    const [addressRevision, setAddressRevision] = useState(0);
+    const userId = user?.userId;
 
-    const handleWithdraw = () => {
-        if (confirm("정말 탈퇴하시겠습니까? 소속된 회사 정보 및 내역이 모두 삭제됩니다.")) {
-            console.log("회원 탈퇴 프로세스 진행");
-        }
-    };
+    useEffect(() => {
+        setCounts([]);
+        if (!buyer || !userId) return;
+        let active = true;
+        void Promise.allSettled([
+            buyerService.getSourcingRequests(),
+            buyerService.getReceivedQuotes(),
+            buyerService.getActiveOrders(),
+        ]).then((results) => {
+            if (active) setCounts(results.map((result) => result.status === "fulfilled" ? result.value.totalCount : undefined));
+        });
+        return () => { active = false; };
+    }, [buyer, userId]);
+
+    useEffect(() => {
+        if (!userId) return;
+        let active = true;
+        void getAddressDefaults().then(({user: defaults}) => {
+            if (active) setAddressConfigured(Boolean(seller ? defaults.shippingAddressId : defaults.receivingAddressId));
+        }).catch(() => { if (active) setAddressConfigured(undefined); });
+        return () => { active = false; };
+    }, [userId, seller, addressRevision]);
+
+    const shortcuts = seller ? [
+        {label: "소싱 요청", to: "/seller/sourcing-requests", icon: ClipboardList},
+        {label: "보낸 견적", to: "/seller/quotes", icon: FileText},
+        {label: "주문 관리", to: "/seller/orders", icon: Package},
+    ] : [
+        {label: "진행 중인 소싱 요청", to: "/buyer/my-sourcing", icon: ClipboardList},
+        {label: "받은 견적", to: "/buyer/quotes", icon: FileText},
+        {label: "진행 중 주문", to: "/buyer/orders", icon: Package},
+    ];
+    const addressLabel = seller ? "기본 출고지" : "기본 수령지";
+    const roleLabel = seller ? "공급사" : user?.businessRole === "BOTH" ? "통합" : "고객사";
+    const addressValue = addressConfigured === undefined ? undefined : `${addressLabel} ${addressConfigured ? "등록됨" : "미등록"}`;
 
     return (
-        <div
-            className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-7 sm:px-6 lg:py-10"
-            style={{
-                "--primary": "#2868ff",
-                "--primary-foreground": "#ffffff",
-                "--secondary": "#eff6ff",
-                "--secondary-foreground": "#17213d",
-                "--muted": "#f1f5f9",
-                "--muted-foreground": "#64748b",
-                "--border": "#e2e8f0",
-                "--ring": "#93c5fd",
-            } as React.CSSProperties}
-        >
-          <div className="mx-auto max-w-6xl">
-            <header className="mb-6 sm:mb-8">
-                <p className="text-xs font-bold tracking-[0.16em] text-blue-700">STYLEHUB ACCOUNT</p>
-                <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">내 정보</h1>
-                <p className="mt-2 text-sm text-slate-500">프로필과 계정, 거래에 필요한 설정을 관리하세요.</p>
-            </header>
-            <div className="grid items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-7">
-                {/* ── Sidebar ── */}
-                <nav className="min-w-0">
-                    <div>
-                        <ProfileCard/>
+        <main className="min-h-[65vh] bg-slate-50 px-4 py-8 sm:px-6 sm:py-12">
+            <div className="mx-auto max-w-xl space-y-6">
+                <header className="flex flex-col items-center gap-2 text-center">
+                    <SettingsDialog title="프로필 사진 변경" trigger={
+                        <button type="button" aria-label="프로필 사진 변경" className="relative grid size-20 place-items-center rounded-full bg-blue-50 text-blue-400">
+                            {user?.profileImageUrl && failedImage !== user.profileImageUrl
+                                ? <img src={user.profileImageUrl} alt="" className="size-full rounded-full object-cover" onError={() => setFailedImage(user.profileImageUrl ?? null)}/>
+                                : <UserRound size={38} aria-hidden="true"/>}
+                            <Camera size={16} className="absolute bottom-0 right-0 box-content rounded-full border border-slate-200 bg-white p-1.5 text-slate-600" aria-hidden="true"/>
+                        </button>
+                    }><ProfileTab section="photo"/></SettingsDialog>
+                    <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">{user?.name || "마이페이지"}</h1>
+                    <p className="text-sm text-slate-500">{[user?.companyName, (buyer || seller) && roleLabel].filter(Boolean).join(" · ")}</p>
+                </header>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:gap-5">
-                            {NAV_GROUPS.map((group) => (
-                                <div key={group.label} className="rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-3">
-                                    <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                                        {group.label}
-                                    </p>
-                                    <div className="space-y-1">
-                                        {group.items.map((item) => {
-                                            const active = activeTab === item.id;
-                                            return (
-                                                <button
-                                                    key={item.id}
-                                                    onClick={() => setActiveTab(item.id)}
-                                                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${
-                                                        active
-                                                            ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
-                                                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                                                    }`}
-                                                >
-                                <span className={active ? "text-white" : "text-slate-400"}>
-                                  {item.icon}
-                                </span>
-                                                    <span className="flex-1 text-left">{item.label}</span>
-                                                    {!active && (
-                                                        <ChevronRight size={13} className="text-slate-300"/>
-                                                    )}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </nav>
+                {(buyer || seller) && <nav aria-label="거래 바로가기" className="grid grid-cols-3 divide-x divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+                    {shortcuts.map(({label, to, icon: Icon}, index) => (
+                        <Link key={to} to={to} className="flex min-w-0 flex-col items-center gap-2 px-2 py-4 text-center hover:bg-blue-50/60 focus-visible:bg-blue-50">
+                            {buyer && counts[index] !== undefined
+                                ? <strong className="text-xl text-blue-700">{counts[index]?.toLocaleString("ko-KR")}</strong>
+                                : <Icon size={22} className="text-blue-700" aria-hidden="true"/>}
+                            <span className="text-xs font-semibold text-slate-700 sm:text-sm">{label}</span>
+                        </Link>
+                    ))}
+                </nav>}
 
-                {/* ── Content ── */}
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:min-h-[640px] lg:p-8">
-                    {activeTab === "address" && <AddressesTab/>}
-                    {activeTab === "profile" && <ProfileTab/>}
-                    {activeTab === "security" && <SecurityTab/>}
-                    {activeTab === "login-history" && <LoginHistoryTab/>}
-                    {activeTab === "notifications" && <NotificationTab/>}
-                </div>
+                <SettingGroup title="계정">
+                    <SettingsDialog title="이메일 변경" trigger={<button type="button" className={rowClass}><SettingRow icon={<Mail size={17}/>} label="이메일" value={user?.email}/></button>}>
+                        <ProfileTab section="email"/>
+                    </SettingsDialog>
+                    <SettingsDialog title="휴대폰 번호 변경" trigger={<button type="button" className={rowClass}><SettingRow icon={<Smartphone size={17}/>} label="휴대폰" value={user?.phone || "미등록"}/></button>}>
+                        <ProfileTab section="phone"/>
+                    </SettingsDialog>
+                    <SettingsDialog title="비밀번호 변경" trigger={<button type="button" className={rowClass}><SettingRow icon={<LockKeyhole size={17}/>} label="비밀번호" value="변경"/></button>}>
+                        <PasswordSection compact/>
+                    </SettingsDialog>
+                </SettingGroup>
+
+                <SettingGroup title="거래 설정">
+                    <SettingsDialog title="주소 관리" wide onClose={() => setAddressRevision((revision) => revision + 1)} trigger={
+                        <button type="button" className={rowClass}><SettingRow icon={<MapPin size={17}/>} label="주소 관리" value={addressValue}/></button>
+                    }><AddressesTab/></SettingsDialog>
+                    <SettingsDialog title="회사 정보" trigger={<button type="button" className={rowClass}><SettingRow icon={<Building2 size={17}/>} label="회사 정보" value={user?.companyName}/></button>}>
+                        <dl className="divide-y divide-slate-100 rounded-xl bg-slate-50 px-4 text-sm">
+                            <div className="flex justify-between gap-4 py-3"><dt>소속 회사</dt><dd>{user?.companyName || "미지정"}</dd></div>
+                            <div className="flex justify-between gap-4 py-3"><dt>이름</dt><dd>{user?.name || "미등록"}</dd></div>
+                            {(buyer || seller) && <div className="flex justify-between gap-4 py-3"><dt>거래 구분</dt><dd>{roleLabel}</dd></div>}
+                        </dl>
+                    </SettingsDialog>
+                </SettingGroup>
+
+                <SettingGroup title="도움">
+                    <Link to="/support/inquiry" className={rowClass}><SettingRow icon={<MessageCircle size={17}/>} label="1:1 문의"/></Link>
+                </SettingGroup>
             </div>
-          </div>
-        </div>
+        </main>
     );
 }

@@ -42,6 +42,12 @@ export const buyerService = {
         });
     },
 
+    getActiveOrders: async (): Promise<BuyerOrderResponse> => {
+        return await api.get<BuyerOrderResponse>("dashboard/orders/buyer", {
+            params: {status: "PENDING,CONFIRMED,PREPARING,SHIPPED,DELIVERED,DISPUTE"}
+        });
+    },
+
     // 5. 배송 중인 내역 조회
     getShippingOrders: async (): Promise<BuyerOrderResponse> => {
         return await api.get<BuyerOrderResponse>("dashboard/orders/buyer", {
