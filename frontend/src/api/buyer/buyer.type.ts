@@ -79,7 +79,12 @@ export interface BuyerOrder {
 
 export interface BuyerContractSummary {
     contractId: number;
+    contractNo: string;
+    productName: string | null;
+    sellerCompanyName: string | null;
+    contractAmount: number | null;
     status: string;
+    createdAt: string;
 }
 
 // 5. 수령 확인 임박 (긴급) 타입

@@ -15,6 +15,7 @@ import {
 import {useEffect, useState} from "react";
 import {buyerService} from "@/api/buyer/buyer.service";
 import type {
+  BuyerContractSummary,
   BuyerDispute,
   BuyerNegotiationResponse,
   BuyerOrderResponse,
@@ -28,7 +29,7 @@ interface BuyerDashboardData {
   sourcingRequests: BuyerSourcingResponse;
   quotes: BuyerQuoteResponse;
   negotiations: BuyerNegotiationResponse;
-  contracts: { contractId: number; status: string }[] | null;
+  contracts: BuyerContractSummary[] | null;
   payments: BuyerOrderResponse;
   shippings: BuyerOrderResponse;
   receipts: UrgentReceipt[]; // 아직 배열 규격 유지
@@ -104,7 +105,7 @@ function BuyerWorkspaceMenu({
   sourcingRequests: BuyerSourcingResponse;
   quotes: BuyerQuoteResponse;
   negotiations: BuyerNegotiationResponse;
-  contracts: { contractId: number; status: string }[] | null;
+  contracts: BuyerContractSummary[] | null;
   payments: BuyerOrderResponse;
   shippings: BuyerOrderResponse;
 }) {

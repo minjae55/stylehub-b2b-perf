@@ -35,6 +35,7 @@ import {
     markAllAsRead as apiMarkAllAsRead,
     type NotificationResponse,
 } from "@/api/notification/notification.service";
+import {notificationLink} from "@/utils/notificationLink";
 
 
 // 백엔드 NotificationType 기준 아이콘/라벨/색상 매핑
@@ -248,8 +249,13 @@ export function Root() {
         }
     };
 
-    // 개별 알림 클릭 → 그 알림만 읽음 처리
+    // 개별 알림 클릭 → 해당 페이지로 이동하고 읽음 처리
     const handleNotificationItemClick = async (n: NotificationResponse) => {
+        const target = notificationLink(n, user?.businessRole);
+        if (target) {
+            setNotifOpen(false);
+            navigate(target.href);
+        }
         if (n.isRead) return;
         setNotifications((prev) =>
             prev.map((item) => item.notificationId === n.notificationId ? { ...item, isRead: true } : item)
