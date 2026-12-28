@@ -203,9 +203,11 @@ public class DemoDataSeeder implements CommandLineRunner {
         for (BrandDef def : DemoCatalog.BRANDS) {
             Company company = saveCompany(def.companyName(), def.representative(), seq, true);
             Address address = saveAddress(company, seq);
+            company.updateDefaultReturnAddress(address);
+            companyRepository.save(company);
             saveBankAccount(company, seq);
             Brand brand = brandRepository.save(Brand.builder().company(company).brandName(def.brandName()).build());
-            User user = saveUser(company, def.email(), def.representative(), BusinessRole.SELLER, password, seq);
+            User user = saveUser(company, def.email(), def.representative(), BusinessRole.SELLER, password, seq, address);
             result.put(def.brandName(), new Seller(company, brand, user, address));
             seq++;
         }
@@ -219,7 +221,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             Company company = saveCompany(def.companyName(), def.userName(), seq, false);
             Address address = saveAddress(company, seq);
             saveBankAccount(company, seq);
-            User user = saveUser(company, def.email(), def.userName(), BusinessRole.BUYER, password, seq);
+            User user = saveUser(company, def.email(), def.userName(), BusinessRole.BUYER, password, seq, address);
             result.add(new Buyer(company, user, address));
             seq++;
         }
@@ -316,7 +318,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     }
 
     private User saveUser(Company company, String email, String name, BusinessRole businessRole,
-                          String password, int seq) {
+                          String password, int seq, Address address) {
         return userRepository.save(User.builder()
                 .company(company)
                 .email(email)
@@ -325,6 +327,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .phone(phone(seq))
                 .role(UserRole.PRESIDENT)
                 .businessRole(businessRole)
+                .defaultShippingAddress(businessRole == BusinessRole.SELLER ? address : null)
+                .defaultReceivingAddress(businessRole == BusinessRole.BUYER ? address : null)
                 .status(UserStatus.APPROVED)
                 .build());
     }
