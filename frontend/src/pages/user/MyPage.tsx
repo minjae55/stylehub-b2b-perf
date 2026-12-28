@@ -89,8 +89,8 @@ export function MyPage() {
     const addressValue = addressConfigured === undefined ? undefined : `${addressLabel} ${addressConfigured ? "등록됨" : "미등록"}`;
 
     return (
-        <main className="min-h-[65vh] bg-slate-50 px-4 py-8 sm:px-6 sm:py-12">
-            <div className="mx-auto max-w-xl space-y-6">
+        <main className="min-h-[65vh] bg-slate-100/80 px-4 py-6 sm:px-6 sm:py-10">
+            <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white px-4 py-6 shadow-sm sm:space-y-7 sm:px-9 sm:py-9">
                 <header className="flex flex-col items-center gap-2 text-center">
                     <SettingsDialog title="프로필 사진 변경" trigger={
                         <button type="button" aria-label="프로필 사진 변경" className="relative grid size-20 place-items-center rounded-full bg-blue-50 text-blue-400">
@@ -104,9 +104,9 @@ export function MyPage() {
                     <p className="text-sm text-slate-500">{[user?.companyName, (buyer || seller) && roleLabel].filter(Boolean).join(" · ")}</p>
                 </header>
 
-                {(buyer || seller) && <nav aria-label="거래 바로가기" className="grid grid-cols-3 divide-x divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+                {(buyer || seller) && <nav aria-label="거래 바로가기" className="grid grid-cols-3 divide-x divide-blue-100 rounded-2xl border border-blue-100 bg-blue-50/55">
                     {shortcuts.map(({label, to, icon: Icon}, index) => (
-                        <Link key={to} to={to} className="flex min-w-0 flex-col items-center gap-2 px-2 py-4 text-center hover:bg-blue-50/60 focus-visible:bg-blue-50">
+                        <Link key={to} to={to} className="flex min-w-0 flex-col items-center gap-2 px-2 py-4 text-center hover:bg-blue-100/60 focus-visible:bg-blue-100">
                             {buyer && counts[index] !== undefined
                                 ? <strong className="text-xl text-blue-700">{counts[index]?.toLocaleString("ko-KR")}</strong>
                                 : <Icon size={22} className="text-blue-700" aria-hidden="true"/>}
