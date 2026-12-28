@@ -19,7 +19,7 @@ import com.itextpdf.layout.properties.VerticalAlignment;
 
 import java.util.List;
 
-// 견적서·계약서 PDF가 함께 쓰는 머리글·금액 띠·품목 표·꼬리말
+// 견적서·계약서·주문 내역서 PDF가 함께 쓰는 머리글·금액 띠·품목 표·꼬리말
 public final class PdfStyle {
 
     public static final DeviceRgb INK = new DeviceRgb(15, 23, 42);
@@ -160,6 +160,16 @@ public final class PdfStyle {
         document.add(table);
     }
 
+    // 공급자·수신자처럼 두 당사자 정보를 좌우 상자로 나란히 놓는다
+    public static void parties(Document document, String leftTitle, List<Pair> leftRows,
+                               String rightTitle, List<Pair> rightRows) {
+        Table parties = new Table(UnitValue.createPercentArray(new float[]{1, 0.06f, 1})).useAllAvailableWidth();
+        parties.addCell(plain().add(partyBox(leftTitle, leftRows)));
+        parties.addCell(plain());
+        parties.addCell(plain().add(partyBox(rightTitle, rightRows)));
+        document.add(parties);
+    }
+
     public static void note(Document document, String content) {
         document.add(new Table(1).useAllAvailableWidth().addCell(new Cell()
                 .setBorder(Border.NO_BORDER)
@@ -218,6 +228,25 @@ public final class PdfStyle {
 
     public static String dash(String value) {
         return value == null || value.isBlank() ? "-" : value;
+    }
+
+    private static Table partyBox(String title, List<Pair> rows) {
+        Table inner = new Table(UnitValue.createPercentArray(new float[]{1, 2.4f})).useAllAvailableWidth();
+        inner.addCell(new Cell(1, 2).setBorder(Border.NO_BORDER).setBackgroundColor(BLUE_SOFT)
+                .setPaddings(5, 10, 5, 10).add(small(title, BLUE_DARK).simulateBold().setCharacterSpacing(1)));
+        for (int i = 0; i < rows.size(); i++) {
+            float top = i == 0 ? 6 : 1;
+            float bottom = i == rows.size() - 1 ? 6 : 1;
+            inner.addCell(new Cell().setBorder(Border.NO_BORDER).setPaddings(top, 10, bottom, 10)
+                    .add(text(rows.get(i).label(), MUTED, 8.5f)));
+            inner.addCell(new Cell().setBorder(Border.NO_BORDER).setPaddings(top, 10, bottom, 10)
+                    .add(text(dash(rows.get(i).value()), INK, 9)));
+        }
+        return new Table(1).useAllAvailableWidth().addCell(new Cell()
+                .setBorder(new SolidBorder(LINE, 0.7f))
+                .setBorderRadius(new BorderRadius(4))
+                .setPadding(0)
+                .add(inner));
     }
 
     private static Cell metaCell(String value, Color color, TextAlignment alignment, boolean last, boolean bold) {

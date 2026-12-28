@@ -1,15 +1,9 @@
 package kr.remerge.stylehub.domain.quote.pdf;
 
 import com.itextpdf.layout.Document;
-import com.itextpdf.layout.borders.Border;
-import com.itextpdf.layout.borders.SolidBorder;
-import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Paragraph;
-import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.element.Text;
-import com.itextpdf.layout.properties.BorderRadius;
 import com.itextpdf.layout.properties.TextAlignment;
-import com.itextpdf.layout.properties.UnitValue;
 import kr.remerge.stylehub.domain.quote.constant.QuoteStatusCode;
 import kr.remerge.stylehub.domain.quote.dto.QuoteDetailResponse;
 import kr.remerge.stylehub.domain.quote.dto.QuoteItemResponse;
@@ -96,40 +90,17 @@ public class QuotePdfGenerator {
     }
 
     private void addParties(Document document, QuotePdfParty supplier, QuotePdfParty receiver) {
-        Table parties = new Table(UnitValue.createPercentArray(new float[]{1, 0.06f, 1})).useAllAvailableWidth();
-        parties.addCell(plain().add(partyBox("공급자", List.of(
+        parties(document, "공급자", List.of(
                 new Pair("상호", supplier.companyName()),
                 new Pair("대표자", supplier.representativeName()),
                 new Pair("사업자번호", supplier.businessNumber()),
                 new Pair("연락처", supplier.phone())
-        ))));
-        parties.addCell(plain());
-        parties.addCell(plain().add(partyBox("수신자", List.of(
+        ), "수신자", List.of(
                 new Pair("상호", receiver.companyName()),
                 new Pair("담당자", receiver.contactName()),
                 new Pair("사업자번호", receiver.businessNumber()),
                 new Pair("연락처", receiver.phone())
-        ))));
-        document.add(parties);
-    }
-
-    private Table partyBox(String title, List<Pair> rows) {
-        Table inner = new Table(UnitValue.createPercentArray(new float[]{1, 2.4f})).useAllAvailableWidth();
-        inner.addCell(new Cell(1, 2).setBorder(Border.NO_BORDER).setBackgroundColor(BLUE_SOFT)
-                .setPaddings(5, 10, 5, 10).add(small(title, BLUE_DARK).simulateBold().setCharacterSpacing(1)));
-        for (int i = 0; i < rows.size(); i++) {
-            float top = i == 0 ? 6 : 1;
-            float bottom = i == rows.size() - 1 ? 6 : 1;
-            inner.addCell(new Cell().setBorder(Border.NO_BORDER).setPaddings(top, 10, bottom, 10)
-                    .add(text(rows.get(i).label(), MUTED, 8.5f)));
-            inner.addCell(new Cell().setBorder(Border.NO_BORDER).setPaddings(top, 10, bottom, 10)
-                    .add(text(dash(rows.get(i).value()), INK, 9)));
-        }
-        return new Table(1).useAllAvailableWidth().addCell(new Cell()
-                .setBorder(new SolidBorder(LINE, 0.7f))
-                .setBorderRadius(new BorderRadius(4))
-                .setPadding(0)
-                .add(inner));
+        ));
     }
 
     private ItemRow toRow(QuoteDetailResponse quote, QuoteItemResponse item) {
