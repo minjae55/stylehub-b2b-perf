@@ -251,7 +251,7 @@ export function Root() {
 
     // 개별 알림 클릭 → 해당 페이지로 이동하고 읽음 처리
     const handleNotificationItemClick = async (n: NotificationResponse) => {
-        const target = notificationLink(n);
+        const target = notificationLink(n, user?.businessRole);
         if (target) {
             setNotifOpen(false);
             navigate(target.href);

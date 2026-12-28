@@ -16,8 +16,17 @@ export type NotificationLink = {
 
 const link = (group: keyof typeof tradeTones, href: string): NotificationLink => ({group, groupTone: tradeTones[group], href});
 
+// 회사 단위로 보내는 알림은 역할이 다른 사용자에게도 갈 수 있어, 열 수 없는 쪽 주소면 링크를 만들지 않는다
+export function notificationLink(item: NotificationResponse, businessRole?: string | null): NotificationLink | undefined {
+  const target = linkByType(item);
+  if (!target) return undefined;
+  if (businessRole === "BUYER" && target.href.startsWith("/seller")) return undefined;
+  if (businessRole === "SELLER" && target.href.startsWith("/buyer")) return undefined;
+  return target;
+}
+
 // 알림 종류마다 받는 쪽(구매자·판매자)이 정해져 있어 종류만으로 주소를 고른다. 참조 id가 없으면 목록으로 보낸다.
-export function notificationLink(item: NotificationResponse): NotificationLink | undefined {
+function linkByType(item: NotificationResponse): NotificationLink | undefined {
   const ref = (type: string) => (item.referenceType === type && item.referenceId ? item.referenceId : undefined);
   switch (item.type) {
     case "QUOTE_RECEIVED": {

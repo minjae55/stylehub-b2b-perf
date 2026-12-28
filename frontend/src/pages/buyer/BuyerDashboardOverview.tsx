@@ -1,5 +1,6 @@
 import {DashboardOverview, formatAmount, formatDate} from "../dashboard/DashboardOverview";
 import {notificationLink, tradeTones as tones} from "@/utils/notificationLink";
+import {useAuthStore} from "@/store/useAuthStore";
 import type {BuyerContractSummary, BuyerDispute, BuyerNegotiationResponse, BuyerOrderResponse, BuyerQuoteResponse, UrgentReceipt} from "@/api/buyer/buyer.type";
 
 type Props = {
@@ -16,6 +17,7 @@ const groups = ["전체", "견적", "협의", "계약", "주문"] as const;
 const contractActions: Record<string, string> = {SELLER_SIGNED: "서명하기", BUYER_SIGNED: "체결 확인"};
 
 export function BuyerDashboardOverview({quotes, negotiations, contracts, payments, shippings, receipts, disputes}: Props) {
+  const businessRole = useAuthStore((state) => state.user?.businessRole);
   const metrics = [
     {label: "받은 견적", count: quotes.totalCount, detail: `오늘 확인할 견적 ${quotes.list.filter(q => q.isUrgent).length}건`, href: "/buyer/quotes"},
     {label: "협의 중", count: negotiations.totalCount, detail: `새 답변 ${negotiations.list.filter(n => n.hasUnread).length}건`, href: "/negotiations"},
@@ -43,5 +45,5 @@ export function BuyerDashboardOverview({quotes, negotiations, contracts, payment
     ...disputes.map(d => ({key: `dispute-${d.disputeId}`, group: "주문", groupTone: tones.주문, title: d.title || d.productName,
       detail: d.sellerCompanyName, amount: undefined, date: formatDate(d.createdAt, "접수일"), action: "이의 제기 확인", href: "/buyer/orders/disputes"})),
   ];
-  return <DashboardOverview title="확인할 거래" itemName="거래" groups={groups} trades={trades} metrics={metrics} newsLink={notificationLink}/>;
+  return <DashboardOverview title="확인할 거래" itemName="거래" groups={groups} trades={trades} metrics={metrics} newsLink={item => notificationLink(item, businessRole)}/>;
 }
