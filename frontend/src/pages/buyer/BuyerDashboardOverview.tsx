@@ -1,5 +1,5 @@
-import {DashboardOverview, formatAmount, formatDate, type NewsLink} from "../dashboard/DashboardOverview";
-import type {NotificationResponse} from "@/api/notification/notification.service";
+import {DashboardOverview, formatAmount, formatDate} from "../dashboard/DashboardOverview";
+import {notificationLink, tradeTones as tones} from "@/utils/notificationLink";
 import type {BuyerContractSummary, BuyerDispute, BuyerNegotiationResponse, BuyerOrderResponse, BuyerQuoteResponse, UrgentReceipt} from "@/api/buyer/buyer.type";
 
 type Props = {
@@ -13,28 +13,7 @@ type Props = {
 };
 
 const groups = ["전체", "견적", "협의", "계약", "주문"] as const;
-const tones = {
-  견적: "bg-blue-50 text-blue-800",
-  협의: "bg-violet-50 text-violet-800",
-  계약: "bg-amber-50 text-amber-800",
-  주문: "bg-emerald-50 text-emerald-800",
-};
 const contractActions: Record<string, string> = {SELLER_SIGNED: "서명하기", BUYER_SIGNED: "체결 확인"};
-
-function buyerNewsLink(item: NotificationResponse): NewsLink | undefined {
-  const id = item.referenceId;
-  switch (item.type) {
-    case "QUOTE_RECEIVED":
-      return {group: "견적", groupTone: tones.견적, href: id && item.referenceType === "QUOTE" ? `/buyer/quotes/${id}` : "/buyer/quotes"};
-    case "QUOTE_NEGOTIATING":
-      return {group: "협의", groupTone: tones.협의, href: "/negotiations"};
-    case "CONTRACT_CREATED":
-      return {group: "계약", groupTone: tones.계약, href: id && item.referenceType === "CONTRACT" ? `/buyer/contracts/${id}/sign` : "/buyer/contracts"};
-    case "ORDER_SHIPPED":
-    case "ORDER_DELIVERED":
-      return {group: "주문", groupTone: tones.주문, href: id && item.referenceType === "ORDER" ? `/buyer/orders/${id}` : "/buyer/orders"};
-  }
-}
 
 export function BuyerDashboardOverview({quotes, negotiations, contracts, payments, shippings, receipts, disputes}: Props) {
   const metrics = [
@@ -64,5 +43,5 @@ export function BuyerDashboardOverview({quotes, negotiations, contracts, payment
     ...disputes.map(d => ({key: `dispute-${d.disputeId}`, group: "주문", groupTone: tones.주문, title: d.title || d.productName,
       detail: d.sellerCompanyName, amount: undefined, date: formatDate(d.createdAt, "접수일"), action: "이의 제기 확인", href: "/buyer/orders/disputes"})),
   ];
-  return <DashboardOverview title="확인할 거래" itemName="거래" groups={groups} trades={trades} metrics={metrics} newsLink={buyerNewsLink}/>;
+  return <DashboardOverview title="확인할 거래" itemName="거래" groups={groups} trades={trades} metrics={metrics} newsLink={notificationLink}/>;
 }

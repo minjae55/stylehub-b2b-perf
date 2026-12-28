@@ -2,6 +2,7 @@ import {useEffect, useId, useState} from "react";
 import {Link} from "react-router";
 import {ArrowRight, ChevronDown, ClipboardList} from "lucide-react";
 import {getNotifications, type NotificationResponse} from "@/api/notification/notification.service";
+import type {NotificationLink} from "@/utils/notificationLink";
 const initialTradeCount = 8;
 const recentNewsCount = 5;
 
@@ -47,19 +48,13 @@ type DashboardMetric = {
   href: string;
 };
 
-export type NewsLink = {
-  group: string;
-  groupTone: string;
-  href: string;
-};
-
 type Props = {
   title: string;
   itemName: string;
   groups: readonly string[];
   trades: DashboardTrade[];
   metrics: DashboardMetric[];
-  newsLink?: (item: NotificationResponse) => NewsLink | undefined;
+  newsLink?: (item: NotificationResponse) => NotificationLink | undefined;
 };
 
 export function DashboardOverview({title, itemName, groups, trades, metrics, newsLink}: Props) {
