@@ -47,15 +47,22 @@ type DashboardMetric = {
   href: string;
 };
 
+export type NewsLink = {
+  group: string;
+  groupTone: string;
+  href: string;
+};
+
 type Props = {
   title: string;
   itemName: string;
   groups: readonly string[];
   trades: DashboardTrade[];
   metrics: DashboardMetric[];
+  newsLink?: (item: NotificationResponse) => NewsLink | undefined;
 };
 
-export function DashboardOverview({title, itemName, groups, trades, metrics}: Props) {
+export function DashboardOverview({title, itemName, groups, trades, metrics, newsLink}: Props) {
   const listId = useId();
   const metricsId = useId();
   const [filter, setFilter] = useState("전체");
@@ -141,11 +148,20 @@ export function DashboardOverview({title, itemName, groups, trades, metrics}: Pr
         <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <h2 className="text-lg font-bold text-slate-950">최근 거래 소식</h2>
           {news.length ? <ol className="mt-4 space-y-4 border-l border-slate-200 pl-4">
-            {news.map((item, index) => <li key={item.notificationId} className="relative">
-              <span aria-hidden="true" className={`absolute -left-[21px] top-1.5 size-2 rounded-full ${index === 0 ? "bg-blue-500" : "bg-slate-300"}`}/>
-              <time dateTime={item.createdAt} className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleDateString("ko-KR", {year: "2-digit", month: "2-digit", day: "2-digit"})}</time>
-              <p className="mt-1 break-words text-sm leading-6 text-slate-800">{item.message}</p>
-            </li>)}
+            {news.map((item, index) => {
+              const link = newsLink?.(item);
+              const body = <>
+                <span className="flex items-center gap-2">
+                  {link && <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${link.groupTone}`}>{link.group}</span>}
+                  <time dateTime={item.createdAt} className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleDateString("ko-KR", {year: "2-digit", month: "2-digit", day: "2-digit"})}</time>
+                </span>
+                <p className="mt-1 break-words text-sm leading-6 text-slate-800">{item.message}</p>
+              </>;
+              return <li key={item.notificationId} className="relative">
+                <span aria-hidden="true" className={`absolute -left-[21px] top-1.5 size-2 rounded-full ${index === 0 ? "bg-blue-500" : "bg-slate-300"}`}/>
+                {link ? <Link to={link.href} className="-mx-2 block rounded-lg px-2 py-1 hover:bg-slate-50 [&_p]:hover:text-blue-700">{body}</Link> : body}
+              </li>;
+            })}
           </ol> : <p className="py-8 text-center text-sm text-slate-500">
             {newsStatus === "loading" ? "소식을 불러오는 중입니다." : newsStatus === "error" ? "최근 소식을 불러오지 못했습니다." : "새로운 거래 소식이 없습니다."}
           </p>}

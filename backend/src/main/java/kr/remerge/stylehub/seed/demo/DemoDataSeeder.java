@@ -162,10 +162,10 @@ public class DemoDataSeeder implements CommandLineRunner {
         List<Buyer> buyers = createBuyers(password);
         List<SeededProduct> products = createProducts(categories, sellers);
 
-        createOrders(buyers, products, sellers.get(DEMO_SELLER_BRAND).company());
+        List<Order> orders = createOrders(buyers, products, sellers.get(DEMO_SELLER_BRAND).company());
         createCart(buyers.get(0), products);
-        createTrades(buyers.get(0), sellers, categories);
-        createNotifications(buyers, sellers);
+        DemoTrades trades = createTrades(buyers.get(0), sellers, categories);
+        createNotifications(buyers, sellers, orders, trades);
 
         log.info("[DemoDataSeeder] 데모 데이터 생성 완료: 판매사 {}곳, 바이어 {}곳, 상품 {}개",
                 sellers.size(), buyers.size(), products.size());
@@ -452,18 +452,19 @@ public class DemoDataSeeder implements CommandLineRunner {
     // 데모 구매자 주문 8건, 다른 바이어 주문 4건. 같은 판매사 상품끼리 한 주문으로 묶는다.
     private static final String DEMO_SELLER_BRAND = "ATELIER ROWEN";
 
-    private void createOrders(List<Buyer> buyers, List<SeededProduct> products, Company demoSellerCompany) {
+    private List<Order> createOrders(List<Buyer> buyers, List<SeededProduct> products, Company demoSellerCompany) {
+        List<Order> orders = new ArrayList<>();
         List<OrderStatus> statuses = List.of(
                 OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.SHIPPED, OrderStatus.DELIVERED,
                 OrderStatus.COMPLETED, OrderStatus.COMPLETED, OrderStatus.SHIPPED, OrderStatus.CONFIRMED
         );
         int orderSeq = 1;
         for (int i = 0; i < statuses.size(); i++) {
-            createOrder(buyers.get(0), products, i * 23, statuses.get(i), orderSeq++);
+            orders.add(createOrder(buyers.get(0), products, i * 23, statuses.get(i), orderSeq++));
         }
         for (int i = 0; i < 4; i++) {
             Buyer buyer = buyers.get(1 + i % 2);
-            createOrder(buyer, products, i * 41 + 7, statuses.get(i), orderSeq++);
+            orders.add(createOrder(buyer, products, i * 41 + 7, statuses.get(i), orderSeq++));
         }
         int demoSellerProduct = IntStream.range(0, products.size())
                 .filter(i -> products.get(i).product().getCompany().getCompanyId().equals(demoSellerCompany.getCompanyId()))
@@ -471,11 +472,12 @@ public class DemoDataSeeder implements CommandLineRunner {
                 .orElseThrow();
         List<OrderStatus> demoSellerStatuses = List.of(OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.SHIPPED);
         for (int i = 0; i < demoSellerStatuses.size(); i++) {
-            createOrder(buyers.get(1 + i % 2), products, demoSellerProduct, demoSellerStatuses.get(i), orderSeq++);
+            orders.add(createOrder(buyers.get(1 + i % 2), products, demoSellerProduct, demoSellerStatuses.get(i), orderSeq++));
         }
+        return orders;
     }
 
-    private void createOrder(Buyer buyer, List<SeededProduct> products, int startIndex,
+    private Order createOrder(Buyer buyer, List<SeededProduct> products, int startIndex,
                              OrderStatus status, int orderSeq) {
         SeededProduct anchor = products.get(startIndex % products.size());
         Company sellerCompany = anchor.product().getCompany();
@@ -531,6 +533,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
         orderItemRepository.saveAll(items);
         backdatePayment(order, buyer, LocalDateTime.now().minusDays(orderSeq * 3L % 7));
+        return order;
     }
 
     private void backdatePayment(Order order, Buyer buyer, LocalDateTime paidAt) {
@@ -632,7 +635,10 @@ public class DemoDataSeeder implements CommandLineRunner {
     private record DemoQuote(Quote quote, long unitPrice, int quantity, int leadTimeDays) {
     }
 
-    private void createTrades(Buyer buyer, Map<String, Seller> sellers, Map<String, Category> categories) {
+    record DemoTrades(List<Quote> quotes, List<Contract> contracts) {
+    }
+
+    private DemoTrades createTrades(Buyer buyer, Map<String, Seller> sellers, Map<String, Category> categories) {
         Seller demoSeller = sellers.get(DEMO_SELLER_BRAND);
         List<DemoQuote> quotes = new ArrayList<>();
         for (Need need : NEEDS) {
@@ -725,32 +731,63 @@ public class DemoDataSeeder implements CommandLineRunner {
             }
         }
 
+        List<Contract> contracts = new ArrayList<>();
         int contractSeq = 1;
         for (NegotiationPlan plan : NEGOTIATION_PLANS) {
             DemoQuote demoQuote = quotes.get(plan.quoteIndex());
             Quote agreedQuote = createNegotiation(demoQuote, plan.stage());
             if (agreedQuote != null) {
                 boolean buyerSigned = plan.quoteIndex() != BUYER_SIGN_PENDING_QUOTE_INDEX;
-                createContract(agreedQuote, demoQuote.quote().getSourcingRequest(), buyer, buyerSigned, contractSeq++);
+                contracts.add(createContract(agreedQuote, demoQuote.quote().getSourcingRequest(), buyer, buyerSigned, contractSeq++));
             }
+        }
+        return new DemoTrades(quotes.stream().map(DemoQuote::quote).toList(), contracts);
+    }
+
+    record DemoNotice(NotificationType type, int hoursAgo, boolean read, String message, String referenceType, Integer referenceId) {
+        DemoNotice(NotificationType type, int hoursAgo, boolean read, String message) {
+            this(type, hoursAgo, read, message, null, null);
         }
     }
 
-    record DemoNotice(NotificationType type, int hoursAgo, boolean read, String message) {
+    private static Integer quoteIdOf(DemoTrades trades, String productName) {
+        return trades.quotes().stream().filter(q -> q.getProductName().equals(productName))
+                .map(Quote::getQuoteId).findFirst().orElse(null);
+    }
+
+    private static Integer contractIdOf(DemoTrades trades, String productName) {
+        return trades.contracts().stream().filter(c -> c.getQuote().getProductName().equals(productName))
+                .map(Contract::getContractId).findFirst().orElse(null);
+    }
+
+    // 같은 상태의 주문이 여러 건이면 nth번째(0부터) 주문을 가리킨다
+    private static Integer orderIdOf(List<Order> orders, Buyer buyer, OrderStatus status, int nth) {
+        return orders.stream()
+                .filter(o -> o.getBuyer().getUserId().equals(buyer.user().getUserId()) && o.getStatus() == status)
+                .skip(nth).map(Order::getOrderId).findFirst().orElse(null);
     }
 
     // 시드 거래(견적·협의·계약·주문)와 맞는 알림을 회사별로 넣어 대시보드 "최근 거래 소식"과 헤더 알림을 채운다
-    private void createNotifications(List<Buyer> buyers, Map<String, Seller> sellers) {
+    private void createNotifications(List<Buyer> buyers, Map<String, Seller> sellers, List<Order> orders, DemoTrades trades) {
+        Buyer demoBuyer = buyers.get(0);
         Map<Integer, List<DemoNotice>> byCompany = new LinkedHashMap<>();
-        byCompany.put(buyers.get(0).company().getCompanyId(), List.of(
-                new DemoNotice(NotificationType.ORDER_DELIVERED, 70, true, "주문하신 상품의 배송이 완료되었습니다."),
-                new DemoNotice(NotificationType.QUOTE_RECEIVED, 52, true, "오버핏 기모 맨투맨 견적이 새로 도착했습니다."),
-                new DemoNotice(NotificationType.QUOTE_RECEIVED, 46, true, "울 혼방 하프 코트 견적이 새로 도착했습니다."),
-                new DemoNotice(NotificationType.ORDER_SHIPPED, 30, true, "주문하신 상품이 발송되었습니다. 운송장 번호를 확인해 보세요."),
-                new DemoNotice(NotificationType.QUOTE_RECEIVED, 20, false, "레더 첼시 부츠 견적이 새로 도착했습니다."),
-                new DemoNotice(NotificationType.QUOTE_NEGOTIATING, 9, false, "미니 레더 크로스백 협의 요청에 공급사가 답변했습니다."),
-                new DemoNotice(NotificationType.CONTRACT_CREATED, 5, false, "세미 와이드 데님 팬츠 계약서가 도착했습니다. 서명해 주세요."),
-                new DemoNotice(NotificationType.ORDER_SHIPPED, 2, false, "주문하신 상품이 발송되었습니다. 운송장 번호를 확인해 보세요.")));
+        byCompany.put(demoBuyer.company().getCompanyId(), List.of(
+                new DemoNotice(NotificationType.ORDER_DELIVERED, 70, true, "주문하신 상품의 배송이 완료되었습니다.",
+                        "ORDER", orderIdOf(orders, demoBuyer, OrderStatus.DELIVERED, 0)),
+                new DemoNotice(NotificationType.QUOTE_RECEIVED, 52, true, "오버핏 기모 맨투맨 견적이 새로 도착했습니다.",
+                        "QUOTE", quoteIdOf(trades, "오버핏 기모 맨투맨")),
+                new DemoNotice(NotificationType.QUOTE_RECEIVED, 46, true, "울 혼방 하프 코트 견적이 새로 도착했습니다.",
+                        "QUOTE", quoteIdOf(trades, "울 혼방 하프 코트")),
+                new DemoNotice(NotificationType.ORDER_SHIPPED, 30, true, "주문하신 상품이 발송되었습니다. 운송장 번호를 확인해 보세요.",
+                        "ORDER", orderIdOf(orders, demoBuyer, OrderStatus.SHIPPED, 0)),
+                new DemoNotice(NotificationType.QUOTE_RECEIVED, 20, false, "레더 첼시 부츠 견적이 새로 도착했습니다.",
+                        "QUOTE", quoteIdOf(trades, "레더 첼시 부츠")),
+                new DemoNotice(NotificationType.QUOTE_NEGOTIATING, 9, false, "미니 레더 크로스백 협의 요청에 공급사가 답변했습니다.",
+                        "QUOTE", quoteIdOf(trades, "미니 레더 크로스백")),
+                new DemoNotice(NotificationType.CONTRACT_CREATED, 5, false, "세미 와이드 데님 팬츠 계약서가 도착했습니다. 서명해 주세요.",
+                        "CONTRACT", contractIdOf(trades, "세미 와이드 데님 팬츠")),
+                new DemoNotice(NotificationType.ORDER_SHIPPED, 2, false, "주문하신 상품이 발송되었습니다. 운송장 번호를 확인해 보세요.",
+                        "ORDER", orderIdOf(orders, demoBuyer, OrderStatus.SHIPPED, 1))));
         byCompany.put(sellers.get(DEMO_SELLER_BRAND).company().getCompanyId(), List.of(
                 new DemoNotice(NotificationType.ORDER_CONFIRMED, 60, true, "새 주문이 결제되어 확정되었습니다. 출고를 준비해 주세요."),
                 new DemoNotice(NotificationType.QUOTE_APPROVED, 40, true, "바이어가 세미 와이드 데님 팬츠 견적 조건에 합의했습니다."),
@@ -774,6 +811,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         byCompany.forEach((companyId, notices) -> notices.forEach(notice -> notifications.add(Notification.builder()
                 .type(notice.type())
                 .message(notice.message())
+                .referenceType(notice.referenceId() != null ? notice.referenceType() : null)
+                .referenceId(notice.referenceId())
                 .targetCompanyId(companyId)
                 .isRead(notice.read())
                 .createdAt(now.minusHours(notice.hoursAgo()))
@@ -783,7 +822,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         notificationRepository.saveAll(notifications);
     }
 
-    private void createContract(Quote quote, SourcingRequest request, Buyer buyer, boolean buyerSigned, int seq) {
+    private Contract createContract(Quote quote, SourcingRequest request, Buyer buyer, boolean buyerSigned, int seq) {
         List<QuoteItem> items = quoteItemRepository.findByQuote_QuoteId(quote.getQuoteId()).stream()
                 .filter(item -> !Boolean.TRUE.equals(item.getIsSample()))
                 .toList();
@@ -821,6 +860,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         if (buyerSigned) {
             createContractOrder(contract, contractItems, buyer, seq);
         }
+        return contract;
     }
 
     private ContractSignature signature(Contract contract, User signer, SignerRole role, String hash) {

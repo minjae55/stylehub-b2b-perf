@@ -3,6 +3,8 @@ package kr.remerge.stylehub.domain.dashboard;
 import jakarta.persistence.Tuple;
 import kr.remerge.stylehub.domain.category.entity.Category;
 import kr.remerge.stylehub.domain.category.repository.CategoryRepository;
+import kr.remerge.stylehub.domain.company.entity.Company;
+import kr.remerge.stylehub.domain.company.repository.CompanyRepository;
 import kr.remerge.stylehub.domain.dashboard.dto.buyer.*;
 import kr.remerge.stylehub.domain.dashboard.dto.seller.*;
 import kr.remerge.stylehub.domain.dispute.entity.Dispute;
@@ -60,6 +62,7 @@ public class DashboardService {
     private final DisputeRepository disputeRepository;
     private final DisputeItemRepository disputeItemRepository;
     private final UserRepository userRepository;
+    private final CompanyRepository companyRepository;
 
     private Map<Integer, String> findUserNames(Collection<Integer> userIds) {
         Map<Integer, String> userNameById = new HashMap<>();
@@ -218,6 +221,13 @@ public class DashboardService {
                 (o, n) -> n
         ));
 
+        Map<Integer, String> sellerNames = companyRepository.findAllById(activeSuppliers.stream()
+                        .map(SourcingSupplier::getSellerCompanyId)
+                        .distinct()
+                        .toList())
+                .stream()
+                .collect(Collectors.toMap(Company::getCompanyId, Company::getName));
+
         // 4. 최종 딱 5개 데이터에 대해서만 DTO 매핑 수행 (루프 내 DB 조회 0건!)
         List<BuyerQuoteDashboardResponse> dtoList = activeSuppliers.stream().map(ss -> {
             SourcingRequest sr = ss.getSourcingRequest();
@@ -225,7 +235,7 @@ public class DashboardService {
 
             // 매번 DB 안 가고, 위에서 단 1번의 쿼리로 만들어둔 수량 맵에서 쏙 꺼내옵니다.
             int totalQty = qtyMap.getOrDefault(sr.getSourcingRequestId(), 0);
-            String sellerCompanyName = "공급사 " + ss.getSellerCompanyId();
+            String sellerCompanyName = sellerNames.get(ss.getSellerCompanyId());
 
             return BuyerQuoteDashboardResponse.of(
                     quote.getQuoteId(),
