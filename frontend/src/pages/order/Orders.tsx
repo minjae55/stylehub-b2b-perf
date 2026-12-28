@@ -1159,15 +1159,6 @@ const handleOpenDispute = async (order: Order) => {
             <h1 className={`${role === "SELLER" ? "mt-1" : ""} text-3xl font-black tracking-tight text-slate-950`}>{role === "SELLER" ? "주문 관리" : "주문 내역"}</h1>
             {role === "SELLER" && <p className="mt-1 text-sm text-slate-500">일반 주문과 샘플 주문의 진행 상태를 확인하고 필요한 처리를 할 수 있습니다.</p>}
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              to="/cart"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.18)] transition hover:bg-blue-700"
-            >
-              <Package size={15} />
-              주문 하기
-            </Link>
-          </div>
         </header>
 
         {pageNotice && (
