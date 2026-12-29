@@ -36,24 +36,25 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
             <div className="grid gap-3">
                 {accounts.map((account, index) => {
                     const RoleIcon = roleEntries[index].icon;
+                    const isBuyer = index === 0;
                     return (
                         <button
                             key={account.email}
                             type="button"
                             disabled={disabled}
                             onClick={() => onLogin(account.email, account.password)}
-                            className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#f5f8fd] px-4 py-3 text-left text-slate-800 transition hover:border-blue-200 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            className={`flex min-h-[68px] items-center justify-between gap-3 rounded-xl px-5 text-left text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 ${isBuyer ? "bg-blue-600 shadow-[0_8px_20px_rgba(37,99,235,0.25)] hover:bg-blue-700" : "bg-slate-900 hover:bg-slate-800"}`}
                         >
                             <span className="flex items-center gap-3">
-                                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-blue-600 ring-1 ring-blue-100">
-                                    <RoleIcon size={21} strokeWidth={1.8}/>
+                                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15">
+                                    <RoleIcon size={20} strokeWidth={1.8}/>
                                 </span>
                                 <span>
-                                    <span className="block text-sm font-bold">{isDemoMode ? roleEntries[index].label : account.label}</span>
-                                    <span className="mt-0.5 block text-xs font-normal text-slate-600">{roleEntries[index].description}</span>
+                                    <span className="block text-[15px] font-bold">{isDemoMode ? roleEntries[index].label : account.label}</span>
+                                    <span className={`mt-0.5 block text-xs ${isBuyer ? "text-blue-100" : "text-slate-300"}`}>{roleEntries[index].description}</span>
                                 </span>
                             </span>
-                            <ArrowRight aria-hidden="true" size={16} className="shrink-0 text-slate-600"/>
+                            <ArrowRight aria-hidden="true" size={16} className="shrink-0"/>
                         </button>
                     );
                 })}
