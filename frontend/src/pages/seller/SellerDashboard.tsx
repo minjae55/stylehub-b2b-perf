@@ -108,7 +108,7 @@ export function SellerDashboard() {
     title: item.productName,
     detail: [item.buyerName, item.qty ? `${item.qty}개` : null, item.isOverdue ? "출고 기한 경과" : item.isDue ? "출고 기한 임박" : "출고 준비"].filter(Boolean).join(" · "),
     amount: formatAmount(item.subtotalAmount), date: formatDate(item.shipByDate, "출고 기한"),
-    urgent: item.isOverdue || item.isDue, action: "출고 확인", href: `/seller/orders/${item.orderId}`,
+    urgent: item.isOverdue || item.isDue, mine: true, dueAt: item.shipByDate, action: "출고 확인", href: `/seller/orders/${item.orderId}`,
   }));
   const trades = [
     ...shipmentTrades.filter(item => item.urgent),
@@ -116,24 +116,24 @@ export function SellerDashboard() {
       key: `request-${item.sourcingRequestId}`, group: "요청·견적", groupTone: "bg-blue-50 text-blue-800",
       title: item.productName, detail: [formatTradePartner(item.buyerCompanyName), item.qty ? `${item.qty}개` : null, item.isNew && "신규 요청"].filter(Boolean).join(" · "),
       amount: item.totalBudget != null ? `예산 ${formatAmount(item.totalBudget)}` : undefined,
-      date: formatDate(item.expiresAt, "요청 마감"), action: "요청 확인", href: `/seller/sourcing-detail/${item.sourcingRequestId}`,
+      date: formatDate(item.expiresAt, "요청 마감"), mine: true, dueAt: item.expiresAt, action: "요청 확인", href: `/seller/sourcing-detail/${item.sourcingRequestId}`,
     })),
     ...quoteDrafts.map(item => ({
       key: `quote-${item.quoteId}`, group: "요청·견적", groupTone: "bg-blue-50 text-blue-800",
       title: item.productName, detail: [formatTradePartner(item.buyerName), "견적 작성 중"].filter(Boolean).join(" · "),
-      amount: formatAmount(item.totalAmount), date: formatDate(item.deadline, "견적 마감"), urgent: item.isOverdue,
+      amount: formatAmount(item.totalAmount), date: formatDate(item.deadline, "견적 마감"), urgent: item.isOverdue, mine: true, dueAt: item.deadline,
       action: "견적 확인", href: sourcingPath,
     })),
     ...negotiations.map(item => ({
       key: `negotiation-${item.negotiationId}`, group: "협의", groupTone: "bg-violet-50 text-violet-800",
       title: item.productName || item.title, detail: item.buyerName || item.lastMessage,
-      date: formatDate(item.lastMessageAt, "최근 협의"), action: item.hasNewMessage ? "답변 보기" : "협의 확인", href: "/negotiations",
+      date: formatDate(item.lastMessageAt, "최근 협의"), mine: !!item.hasNewMessage, action: item.hasNewMessage ? "답변 보기" : "협의 확인", href: "/negotiations",
     })),
     ...shipmentTrades.filter(item => !item.urgent),
     ...disputes.map(item => ({
       key: `dispute-${item.disputeId}`, group: "이의제기", groupTone: "bg-rose-50 text-rose-800",
       title: item.productName || item.title, detail: item.buyerName,
-      date: formatDate(item.createdAt, "접수일"), action: "이의제기 확인", href: `/seller/disputes/${item.disputeId}`,
+      date: formatDate(item.createdAt, "접수일"), mine: true, action: "이의제기 확인", href: `/seller/disputes/${item.disputeId}`,
     })),
   ];
 
