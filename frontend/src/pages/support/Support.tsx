@@ -118,7 +118,12 @@ const TOPICS: { category: Exclude<FaqCategory, "전체">; icon: ReactNode; detai
 
 const POPULAR_KEYWORDS = ["계정 활성화", "정산", "견적", "반품", "세금계산서"];
 
-export function Support() {
+type SupportProps = {
+    // 로그인 전 /help로 들어온 경우: 문의는 로그인 후에만 할 수 있다
+    guest?: boolean;
+};
+
+export function Support({guest = false}: SupportProps) {
     const [openFaq, setOpenFaq] = useState<string | null>(null);
     const [faqCat, setFaqCat] = useState<FaqCategory>("전체");
     const [query, setQuery] = useState("");
@@ -177,10 +182,12 @@ export function Support() {
 
     return (
         <div className="min-h-[70vh] bg-[#f7f8fc] font-sans text-slate-900">
-            <section className="border-b border-blue-100 bg-gradient-to-b from-[#eef4ff] to-white">
+            <section className="relative isolate overflow-hidden">
+                <img src="/images/hero-collection-rack.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover"/>
+                <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[rgba(15,23,42,0.58)]"/>
                 <div className="mx-auto max-w-[1240px] px-5 py-12 text-center sm:px-8 sm:py-16">
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">무엇을 도와드릴까요?</h1>
-                    <p className="mt-3 text-sm text-slate-500">가입, 소싱, 견적, 주문, 정산까지 궁금한 내용을 검색해 보세요.</p>
+                    <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">무엇을 도와드릴까요?</h1>
+                    <p className="mt-3 text-sm text-slate-200">가입, 소싱, 견적, 주문, 정산까지 궁금한 내용을 검색해 보세요.</p>
 
                     <form
                         className="mx-auto mt-7 flex max-w-[640px] items-center gap-2 rounded-2xl border-2 border-blue-200 bg-white py-2 pl-5 pr-2 shadow-[0_14px_40px_rgba(40,104,255,0.08)]"
@@ -200,14 +207,14 @@ export function Support() {
                     </form>
 
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-[13px]">
-                        <span className="mr-2 font-semibold text-slate-400">많이 찾는 검색어</span>
+                        <span className="mr-2 font-semibold text-slate-300">많이 찾는 검색어</span>
                         {POPULAR_KEYWORDS.map((word, i) => (
                             <span key={word} className="flex items-center">
-                                {i > 0 && <span className="mx-1 h-3 w-px bg-slate-200"/>}
+                                {i > 0 && <span className="mx-1 h-3 w-px bg-white/25"/>}
                                 <button
                                     type="button"
                                     onClick={() => search(word)}
-                                    className={`rounded-md px-2 py-1 transition hover:bg-blue-50 hover:text-blue-700 ${keyword === word ? "font-bold text-blue-700" : "text-slate-600"}`}
+                                    className={`rounded-md px-2 py-1 transition hover:bg-white/10 ${keyword === word ? "font-bold text-white" : "text-slate-200"}`}
                                 >
                                     {word}
                                 </button>
@@ -266,8 +273,8 @@ export function Support() {
                             <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
                                 <p className="text-sm font-bold text-slate-900">맞는 안내를 찾지 못했어요</p>
                                 <p className="mt-1 text-xs text-slate-500">다른 검색어를 입력하거나 1:1 문의로 담당자에게 물어보세요.</p>
-                                <Link to="/support/inquiry" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800">
-                                    1:1 문의하기 <ArrowRight size={15}/>
+                                <Link to={guest ? "/auth" : "/support/inquiry"} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800">
+                                    {guest ? "로그인하고 문의하기" : "1:1 문의하기"} <ArrowRight size={15}/>
                                 </Link>
                             </div>
                         ) : (
@@ -311,13 +318,21 @@ export function Support() {
 
                     <aside className="rounded-2xl border border-slate-200 bg-white p-6 lg:sticky lg:top-6">
                         <h2 className="text-base font-bold text-slate-950">답을 찾지 못했나요?</h2>
-                        <p className="mt-2 text-sm leading-6 text-slate-500">1:1 문의를 남기면 담당자가 순서대로 답변해 드려요.</p>
-                        <Link to="/support/inquiry" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800">
-                            1:1 문의하기
-                        </Link>
-                        <Link to="/support/inquiry" className="mt-2 flex w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
-                            내 문의 내역
-                        </Link>
+                        <p className="mt-2 text-sm leading-6 text-slate-500">{guest ? "1:1 문의는 로그인 후 남길 수 있어요. 담당자가 순서대로 답변해 드려요." : "1:1 문의를 남기면 담당자가 순서대로 답변해 드려요."}</p>
+                        {guest ? (
+                            <Link to="/auth" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800">
+                                로그인하고 문의하기
+                            </Link>
+                        ) : (
+                            <>
+                                <Link to="/support/inquiry" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800">
+                                    1:1 문의하기
+                                </Link>
+                                <Link to="/support/inquiry" className="mt-2 flex w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
+                                    내 문의 내역
+                                </Link>
+                            </>
+                        )}
                         <div className="mt-5 border-t border-slate-100 pt-4 text-xs leading-6 text-slate-500">
                             상담 시간 평일 10:00 ~ 18:00<br/>주말·공휴일 휴무
                         </div>
