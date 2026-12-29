@@ -44,6 +44,7 @@ export const router = createBrowserRouter([{
             {path: "find-pw", lazy: async () => ({ Component: (await import("@/pages/auth/FindPw")).FindPw })},
         ],
     },
+    {path: "help", lazy: async () => ({ Component: (await import("@/pages/support/GuestSupport")).GuestSupport })},
     {
         Component: ProtectedLayout,
         children: [

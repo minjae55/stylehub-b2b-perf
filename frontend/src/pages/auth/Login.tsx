@@ -93,7 +93,7 @@ export function Login() {
                         Style<span className="text-blue-600">Hub</span>
                     </Link>
                     <nav aria-label="로그인 도움" className="flex items-center gap-5 text-sm font-medium text-slate-600">
-                        <Link to="/support" className="transition hover:text-slate-900">고객센터</Link>
+                        <Link to="/help" className="transition hover:text-slate-900">고객센터</Link>
                         <Link to="/auth/register" className="font-semibold text-slate-900 transition hover:text-blue-700">회원가입</Link>
                     </nav>
                 </div>
