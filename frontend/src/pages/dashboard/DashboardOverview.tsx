@@ -45,15 +45,25 @@ type DashboardTrade = {
 
 const dayMs = 24 * 60 * 60 * 1000;
 
-function dueBadge(dueAt: string | null | undefined) {
+function dueDays(dueAt: string | null | undefined) {
   if (!dueAt) return undefined;
   const due = new Date(dueAt);
   if (Number.isNaN(due.getTime())) return undefined;
   const today = new Date();
-  const days = Math.round((new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime()
+  return Math.round((new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime()
     - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / dayMs);
-  if (days < 0) return {label: "기한 지남", tone: "bg-red-50 text-red-700"};
-  return {label: days === 0 ? "D-day" : `D-${days}`, tone: days <= 2 ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"};
+}
+
+function dueLabel(dueAt: string | null | undefined) {
+  const days = dueDays(dueAt);
+  if (days === undefined || !dueAt) return undefined;
+  const due = new Date(dueAt);
+  return {
+    date: `${due.getMonth() + 1}월 ${due.getDate()}일`,
+    dday: days < 0 ? "마감" : days === 0 ? "D-day" : `D-${days}`,
+    // 3일 이내면 날짜까지 빨간색으로 강조한다
+    urgent: days <= 3,
+  };
 }
 
 // 내 차례인 거래를 먼저, 같은 묶음 안에서는 기한이 가까운 순서로 둔다(기한 없는 거래는 뒤)
@@ -125,13 +135,12 @@ export function DashboardOverview({title, itemName, groups, trades, metrics, new
         <ul id={listId} className="mt-2 divide-y divide-slate-100">
           {shownTrades.map((t, index) => {
             const mine = t.mine !== false;
-            const due = dueBadge(t.dueAt);
+            const due = dueLabel(t.dueAt);
             const sectionStart = splitByTurn && (index === 0 || (shownTrades[index - 1].mine !== false) !== mine);
             return [
             sectionStart && <li key={`${t.key}-section`} className="flex items-baseline gap-2 pb-1 pt-4 text-xs font-bold text-slate-500">
-              {mine ? "내 차례" : "진행 상황"}
+              {mine ? "처리할 거래" : "진행 중인 거래"}
               <span className="tabular-nums">{mine ? mineCount : visible.length - mineCount}</span>
-              {!mine && <span className="font-medium">상대방 처리를 기다리는 중</span>}
             </li>,
             <li key={t.key}><Link to={t.href} className="group grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-4 hover:bg-slate-50 sm:grid-cols-[70px_minmax(0,1fr)_auto]">
             <span className={`w-fit rounded-md px-2 py-1 text-[11px] font-semibold ${t.groupTone}`}>{t.group}</span>
@@ -143,15 +152,12 @@ export function DashboardOverview({title, itemName, groups, trades, metrics, new
               </p>
             </div>
             <span className="col-start-2 flex flex-col items-end gap-1 sm:col-start-auto">
-              <span className={`flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${splitByTurn && mine
-                ? "rounded-lg bg-blue-600 px-2.5 py-1.5 text-white group-hover:bg-blue-700"
-                : "text-slate-700 group-hover:text-blue-700"}`}>
+              <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-700 group-hover:text-blue-700">
                 {t.action}<ArrowRight size={14} aria-hidden="true"/>
               </span>
-              <span className="flex items-center gap-1.5">
-                {due && <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${due.tone}`}>{due.label}</span>}
-                {t.date && <span className={`whitespace-nowrap text-[11px] tabular-nums ${t.urgent ? "font-semibold text-amber-800" : "text-slate-500"}`}>{t.date}</span>}
-              </span>
+              {due ? <span className={`whitespace-nowrap text-xs tabular-nums ${due.urgent ? "font-bold text-red-600" : "text-slate-500"}`}>
+                {due.date}({due.dday})
+              </span> : t.date && <span className={`whitespace-nowrap text-[11px] tabular-nums ${t.urgent ? "font-semibold text-amber-800" : "text-slate-500"}`}>{t.date}</span>}
             </span>
           </Link></li>,
             ];
