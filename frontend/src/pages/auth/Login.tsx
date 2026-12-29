@@ -4,13 +4,14 @@ import {AlertCircle, ArrowRight, Check, Eye, EyeOff} from "lucide-react";
 import {useAuthStore} from "@/store/useAuthStore";
 import {getMe} from "@/api/user/user.service";
 import {login} from "@/api/auth/auth.service";
-import {DemoLoginButtons, hasQuickLogin} from "./DemoLoginButtons";
+import {DemoLoginButtons, hasQuickLogin, isDemoMode} from "./DemoLoginButtons";
 
 export function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [form, setForm] = useState({email: "", password: "", remember: false});
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [tab, setTab] = useState<"demo" | "login">(hasQuickLogin ? "demo" : "login");
 
     const emailInputRef = useRef<HTMLInputElement>(null);
     const passwordInputRef = useRef<HTMLInputElement>(null);
@@ -99,29 +100,67 @@ export function Login() {
             </header>
 
             <main className="mx-auto w-full max-w-7xl grow px-4 py-6 sm:px-8 sm:py-9">
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                    <section className="relative isolate flex min-h-[245px] items-center overflow-hidden bg-[#e9eef6] sm:min-h-[290px] lg:min-h-[345px]">
+                <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white lg:min-h-[640px] lg:grid-cols-[1.05fr_1fr]">
+                    <section className="relative isolate flex min-h-[260px] items-end overflow-hidden bg-[#eef1f5]">
                         <img
-                            src="/images/login-b-buyer-studio.jpg"
+                            src="/images/hero-fashion-business.webp"
                             alt=""
                             fetchPriority="high"
-                            className="absolute inset-0 -z-10 h-full w-full object-cover object-[76%_36%]"
+                            className="absolute inset-0 -z-10 h-full w-full object-cover object-[64%_center]"
                         />
-                        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#edf2fc_0%,#edf2fce8_31%,#edf2fc55_59%,transparent_82%)] sm:bg-[linear-gradient(90deg,#eef2fd9c_0%,#eef2fd45_34%,transparent_57%)]"/>
-                        <div className="max-w-[64%] px-5 py-9 sm:max-w-[52%] sm:px-10 lg:px-16">
-                            <p className="mb-3 text-[10px] font-bold tracking-[0.14em] text-blue-800 sm:text-xs">STYLEHUB FOR FASHION BUSINESS</p>
-                            <h1 className="text-[28px] break-keep font-extrabold leading-tight tracking-tight text-slate-950 sm:text-3xl lg:text-[42px]">
-                                좋은 상품을 찾는 일부터 거래를 시작하는 순간까지
+                        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_42%,rgba(15,23,42,0.72)_100%)]"/>
+                        <div className="px-6 py-8 text-white sm:px-10 sm:py-10">
+                            <p className="mb-2.5 text-[10px] font-bold tracking-[0.14em] text-blue-200 sm:text-xs">STYLEHUB FOR FASHION BUSINESS</p>
+                            <h1 className="break-keep text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl lg:text-[34px]">
+                                좋은 상품을 찾는 일부터<br/>거래를 시작하는 순간까지
                             </h1>
-                            <p className="mt-3 break-keep text-xs leading-relaxed text-slate-700 sm:max-w-sm sm:text-sm">
+                            <p className="mt-3 max-w-sm break-keep text-xs leading-relaxed text-slate-200 sm:text-sm">
                                 브랜드와 바이어를 잇는 패션 도매 플랫폼, StyleHub에서 소싱부터 거래까지 이어가세요.
                             </p>
                         </div>
                     </section>
 
-                    <div className={hasQuickLogin ? "grid lg:grid-cols-2" : "grid"}>
-                        <section aria-labelledby="login-heading" className="flex items-center px-5 py-7 sm:px-10 lg:px-16">
-                            <form onSubmit={handleLogin} className={hasQuickLogin ? "w-full" : "mx-auto w-full max-w-[460px]"}>
+                    <section aria-labelledby="login-heading" className="flex items-center px-5 py-8 sm:px-10 lg:px-14">
+                        <div className="mx-auto w-full max-w-[440px]">
+                            {hasQuickLogin && (
+                                <div role="tablist" aria-label="시작 방법" className="mb-7 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-bold">
+                                    {(["demo", "login"] as const).map((key) => (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={tab === key}
+                                            onClick={() => setTab(key)}
+                                            className={`h-10 rounded-lg transition ${tab === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+                                        >
+                                            {key === "demo" ? "체험하기" : "로그인"}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            {tab === "demo" ? (
+                                <div>
+                                    <h2 id="login-heading" className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[28px]">
+                                        {isDemoMode ? "어떤 쪽으로 둘러볼까요?" : "로컬 개발용 바로 로그인"}
+                                    </h2>
+                                    <p className="mb-5 mt-1.5 text-sm text-slate-500">회원가입 없이 체험 계정으로 바로 들어가요.</p>
+                                    <DemoLoginButtons
+                                        disabled={loading}
+                                        onLogin={(email, password) => submitLogin(email, password, false)}
+                                    />
+                                    {error && (
+                                        <p role="alert" aria-live="polite" className="mt-4 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-3 text-xs font-medium text-blue-800">
+                                            <AlertCircle size={15} className="shrink-0 text-blue-600"/>
+                                            <span>{error}</span>
+                                        </p>
+                                    )}
+                                    <p className="mt-8 border-t border-slate-100 pt-5 text-sm text-slate-500">
+                                        이미 계정이 있나요?{" "}
+                                        <button type="button" onClick={() => setTab("login")} className="font-bold text-blue-600 hover:text-blue-700">로그인</button>
+                                    </p>
+                                </div>
+                            ) : (
+                            <form onSubmit={handleLogin} className="w-full">
                                 <h2 id="login-heading" className="mb-1.5 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[28px]">로그인</h2>
                                 <p className="mb-[22px] text-sm text-slate-500">StyleHub 계정으로 거래를 이어가세요.</p>
 
@@ -204,12 +243,9 @@ export function Login() {
                                     <Link to="/auth/register" className="transition hover:text-blue-700">회원가입</Link>
                                 </nav>
                             </form>
-                        </section>
-                        <DemoLoginButtons
-                            disabled={loading}
-                            onLogin={(email, password) => submitLogin(email, password, false)}
-                        />
-                    </div>
+                            )}
+                        </div>
+                    </section>
                 </div>
             </main>
         </div>
