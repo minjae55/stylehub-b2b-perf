@@ -39,6 +39,24 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
 
     return (
         <div>
+            {isDemoMode && (
+                <button
+                    type="button"
+                    onClick={() => setVideoOpen(true)}
+                    className="mb-3 flex min-h-[68px] w-full items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-5 text-left text-white shadow-[0_8px_20px_rgba(99,102,241,0.25)] transition hover:from-indigo-600 hover:to-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                >
+                    <span className="flex items-center gap-3">
+                        <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15">
+                            <Play size={16} strokeWidth={2.2} className="translate-x-px" fill="currentColor"/>
+                        </span>
+                        <span>
+                            <span className="block text-[15px] font-bold">거래 흐름 영상 보기</span>
+                            <span className="mt-0.5 block text-xs text-indigo-100">소싱 요청부터 협의 · 계약 · 결제까지</span>
+                        </span>
+                    </span>
+                    <ArrowRight aria-hidden="true" size={16} className="shrink-0"/>
+                </button>
+            )}
             <div className="grid gap-3">
                 {accounts.map((account, index) => {
                     const RoleIcon = roleEntries[index].icon;
@@ -67,22 +85,6 @@ export function DemoLoginButtons({disabled, onLogin}: Props) {
             </div>
             {isDemoMode && (
                 <>
-                    <button
-                        type="button"
-                        onClick={() => setVideoOpen(true)}
-                        className="mt-3 flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 text-left text-slate-900 transition hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                    >
-                        <span className="flex items-center gap-3">
-                            <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600">
-                                <Play size={16} strokeWidth={2.2} className="translate-x-px" fill="currentColor"/>
-                            </span>
-                            <span>
-                                <span className="block text-sm font-bold">거래 흐름 영상 보기</span>
-                                <span className="mt-0.5 block text-xs text-slate-500">소싱 요청부터 결제까지 90초</span>
-                            </span>
-                        </span>
-                        <ArrowRight aria-hidden="true" size={16} className="shrink-0 text-slate-400"/>
-                    </button>
                     <Dialog open={videoOpen} onOpenChange={setVideoOpen}>
                         <DialogContent className="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-4xl">
                             <div className="px-6 pb-4 pt-5 pr-12">
