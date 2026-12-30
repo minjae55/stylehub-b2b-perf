@@ -141,7 +141,7 @@ export function Login() {
                             {tab === "demo" ? (
                                 <div>
                                     <h2 id="login-heading" className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[28px]">
-                                        {isDemoMode ? "어떤 쪽으로 둘러볼까요?" : "로컬 개발용 바로 로그인"}
+                                        {isDemoMode ? "어떻게 둘러볼까요?" : "로컬 개발용 바로 로그인"}
                                     </h2>
                                     <p className="mb-5 mt-1.5 text-sm text-slate-500">회원가입 없이 체험 계정으로 바로 들어가요.</p>
                                     <DemoLoginButtons

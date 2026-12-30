@@ -19,6 +19,7 @@ public record NegotiationListResponse(
         String productName,
         String buyerName,
         String sellerName,
+        String sellerCompanyName,
         String adminName,
         String status,
         String title,
@@ -62,6 +63,9 @@ public record NegotiationListResponse(
                         : negotiation.getQuote().getProductName(),
                 userNameById.get(negotiation.getBuyerId()),
                 userNameById.get(negotiation.getSellerId()),
+                negotiation.getQuote() == null
+                        ? null
+                        : negotiation.getQuote().getCompanyName(),
                 negotiation.getAdminId() == null
                         ? null
                         : userNameById.get(negotiation.getAdminId()),

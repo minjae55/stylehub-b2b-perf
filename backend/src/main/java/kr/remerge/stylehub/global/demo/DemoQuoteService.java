@@ -1,5 +1,9 @@
 package kr.remerge.stylehub.global.demo;
 
+import kr.remerge.stylehub.domain.category.entity.Category;
+import kr.remerge.stylehub.domain.category.repository.CategoryRepository;
+import kr.remerge.stylehub.domain.company.entity.Brand;
+import kr.remerge.stylehub.domain.company.repository.BrandRepository;
 import kr.remerge.stylehub.domain.quote.dto.QuoteCreateRequest;
 import kr.remerge.stylehub.domain.quote.repository.QuoteRepository;
 import kr.remerge.stylehub.domain.quote.service.QuoteService;
@@ -58,6 +62,8 @@ public class DemoQuoteService {
 
     private final SourcingRequestRepository requestRepository;
     private final SourcingRequestItemRepository itemRepository;
+    private final BrandRepository brandRepository;
+    private final CategoryRepository categoryRepository;
     private final SourcingSupplierRepository supplierRepository;
     private final QuoteRepository quoteRepository;
     private final UserRepository userRepository;
@@ -115,7 +121,8 @@ public class DemoQuoteService {
         List<SourcingRequestItem> items = itemRepository.findBySourcingRequest_SourcingRequestId(requestId);
         long quantity = items.stream().mapToLong(SourcingRequestItem::getQuantity).sum();
         long unitPrice = unitPrice(request, quantity);
-        LocalDateTime validUntil = now.plusDays(7);
+        // 유효기간은 분 단위가 붙으면 읽기 어려워서 7일 뒤 오후 6시로 맞춘다
+        LocalDateTime validUntil = now.toLocalDate().plusDays(7).atTime(18, 0);
         if (request.getExpiryDate() != null) {
             LocalDateTime expiry = request.getExpiryDate().atTime(23, 59, 59);
             if (expiry.isBefore(validUntil)) {
@@ -185,8 +192,15 @@ public class DemoQuoteService {
                 : items.stream().map(item -> new QuoteCreateRequest.Item(
                         item.getOptionSummary(), item.getQuantity(), price, false)).toList();
 
+        // 견적서의 브랜드·카테고리가 "-"로 비지 않도록 공급사 대표 브랜드와 요청 카테고리 이름을 채운다.
+        String brandName = brandRepository.findByCompany_CompanyIdOrderByBrandIdAsc(seller.getCompany().getCompanyId())
+                .stream().map(Brand::getBrandName).filter(Objects::nonNull).findFirst()
+                .orElse(request.getBrandName());
+        String categoryName = request.getCategoryId() == null ? null
+                : categoryRepository.findById(request.getCategoryId()).map(Category::getCategoryName).orElse(null);
+
         quoteService.createQuote(seller.getUserId(), new QuoteCreateRequest(
-                request.getSourcingRequestId(), request.getBrandName(), request.getProductName(), null,
+                request.getSourcingRequestId(), brandName, request.getProductName(), categoryName,
                 request.getMainMaterial(), leadTimeDays, null, 0L, validUntil, false,
                 "요청 사양 기준 견적입니다. 원단 수급에 따라 납기가 2~3일 달라질 수 있습니다.", quoteItems));
     }
