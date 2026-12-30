@@ -29,7 +29,8 @@
 - 최종 견적 기반 전자계약 체결 및 계약서 PDF 생성·무결성 검증
 - 결제·주문 처리 및 거래 과정에서 발생하는 이의제기 관리
 
-[**▶ 거래 흐름 시연 영상**](frontend/public/demo/video/sourcing-flow.mp4)
+### 거래 흐름 시연 영상
+https://github.com/user-attachments/assets/62f4c4c9-6617-496f-98ef-9a3952bc1e2a
 
 ---
 
