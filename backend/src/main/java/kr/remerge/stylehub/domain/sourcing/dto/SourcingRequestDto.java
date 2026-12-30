@@ -248,7 +248,6 @@ public class SourcingRequestDto {
 
         public static BidResponse from(SourcingSupplier supplier, Integer actorUserId, String actorRole) {
             Quote quote = supplier.getQuote();
-            boolean isApproved = quote != null && QuoteStatusCode.APPROVED.equals(quote.getStatus());
 
             boolean canManage = false;
             if (quote != null) {
@@ -261,7 +260,7 @@ public class SourcingRequestDto {
             return new BidResponse(
                     supplier.getSourcingSupplierSId(),
                     supplier.getSellerCompanyId(),
-                    isApproved ? quote.getCompanyName() : null,   // APPROVED 아니면 회사명 비공개
+                    quote != null ? quote.getCompanyName() : null,
                     supplier.getStatus().name(),
                     supplier.getRespondedAt(),
                     quote != null ? quote.getQuoteId() : null,
