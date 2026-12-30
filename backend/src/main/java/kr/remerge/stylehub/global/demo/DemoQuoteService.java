@@ -115,7 +115,8 @@ public class DemoQuoteService {
         List<SourcingRequestItem> items = itemRepository.findBySourcingRequest_SourcingRequestId(requestId);
         long quantity = items.stream().mapToLong(SourcingRequestItem::getQuantity).sum();
         long unitPrice = unitPrice(request, quantity);
-        LocalDateTime validUntil = now.plusDays(7);
+        // 유효기간은 분 단위가 붙으면 읽기 어려워서 7일 뒤 오후 6시로 맞춘다
+        LocalDateTime validUntil = now.toLocalDate().plusDays(7).atTime(18, 0);
         if (request.getExpiryDate() != null) {
             LocalDateTime expiry = request.getExpiryDate().atTime(23, 59, 59);
             if (expiry.isBefore(validUntil)) {

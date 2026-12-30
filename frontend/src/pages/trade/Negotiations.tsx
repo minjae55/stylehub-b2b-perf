@@ -172,6 +172,24 @@ function formatDateTime(value: string | null) {
   }).format(new Date(value));
 }
 
+// 견적 유효기간은 분 단위까지 보여 주면 읽기 어려워서 "1월 6일 오후 6시"처럼 시 단위로 보여 준다
+function formatValidUntil(value: string | null) {
+  if (!value) return "-";
+  const date = new Date(value);
+  const hour = date.getHours();
+  const minute = date.getMinutes();
+  const period = hour < 12 ? "오전" : "오후";
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 ${period} ${hour12}시${minute ? ` ${minute}분` : ""}`;
+}
+
+const VALID_UNTIL_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+function formatHourOption(hour: number) {
+  const period = hour < 12 ? "오전" : "오후";
+  return `${period} ${hour % 12 === 0 ? 12 : hour % 12}시`;
+}
+
 function formatPrice(value: number) {
   return `${value.toLocaleString("ko-KR")}원`;
 }
@@ -635,7 +653,7 @@ export function Negotiations() {
       setRespondBaselineQuote(quote);
       setRespondLeadTimeDays(String(quote.leadTimeDays));
       setRespondShippingFee(String(quote.shippingFee));
-      setRespondValidUntil(quote.validUntil.slice(0, 16));
+      setRespondValidUntil(`${quote.validUntil.slice(0, 13)}:00`);
       setRespondItems(
         quote.items.map((item) => ({
           optionSummary: item.optionSummary ?? "",
@@ -1232,10 +1250,6 @@ export function Negotiations() {
                     ? "새 견적으로 응답"
                     : "새 계약 조건으로 응답"}
                 </h2>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  바이어의 요청을 반영해 조건을 조정한 뒤 전달하세요. 기존
-                  조건에서 값이 미리 채워져 있습니다.
-                </p>
               </div>
               <button
                 type="button"
@@ -1268,7 +1282,7 @@ export function Negotiations() {
                 )}
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-black text-slate-500">
-                    이전 견적 (이번 라운드 기준)
+                    이전 견적
                   </p>
                   <ul className="mt-2.5 space-y-1.5 text-xs text-slate-600">
                     <li>
@@ -1283,7 +1297,7 @@ export function Negotiations() {
                     <li>
                       유효기간{" "}
                       {respondBaselineQuote
-                        ? formatDateTime(respondBaselineQuote.validUntil)
+                        ? formatValidUntil(respondBaselineQuote.validUntil)
                         : "-"}
                     </li>
                     <li className="border-t border-slate-200 pt-1.5 font-black text-slate-800">
@@ -1309,7 +1323,7 @@ export function Negotiations() {
               ) : (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-black text-slate-500">
-                    이전 계약 조건 (이번 라운드 기준)
+                    이전 계약 조건
                   </p>
                   <ul className="mt-2.5 space-y-1.5 text-xs text-slate-600">
                     <li>계약명 {respondBaselineContract?.contractName ?? "-"}</li>
@@ -1388,14 +1402,32 @@ export function Negotiations() {
                     <span className="text-xs font-black text-slate-700">
                       견적 유효기간
                     </span>
-                    <input
-                      type="datetime-local"
-                      value={respondValidUntil}
-                      onChange={(event) =>
-                        setRespondValidUntil(event.target.value)
-                      }
-                      className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    />
+                    <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_120px] gap-2">
+                      <input
+                        type="date"
+                        aria-label="견적 유효기간 날짜"
+                        value={respondValidUntil.slice(0, 10)}
+                        onChange={(event) =>
+                          setRespondValidUntil(`${event.target.value}T${respondValidUntil.slice(11, 13) || "18"}:00`)
+                        }
+                        className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      />
+                      <select
+                        aria-label="견적 유효기간 시각"
+                        value={Number(respondValidUntil.slice(11, 13) || 18)}
+                        onChange={(event) =>
+                          setRespondValidUntil(`${respondValidUntil.slice(0, 10)}T${String(event.target.value).padStart(2, "0")}:00`)
+                        }
+                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      >
+                        {VALID_UNTIL_HOURS.map((hour) => (
+                          <option key={hour} value={hour}>{formatHourOption(hour)}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <span className="mt-1 block text-[11px] text-slate-500">
+                      {formatValidUntil(respondValidUntil)}까지 유효
+                    </span>
                   </label>
 
                   <div>
@@ -1938,7 +1970,8 @@ function QuoteComparison({ before, after }: { before: QuoteSummary | null; after
   const money = (size: number | undefined) => size == null ? "—" : formatPrice(size);
   const quantity = (quote: QuoteSummary | null) => quote
     ? `${quote.items.reduce((sum, item) => sum + item.quantity, 0).toLocaleString("ko-KR")}개` : "—";
-  const rows: ComparisonRow[] = [{ label: "발주 수량", before: quantity(before), after: quantity(after) }];
+  const totalQuantity = (quote: QuoteSummary) => quote.items.reduce((sum, item) => sum + item.quantity, 0);
+  const rows: ComparisonRow[] = [{ label: "발주 수량", before: quantity(before), after: <>{quantity(after)}{before && <DeltaText before={totalQuantity(before)} after={totalQuantity(after)} unit="개" />}</> }];
   const previousItems = before?.items ?? [];
   if (after.items.length === 1 && previousItems.length <= 1
     && (!previousItems[0] || (previousItems[0].optionSummary === after.items[0].optionSummary
@@ -1946,7 +1979,7 @@ function QuoteComparison({ before, after }: { before: QuoteSummary | null; after
     rows.push({
       label: "상품 단가",
       before: money(previousItems[0]?.unitPrice),
-      after: money(after.items[0].unitPrice),
+      after: <>{money(after.items[0].unitPrice)}{previousItems[0] && <DeltaText before={previousItems[0].unitPrice} after={after.items[0].unitPrice} unit="원" />}</>,
     });
   } else {
     const groups = new Map<string, {label: string; before: QuoteItemSummary[]; after: QuoteItemSummary[]}>();
@@ -1963,22 +1996,22 @@ function QuoteComparison({ before, after }: { before: QuoteSummary | null; after
     };
     collect(previousItems, "before");
     collect(after.items, "after");
-    const renderItems = (items: QuoteItemSummary[]) => items.length === 0 ? "—" : (
+    const renderItems = (items: QuoteItemSummary[], baseline?: QuoteItemSummary[]) => items.length === 0 ? "—" : (
       items.map((item, index) => (
         <div key={index}>
-          <span className="block">{formatPrice(item.unitPrice)}</span>
+          <span className="block">{formatPrice(item.unitPrice)}{baseline?.[index] && <DeltaText before={baseline[index].unitPrice} after={item.unitPrice} unit="원" />}</span>
           <span className="block text-xs font-normal text-slate-600">{item.quantity.toLocaleString("ko-KR")}개</span>
         </div>
       ))
     );
     groups.forEach((group, key) => {
-      rows.push({ key, label: group.label, before: renderItems(group.before), after: renderItems(group.after) });
+      rows.push({ key, label: group.label, before: renderItems(group.before), after: renderItems(group.after, group.before) });
     });
   }
   rows.push(
     { label: "납기", before: before ? `${before.leadTimeDays}일` : "—", after: <>{after.leadTimeDays}일{before && <DeltaText before={before.leadTimeDays} after={after.leadTimeDays} unit="일" />}</> },
-    { label: "배송비", before: money(before?.shippingFee), after: formatPrice(after.shippingFee) },
-    { label: "유효기간", before: formatDateTime(before?.validUntil ?? null), after: formatDateTime(after.validUntil) },
+    { label: "배송비", before: money(before?.shippingFee), after: <>{formatPrice(after.shippingFee)}{before && <DeltaText before={before.shippingFee} after={after.shippingFee} unit="원" />}</> },
+    { label: "유효기간", before: formatValidUntil(before?.validUntil ?? null), after: formatValidUntil(after.validUntil) },
   );
   return <ComparisonTable beforeTotal={before?.totalAmount} afterTotal={after.totalAmount} rows={rows} />;
 }
