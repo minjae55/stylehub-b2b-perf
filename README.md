@@ -1,11 +1,9 @@
 # StyleHub B2B
 
-패션 브랜드와 바이어를 잇는 B2B 소싱·거래 플랫폼입니다.
-5인 팀 프로젝트(팀장)로 거래 흐름을 만들고, 이후 개인 fork에서 실사용 규모 데이터로 성능 병목을 찾아 개선했습니다.
+여성의류 도매·소매 사업자 간 거래를 지원하는 B2B 플랫폼입니다.
+팀장으로서 개발·협업 환경 개선과 AI 활용 표준화를 주도했으며, 이후 성능과 안정성을 높이기 위한 개인 고도화를 진행했습니다.
 
-**[데모 바로가기](https://stylehub-b2b.duckdns.org)** · 회원가입 없이 "구매자로 둘러보기"로 들어갈 수 있습니다.
-
-![1차·2차 견적 비교](docs/demo/quote-compare.gif)
+**[서비스 바로가기](https://stylehub-b2b.duckdns.org)**
 
 ---
 
@@ -17,61 +15,33 @@
 - 협의할 때마다 견적이 새 차수로 쌓이고, 1차와 2차의 단가·납기 변동을 한 화면에서 비교합니다.
 - 채택한 견적은 양측 손서명 계약서(PDF, 해시 검증)로 이어지고, 결제하면 주문이 만들어집니다.
 
-[▶ 거래 흐름 시연 영상 (1분 30초)](frontend/public/demo/video/sourcing-flow.mp4)
+[▶ 거래 흐름 시연 영상](frontend/public/demo/video/sourcing-flow.mp4)
 
 ---
 
 ## 성능 개선
 
-상품 100만, 옵션 300만, 주문 100만 건 규모의 시드 데이터를 만들고 k6로 부하를 걸어 목표를 넘는 지점을 찾았습니다.
-
-| 시나리오 | 목표 p95 | 목표 에러율 |
-|---|---|---|
-| 협의 목록 조회 | 300ms | 1% 미만 |
-| 주문 생성 | 800ms | 1% 미만 |
-| 결제 승인 | 1,500ms | 1% 미만 |
-
-### Case 1. 슬로우 쿼리 — 99초 → 0.23초
-
-- **문제:** 1,600만 건 규모 데이터에서 조회 한 번에 99초가 걸렸습니다.
-- **원인:** 실행 계획을 보니 조건에 맞는 인덱스가 없어 전체를 훑고 있었습니다.
-- **해결:** 조회 조건과 정렬 순서에 맞게 인덱스를 다시 설계했습니다.
-- **결과:** 응답 시간 **99초 → 0.23초 (약 430배)**
-
-### Case 2. 동시 주문 재고 오버셀 — 초과 판매 200% → 0%
-
-- **문제:** 20명이 동시에 주문하자 재고 10개짜리 상품이 20개 팔렸습니다.
-- **원인:** 재고를 읽고 나서 차감하는 사이에 다른 주문이 끼어들어 같은 재고를 중복으로 썼습니다.
-- **해결:** 재고가 남아 있을 때만 차감하는 원자적 조건부 UPDATE(`decreaseStock`)로 바꾸고, 차감에 실패하면 주문을 거부합니다.
-- **결과:** 같은 시나리오에서 재고 10개만 팔리고 나머지는 거부되어 **초과 판매 200% → 0%**
-
-### Case 3. API 공통 지연의 원인 규명 — 코드가 아닌 네트워크
-
-- **문제:** 로컬(WSL2)에서 협의·주문·결제 API가 똑같이 느려졌습니다.
-- **원인:** JFR로 보니 시간이 코드가 아니라 소켓 읽기(SocketRead)에서 쓰이고 있었습니다. WSL2의 소켓 I/O 지연이라는 가설을 세웠습니다.
-- **해결:** 같은 테스트를 AWS 배포 환경에서 다시 돌려 가설을 검증했습니다.
-- **결과:** p95 **338ms → 190ms**. 코드 수정 없이 환경 차이로 설명된다는 것을 확인했습니다.
-
-자세한 과정은 [기술 블로그](https://min-soon.tistory.com/)와 [개발일지](https://github.com/minjae55/dev-log/tree/main/stylehub-perf)에 있습니다.
+| 구분 | 내용 |
+|---|---|
+| **슬로우 쿼리 개선 · 모니터링 구축** | 대용량 협의 목록 조회 병목을 복합 인덱스·쿼리 최적화로 개선 (p95 **99초 → 0.23초**)<br>Prometheus·Grafana·Slack 알림, traceId로 API·SQL 추적 기반 마련 |
+| **동시 부하 대응** | 고부하 환경의 협의 목록 조회 병목을 Grafana·JFR로 진단<br>JDBC·로깅 설정 최적화 및 Redis 캐시 도입으로 개선 (p95 **2.20초 → 0.082초**) |
+| **2레벨 캐시 최적화** | 공용 상품 조회 API에 Redis·Caffeine 2레벨 캐시 도입 (p95 **3.35초 → 0.022초**)<br>캐시 미스 시 동일 키 요청 병합으로 Redis·DB 조회를 각 1회로 제한 |
 
 ---
 
 ## 담당 영역
 
-- 견적, 협의, 전자계약, 장바구니·Checkout, 주문, 이의제기
-- 협의마다 견적·계약을 새 버전으로 이어 붙이는 버전 체이닝 설계
-- k6 시나리오와 목표 기준 수립, Prometheus·Grafana 대시보드 구성
-- GitHub Actions 배포 자동화: 이미지 빌드 → 화면 스모크 테스트 → Oracle Cloud 블루-그린 전환
+**거래 흐름 구현**
+- '소싱 → 견적 → 계약 → 주문 → 이의제기' B2B 거래 프로세스 설계·구현
+- 거래 단계별 요구사항 정의 및 견적·계약 버전 이력을 남기는 DB 설계
+
+**협업 환경 개선**
+- 빌드 환경 개선, 화면 설계 효율화 및 DB 설계 공유 방식 개선 (Figma·Gradle·YAML·DBdiagram)
 
 ## 기술 스택
 
 | 구분 | 기술 |
 |---|---|
-| Backend | Java 17, Spring Boot 3.5, Spring Security(JWT), Spring Data JPA, MySQL 8, Redis, Kafka |
+| Backend | Java 17, Spring Boot 3.5, Spring Security(JWT), Spring Data JPA, MySQL 8, Redis, Caffeine, Kafka |
 | Frontend | React 18, Vite, Tailwind CSS, Zustand, TossPayments SDK |
 | 성능·운영 | k6, JFR, Prometheus, Grafana, Docker, Caddy, GitHub Actions, Oracle Cloud |
-
-## 기록
-
-- [기술 블로그](https://min-soon.tistory.com/) · [개발일지](https://github.com/minjae55/dev-log/tree/main/stylehub-perf)
-- [ERD](docs/erd.pdf) · [성능 실험 기록](docs/perf/)
