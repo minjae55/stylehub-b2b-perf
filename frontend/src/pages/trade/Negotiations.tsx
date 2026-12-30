@@ -45,6 +45,7 @@ type NegotiationResponse = {
   productName: string | null;
   buyerName: string | null;
   sellerName: string | null;
+  sellerCompanyName?: string | null;
   adminName: string | null;
   status: NegotiationStatus;
   title: string;
@@ -458,7 +459,9 @@ export function Negotiations() {
 
   const isSellerFor = (item: NegotiationResponse) => currentUser?.userId === item.sellerId;
   const counterpart = (item: NegotiationResponse) =>
-    isSellerFor(item) ? item.buyerName || "구매자" : item.sellerName || "공급업체";
+    isSellerFor(item)
+      ? item.buyerName || "구매자"
+      : [item.sellerCompanyName, item.sellerName].filter(Boolean).join(" · ") || "공급업체";
   const viewerRole = selected
     ? isSellerFor(selected) ? "SELLER" : currentUser?.userId === selected.buyerId ? "BUYER" : null
     : null;
