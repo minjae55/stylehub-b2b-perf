@@ -897,7 +897,7 @@ export function Negotiations() {
                     </span>
                     <strong className="mt-2 block break-words text-[15px] text-slate-950">{item.productName || item.title}</strong>
                     <span className="mt-1.5 block break-words text-xs text-slate-600">
-                      {counterpart(item)} · {item.quoteNo || `협의 #${item.negotiationId}`}
+                      {counterpart(item)}
                     </span>
                   </button>
                 </li>
@@ -916,7 +916,7 @@ export function Negotiations() {
                 </div>
                 <h2 id="negotiation-detail" className="mt-2 break-words text-2xl font-extrabold tracking-tight text-slate-950">{selected.productName || selected.title}</h2>
                 <p className="mt-1.5 break-words text-sm text-slate-600">
-                  {counterpart(selected)} · {selected.quoteNo || `협의 #${selected.negotiationId}`}
+                  {counterpart(selected)}
                 </p>
               </div>
               {comparison && (
