@@ -445,27 +445,6 @@ export default function BuyerQuoteList() {
     return Array.from(groups.entries());
   }, [visibleQuotes]);
 
-  const supplierAliases = useMemo(() => {
-    const aliases = new Map<number, string>();
-    const groups = new Map<number, BuyerQuote[]>();
-
-    quotes.forEach((quote) => {
-      const group = groups.get(quote.sourcingRequestId) ?? [];
-      group.push(quote);
-      groups.set(quote.sourcingRequestId, group);
-    });
-
-    groups.forEach((group) => {
-      group
-        .sort((left, right) => left.quoteId - right.quoteId)
-        .forEach((quote, index) => {
-          aliases.set(quote.quoteId, String.fromCharCode(65 + index));
-        });
-    });
-
-    return aliases;
-  }, [quotes]);
-
   const counts = {
     sourcing: new Set(quotes.map((quote) => quote.sourcingRequestId)).size,
     all: quotes.length,
@@ -859,8 +838,7 @@ export default function BuyerQuoteList() {
                             : quote.status === "SAMPLE_REQUESTED"
                               ? { label: "샘플 진행", className: "bg-amber-50 text-amber-700" }
                               : quoteResultDisplay ?? { label: "검토 중", className: "bg-blue-50 text-blue-700" };
-                        const alias = supplierAliases.get(quote.quoteId);
-                        const supplierName = quote.companyName || `공급업체 ${alias}`;
+                        const supplierName = quote.companyName ?? "공급사";
 
                         return (
                           <article
@@ -869,9 +847,9 @@ export default function BuyerQuoteList() {
                           >
                             <div className={`flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-slate-100 px-4 py-3 ${selectedQuote ? "bg-emerald-50/40" : ""}`}>
                               <div className="flex min-w-0 items-center gap-3">
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-sm font-black text-blue-700">{quote.companyName ? quote.companyName.replace(/^\(주\)|^주식회사\s*/, "").charAt(0) : alias}</span>
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-sm font-black text-blue-700">{supplierName.replace(/^\(주\)/, "").charAt(0)}</span>
                                 <div className="min-w-0">
-                                  <p className="text-sm font-black text-slate-900">{supplierName}</p>
+                                  <p className="truncate text-sm font-black text-slate-900">{supplierName}</p>
                                   <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">{quote.quoteNo} · {quote.version ?? 1}차 견적</p>
                                 </div>
                               </div>

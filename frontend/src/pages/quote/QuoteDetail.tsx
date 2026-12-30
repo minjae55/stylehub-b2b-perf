@@ -433,7 +433,7 @@ export function QuoteDetail({
                 <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-bold">{quote.version}차 견적</span>
               </div>
               <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{quote.productName}</h1>
-              <p className="mt-2 text-xs text-blue-100 sm:text-sm">견적번호 {quote.quoteNo} · {role === "buyer" ? quote.companyName || "공급사" : "바이어 담당자"} · 제출일 {formatDate(quote.submittedAt)}</p>
+              <p className="mt-2 text-xs text-blue-100 sm:text-sm">견적번호 {quote.quoteNo} · {role === "buyer" ? quote.companyName : "바이어 담당자"} · 제출일 {formatDate(quote.submittedAt)}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => void handlePdf(false)} disabled={isPdfLoading} className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-50">
@@ -764,12 +764,12 @@ export function QuoteDetail({
                   <p className="text-sm font-black text-slate-900">
                     {role === "seller"
                       ?  "바이어 담당자"
-                      : quote.companyName || "공급사"}
+                      : quote.companyName}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
                     {role === "seller"
                       ? `소싱 요청 #${quote.sourcingRequestId}`
-                      : `담당자 ${quote.sellerName || "-"}`}
+                      : `담당자 ${quote.sellerName}`}
                   </p>
                 </div>
               </div>

@@ -260,7 +260,7 @@ public class SourcingRequestDto {
             return new BidResponse(
                     supplier.getSourcingSupplierSId(),
                     supplier.getSellerCompanyId(),
-                    quote != null ? quote.getCompanyName() : null,   // 견적을 낸 공급사는 회사명을 보여 준다
+                    quote != null ? quote.getCompanyName() : null,
                     supplier.getStatus().name(),
                     supplier.getRespondedAt(),
                     quote != null ? quote.getQuoteId() : null,
