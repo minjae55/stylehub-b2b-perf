@@ -1,0 +1,27 @@
+name: supabase-keepalive
+
+# Supabase 무료 플랜은 7일 동안 활동이 없으면 프로젝트를 일시 정지한다
+on:
+  schedule:
+    - cron: "0 0 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Supabase Storage 호출
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          status=$(curl -sS -o /dev/null -w "%{http_code}" \
+            "$SUPABASE_URL/storage/v1/bucket" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "HTTP $status"
+          # anon 키는 버킷 목록 권한이 없어 4xx가 나와도 요청 자체는 도달한 것
+          if [ "$status" = "000" ] || [ "$status" -ge 500 ]; then
+            exit 1
+          fi
